@@ -4,10 +4,13 @@ import {
     buildFarField,
     buildHeart,
     buildLaser,
+    buildMoon,
     buildNearField,
+    buildPlanet,
     buildRaider,
     buildScout,
     buildShip,
+    buildStreak,
     buildTank,
     buildThruster,
     buildTurret,
@@ -26,6 +29,9 @@ const TEXTURE_KEYS = [
     'turretLaser',
     'explosion',
     'hearts',
+    'sky-moon',
+    'sky-planet',
+    'sky-streak',
     'space',
     'space-near',
 ];
@@ -52,6 +58,9 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));
     addSheet(scene, 'hearts', heartFrames(facing));
+    addImage(scene, 'sky-moon', rasterize(buildMoon(), facing));
+    addImage(scene, 'sky-planet', rasterize(buildPlanet(), facing));
+    addImage(scene, 'sky-streak', rasterize(buildStreak(), facing));
     addImage(scene, 'space', buildFarField(facing));
     addImage(scene, 'space-near', buildNearField(facing));
     bakedFacing = facing;

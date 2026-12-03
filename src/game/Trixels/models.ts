@@ -120,6 +120,43 @@ export function buildHeart(): TrixelVolume {
     return v;
 }
 
+export function buildMoon(): TrixelVolume {
+    const size = 9;
+    const v = new TrixelVolume(size, size, 3);
+    fillDisk(v, 4, 4, 1, 3.6, ID.metal);
+    fillDisk(v, 3, 5, 2, 2.4, ID.cream);
+    return v;
+}
+
+export function buildPlanet(): TrixelVolume {
+    const size = 13;
+    const v = new TrixelVolume(size, size, 4);
+    fillDisk(v, 6, 6, 1, 5.4, ID.metal);
+    fillDisk(v, 4, 7, 2, 3.6, ID.glass);
+    return v;
+}
+
+export function buildStreak(): TrixelVolume {
+    const v = new TrixelVolume(10, 2, 1);
+    v.fill(0, 0, 0, 10, 1, 1, ID.cream);
+    v.fill(2, 1, 0, 6, 1, 1, ID.cream);
+    v.set(9, 0, 0, ID.gold);
+    return v;
+}
+
+function fillDisk(volume: TrixelVolume, cx: number, cy: number, z: number, radius: number, color: number): void {
+    const r2 = radius * radius;
+    for (let y = 0; y < volume.sizeY; y += 1) {
+        for (let x = 0; x < volume.sizeX; x += 1) {
+            const dx = x - cx;
+            const dy = y - cy;
+            if (dx * dx + dy * dy <= r2) {
+                volume.set(x, y, z, color);
+            }
+        }
+    }
+}
+
 export function buildFarField(facing: TrixelFacing): TrixelSprite {
     const field = emptyField();
     fillRect(field.pixels, field.width, field.height, 0, 0, field.width, field.height, COLOR.sky);

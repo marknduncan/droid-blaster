@@ -1,6 +1,6 @@
 # Droid Blaster
 
-Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Capacitor packages the Phaser build for iOS and Android.
+Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left. Each cleared wave raises the level and brings harder ships. The sky stays sparse: a faint moon, a distant planet, and the odd shooting star. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -41,6 +41,7 @@ Pickups of the same kind refresh their timer. Different kinds stack.
 index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups
+src/game/SkyDressing.ts Faint moon, planet, and shooting stars
 src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts

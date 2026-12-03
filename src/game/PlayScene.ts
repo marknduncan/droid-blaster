@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Enemy, PlayBounds, waveRoster } from './Enemy';
 import { frameForPips, HEART_COUNT, HEART_MAX, pipsForHeart } from './hearts';
+import { SkyDressing } from './SkyDressing';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import { POWER_UP_DURATION_MS, PowerUp, PowerUpGroup, PowerUpKind } from './PowerUpGroup';
 import { ensureTrixelTextures } from './Trixels/bake';
@@ -26,6 +27,7 @@ export class PlayScene extends Phaser.Scene {
 
   private farTile!: Phaser.GameObjects.TileSprite;
   private spaceTile!: Phaser.GameObjects.TileSprite;
+  private sky!: SkyDressing;
   private ship!: Phaser.Physics.Arcade.Image;
   private thruster!: Phaser.GameObjects.Sprite;
   private wall!: Phaser.GameObjects.Rectangle;
@@ -72,6 +74,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.farTile = this.add.tileSprite(0, 0, width, height, 'space').setOrigin(0, 0).setDepth(0);
     this.spaceTile = this.add.tileSprite(0, 0, width, height, 'space-near').setOrigin(0, 0).setDepth(1);
+    this.sky = new SkyDressing(this);
     this.paintPowerUpTextures();
     this.createAnimations();
     this.createAudio();
@@ -143,6 +146,7 @@ export class PlayScene extends Phaser.Scene {
   update() {
     this.farTile.tilePositionX += 1;
     this.spaceTile.tilePositionX += 5;
+    this.sky.update(this.time.now, this.game.loop.delta);
     this.thruster.setPosition(
       this.ship.x - Math.round((this.ship.width + this.thruster.width) / 2 - 16),
       this.ship.y + Math.round(this.ship.height * 0.08),
