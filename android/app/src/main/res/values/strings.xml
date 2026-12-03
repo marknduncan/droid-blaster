@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Droid Blaster</string>
+    <string name="title_activity_main">Droid Blaster</string>
+    <string name="package_name">marknduncan.com.app.droidblaster</string>
+    <string name="custom_url_scheme">marknduncan.com.app.droidblaster</string>
+</resources>
