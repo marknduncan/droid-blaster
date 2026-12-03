@@ -1,0 +1,92 @@
+import Phaser from 'phaser';
+import {
+    buildExplosion,
+    buildFarField,
+    buildHeart,
+    buildLaser,
+    buildNearField,
+    buildPad,
+    buildShip,
+    buildThruster,
+    buildThumb,
+    buildTurret,
+} from './models';
+import { rasterize, TrixelSprite } from './rasterizer';
+import { TrixelFacing } from './view';
+
+const TEXTURE_KEYS = [
+    'ship',
+    'thrusters',
+    'fturret',
+    'laser',
+    'turretLaser',
+    'explosion',
+    'hearts',
+    'space',
+    'space-near',
+    'base',
+    'thumb',
+];
+
+let bakedFacing: TrixelFacing | null = null;
+
+/** Build the trixel textures for one facing. Later, a turn of the view rebakes from the same volumes. */
+export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing): void {
+    if (bakedFacing === facing && scene.textures.exists('ship')) {
+        return;
+    }
+    for (const key of TEXTURE_KEYS) {
+        if (scene.textures.exists(key)) {
+            scene.textures.remove(key);
+        }
+    }
+    addImage(scene, 'ship', rasterize(buildShip(), facing));
+    addSheet(scene, 'thrusters', [0, 1, 2, 3].map((frame) => rasterize(buildThruster(frame), facing)));
+    addSheet(scene, 'fturret', [0, 1, 2].map((frame) => rasterize(buildTurret(frame), facing)));
+    addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
+    addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
+    addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));
+    addSheet(scene, 'hearts', [0, 1, 2, 3].map((frame) => rasterize(buildHeart(frame), facing)));
+    addImage(scene, 'space', buildFarField(facing));
+    addImage(scene, 'space-near', buildNearField(facing));
+    addImage(scene, 'base', rasterize(buildPad(), facing));
+    addImage(scene, 'thumb', rasterize(buildThumb(), facing));
+    bakedFacing = facing;
+}
+
+export function spriteToCanvas(sprite: TrixelSprite): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = sprite.width;
+    canvas.height = sprite.height;
+    const context = canvas.getContext('2d');
+    if (!context) {
+        throw new Error('Could not create a trixel canvas.');
+    }
+    context.putImageData(new ImageData(sprite.pixels, sprite.width, sprite.height), 0, 0);
+    return canvas;
+}
+
+function addImage(scene: Phaser.Scene, key: string, sprite: TrixelSprite): void {
+    const texture = scene.textures.addCanvas(key, spriteToCanvas(sprite));
+    texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+}
+
+function addSheet(scene: Phaser.Scene, key: string, frames: TrixelSprite[]): void {
+    const frameWidth = frames[0].width;
+    const frameHeight = frames[0].height;
+    const canvas = document.createElement('canvas');
+    canvas.width = frameWidth * frames.length;
+    canvas.height = frameHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+        throw new Error('Could not create a trixel spritesheet.');
+    }
+    frames.forEach((frame, index) => {
+        if (frame.width !== frameWidth || frame.height !== frameHeight) {
+            throw new Error(`Trixel frames for ${key} are not the same size.`);
+        }
+        context.putImageData(new ImageData(frame.pixels, frame.width, frame.height), index * frameWidth, 0);
+    });
+    const texture = scene.textures.addSpriteSheet(key, canvas as unknown as HTMLImageElement, { frameWidth, frameHeight });
+    texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+}

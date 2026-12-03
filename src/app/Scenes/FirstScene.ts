@@ -1,12 +1,18 @@
-import { ThrowStmt } from '@angular/compiler';
 import LaserGroup from '../Classes/LaserGroup';
 import TurretLaserGroup from '../Classes/TurretLaserGroup';
+import { ensureTrixelTextures } from '../Trixels/bake';
+import { PixelLabel } from '../Trixels/label';
+import { SKY_HEX } from '../Trixels/palette';
+import { TrixelFacing } from '../Trixels/view';
 
 import VirtualJoystick from 'phaser3-rex-plugins/plugins/virtualjoystick.js';
 
 export default class FirstScene extends Phaser.Scene {
 
     spaceTile: Phaser.GameObjects.TileSprite;
+    farTile: Phaser.GameObjects.TileSprite;
+    trixelFacing: TrixelFacing = 'east';
+    showedGameOver = false;
     boundingBoxGraphic: Phaser.GameObjects.Graphics;
     turretGroup: Phaser.Physics.Arcade.Group;
     levelValue: number;
@@ -28,10 +34,11 @@ export default class FirstScene extends Phaser.Scene {
     ship: Phaser.GameObjects.Image;
     thruster: Phaser.GameObjects.Sprite;
     shipContainer: Phaser.GameObjects.Container;
-    scoreTextLabel: Phaser.GameObjects.Text;
-    scoreText: Phaser.GameObjects.Text;
-    levelTextLabel: Phaser.GameObjects.Text;
-    levelText: Phaser.GameObjects.Text;
+    scoreTextLabel: PixelLabel;
+    scoreText: PixelLabel;
+    levelTextLabel: PixelLabel;
+    levelText: PixelLabel;
+    gameOverLabel: PixelLabel;
     laserTurretCollider: Phaser.Physics.Arcade.Collider;
     turretShipCollider: Phaser.Physics.Arcade.Collider;
     laser: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
@@ -60,38 +67,16 @@ export default class FirstScene extends Phaser.Scene {
 
     preload() {
 
-        //preload sprites
-        this.load.image('space', 'assets/space.png');
-        this.load.image('ship', 'assets/ship.png');
-
-        //virtual control images
-        this.load.image('base', 'assets/base.png');
-        this.load.image('thumb', 'assets/thumb.png');
-
-        //preload music
         this.load.audio('overview', ['assets/Space-Heroes.m4a']);
         this.load.audio('laser', 'assets/laser5.wav');
         this.load.audio('explode', 'assets/explode.mp3');
         this.load.audio('shiphit', 'assets/shiphit.wav');
 
-        //load thruster sprites
-        this.load.spritesheet('thrusters', 'assets/thrusters.png', { frameWidth: 15, frameHeight: 15 });
-
-        //load projectile sprites
-        this.load.spritesheet('projectiles', 'assets/projectiles.png', { frameWidth: 32, frameHeight: 32 });
-
-        //load flying turret
-        this.load.spritesheet('fturret', 'assets/flying-turret-spritesheet.png', { frameWidth: 49, frameHeight: 45 });
-
-        //load explosion
-        this.load.spritesheet('explosion', 'assets/explosion.png', { frameWidth: 45, frameHeight: 45 });
-
-        //load hearts
-        this.load.spritesheet('hearts', 'assets/hearts.png', { frameWidth: 17, frameHeight: 17 });
-
     }
 
     create() {
+        this.showedGameOver = false;
+        ensureTrixelTextures(this, this.trixelFacing);
 
         this.inputKeys = [
             this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
@@ -100,6 +85,8 @@ export default class FirstScene extends Phaser.Scene {
 
         //add the main camera
         this.camera = this.cameras.add();
+        this.cameras.main.setBackgroundColor(SKY_HEX);
+        this.camera.setBackgroundColor(SKY_HEX);
 
         this.cursorKeys = this.input.keyboard.createCursorKeys();
 
@@ -114,18 +101,18 @@ export default class FirstScene extends Phaser.Scene {
             loop: true
         });
 
-        //add space background image
-        this.spaceTile = this.add.tileSprite(0, 0, this.camera.width, this.camera.height, 'space');
+        this.farTile = this.add.tileSprite(0, 0, this.camera.width, this.camera.height, 'space');
+        this.farTile.setOrigin(0, 0);
+        this.farTile.setScrollFactor(0);
+
+        this.spaceTile = this.add.tileSprite(0, 0, this.camera.width, this.camera.height, 'space-near');
         this.spaceTile.setOrigin(0, 0);
         this.spaceTile.setScrollFactor(0);
 
-        //add score
-        this.scoreTextLabel = this.add.text(40, this.camera.height - 80, 'Score', { fontSize: '24px', color: '#fff' });
-        this.scoreText = this.add.text(40, this.camera.height - 50, this.scoreValue.toString(), { fontSize: '20px', color: '#fff' });
-
-        //display level
-        this.levelTextLabel = this.add.text(this.camera.width - 150, this.camera.height - 80, 'Level', { fontSize: '24px', color: '#fff' });
-        this.levelText = this.add.text(this.camera.width - 150, this.camera.height - 50, this.levelValue.toString(), { fontSize: '20px', color: '#fff' });
+        this.scoreTextLabel = new PixelLabel(this, 36, this.camera.height - 78, 'SCORE', 2);
+        this.scoreText = new PixelLabel(this, 36, this.camera.height - 50, this.scoreValue.toString(), 2);
+        this.levelTextLabel = new PixelLabel(this, this.camera.width - 160, this.camera.height - 78, 'LEVEL', 2);
+        this.levelText = new PixelLabel(this, this.camera.width - 160, this.camera.height - 50, this.levelValue.toString(), 2);
 
         //add bounding zone on map between ship and turrets
         this.boundingBoxGraphic = this.add.graphics({
@@ -139,76 +126,11 @@ export default class FirstScene extends Phaser.Scene {
             this.boundingBoxGraphic.body.setOffset(this.camera.width / 2.5, 0);
         }
 
-        //add world bounds listener
-        this.physics.world.setBoundsCollision();
+        // Keep the ship and turrets in the playfield, clear of the hearts and the score.
+        this.physics.world.setBounds(0, 96, this.camera.width, this.camera.height - 96 - 120);
+        this.physics.world.setBoundsCollision(true, true, true, true);
 
-        //add thruster's animation
-        this.anims.create({
-            key: 'thrust',
-            frames: this.anims.generateFrameNumbers('thrusters', { start: 4, end: 7 }),
-            frameRate: 10,
-            repeat: -1
-        });
-
-        //add laser's animation
-        this.anims.create({
-            key: 'laser',
-            frames: this.anims.generateFrameNumbers('projectiles', { start: 1, end: 3 }),
-            frameRate: 5,
-            repeat: -1
-        });
-
-        this.anims.create({
-            key: 'turretLaser',
-            frames: this.anims.generateFrameNumbers('projectiles', { start: 9, end: 11 }),
-            frameRate: 10,
-            repeat: -1
-        });
-
-        //add turrets animation
-        this.anims.create({
-            key: 'turret',
-            frames: this.anims.generateFrameNumbers('fturret', { start: 0, end: 2 }),
-            frameRate: 10,
-            repeat: -1
-        });
-
-        //add explosion animation
-        this.anims.create({
-            key: 'explode',
-            frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 11 }),
-            frameRate: 30,
-            repeat: 0,
-        });
-
-        //add heart animations
-        this.anims.create({
-            key: 'heart-full',
-            frames: this.anims.generateFrameNumbers('hearts', { start: 0, end: 0 }),
-            frameRate: 10,
-            repeat: 0,
-        });
-
-        this.anims.create({
-            key: 'heart-three-quarter',
-            frames: this.anims.generateFrameNumbers('hearts', { start: 1, end: 1 }),
-            frameRate: 10,
-            repeat: 0,
-        });
-
-        this.anims.create({
-            key: 'heart-half',
-            frames: this.anims.generateFrameNumbers('hearts', { start: 2, end: 2 }),
-            frameRate: 10,
-            repeat: 0,
-        });
-
-        this.anims.create({
-            key: 'heart-quarter',
-            frames: this.anims.generateFrameNumbers('hearts', { start: 3, end: 3 }),
-            frameRate: 10,
-            repeat: 0,
-        });
+        this.createTrixelAnims();
 
 
         //add turrets to scene, frameQuantity is number to spawn
@@ -219,17 +141,19 @@ export default class FirstScene extends Phaser.Scene {
 
         Phaser.Actions.Call(this.turretGroup.getChildren(), turret => {
 
-            if (turret.body instanceof Phaser.Physics.Arcade.Body) {
-
-                turret.body.setVelocity(Phaser.Math.Between(100, 375), Phaser.Math.Between(200, 300)).setBounce(1, 1).setCollideWorldBounds(true);
-                turret.body.setSize(25, 25);
+            if (!(turret instanceof Phaser.Physics.Arcade.Sprite) || !(turret.body instanceof Phaser.Physics.Arcade.Body)) {
+                return;
             }
 
-            if (turret instanceof Phaser.Physics.Arcade.Sprite) {
-                //spawn the turrets offscreen and then have them move into frame
-                turret.setY(-100);
-                turret.setX(600);
-            }
+            turret.body.setVelocity(Phaser.Math.Between(100, 375), Phaser.Math.Between(200, 300)).setBounce(1, 1).setCollideWorldBounds(true);
+            const bodyWidth = Math.round(turret.width * 0.5);
+            const bodyHeight = Math.round(turret.height * 0.45);
+            turret.body.setSize(bodyWidth, bodyHeight);
+            turret.body.setOffset((turret.width - bodyWidth) / 2, (turret.height - bodyHeight) / 2);
+
+            //spawn the turrets offscreen and then have them move into frame
+            turret.setY(-100);
+            turret.setX(600);
 
             //add collider to turrets and boundary box
             this.physics.add.collider(turret, this.boundingBoxGraphic, this.hitBoundingBox, null, this);
@@ -237,7 +161,9 @@ export default class FirstScene extends Phaser.Scene {
 
         //create ship container
         this.ship = this.add.image(0, 0, 'ship');
-        this.thruster = this.add.sprite(-25, 0, 'thrusters');
+        this.thruster = this.add.sprite(0, 0, 'thrusters');
+        this.thruster.x = -Math.round((this.ship.width + this.thruster.width) / 2 - 16);
+        this.thruster.y = Math.round(this.ship.height * 0.08);
 
         //create laser and turret laser groups
         this.laserSound = this.sound.add('laser');
@@ -245,8 +171,8 @@ export default class FirstScene extends Phaser.Scene {
         this.laserGroup = new LaserGroup(this);
         this.turretLaserGroup = new TurretLaserGroup(this);
 
-        this.shipContainer = this.add.container(100, 100, [this.ship, this.thruster]);
-        this.shipContainer.setSize(25, 25);
+        this.shipContainer = this.add.container(140, 220, [this.ship, this.thruster]);
+        this.shipContainer.setSize(Math.round(this.ship.width * 0.7), Math.round(this.ship.height * 0.48));
         this.physics.world.enable(this.shipContainer); //enable physics on the shipContainer so we can move it around
 
         if (this.shipContainer.body instanceof Phaser.Physics.Arcade.Body) {
@@ -256,10 +182,15 @@ export default class FirstScene extends Phaser.Scene {
         //add collider for ship with boundary box
         this.physics.add.collider(this.shipContainer, this.boundingBoxGraphic, null, null, this);
 
-        this.heart1 = this.add.sprite(190, 40, 'heart1').setScale(2.5);
-        this.heart2 = this.add.sprite(140, 40, 'heart2').setScale(2.5);
-        this.heart3 = this.add.sprite(90, 40, 'heart3').setScale(2.5);
-        this.heart4 = this.add.sprite(40, 40, 'heart4').setScale(2.5);
+        this.heart1 = this.add.sprite(0, 0, 'hearts', 0).setDepth(200).setScrollFactor(0);
+        this.heart2 = this.add.sprite(0, 0, 'hearts', 0).setDepth(200).setScrollFactor(0);
+        this.heart3 = this.add.sprite(0, 0, 'hearts', 0).setDepth(200).setScrollFactor(0);
+        this.heart4 = this.add.sprite(0, 0, 'hearts', 0).setDepth(200).setScrollFactor(0);
+        const heartStep = this.heart1.width + 8;
+        this.heart4.setPosition(28 + this.heart1.width / 2, 36);
+        this.heart3.setPosition(28 + this.heart1.width / 2 + heartStep, 36);
+        this.heart2.setPosition(28 + this.heart1.width / 2 + heartStep * 2, 36);
+        this.heart1.setPosition(28 + this.heart1.width / 2 + heartStep * 3, 36);
 
         //add ships's starting health TODO instead, add hearts as levels get harder or as a powerup
         if (this.levelValue == 1) {
@@ -355,12 +286,14 @@ export default class FirstScene extends Phaser.Scene {
         }, this);
 
         //virtualjoystick code
+        const baseFrame = this.textures.get('base').get();
+        const thumbFrame = this.textures.get('thumb').get();
         this.virtualJoystick = new VirtualJoystick(this, {
             x: 150,
             y: this.camera.height - 200,
             radius: 125,
-            base: this.add.image(0, 0, 'base').setDisplaySize(125, 125),
-            thumb: this.add.image(0, 0, 'thumb').setDisplaySize(60, 60),
+            base: this.add.image(0, 0, 'base').setDisplaySize(baseFrame.width * 2, baseFrame.height * 2).setDepth(150),
+            thumb: this.add.image(0, 0, 'thumb').setDisplaySize(thumbFrame.width * 2, thumbFrame.height * 2).setDepth(151),
             dir: '4dir',
             forceMin: 16,
             fixed: true,
@@ -375,10 +308,10 @@ export default class FirstScene extends Phaser.Scene {
         if (this.gameOver) { //turrets win, show game over menu and restart scene
 
             if (this.shipStatus == 'd') {
-                this.add.text(50, this.camera.height - 300, 'GAME OVER! Tap or press SPACE to play again.', {
-                    fontSize: '32px',
-                    color: '#fff'
-                });
+                if (!this.showedGameOver) {
+                    this.gameOverLabel = new PixelLabel(this, 48, this.camera.height - 280, 'GAME OVER! TAP OR PRESS SPACE TO PLAY AGAIN.', 2);
+                    this.showedGameOver = true;
+                }
 
                 if (this.cursorKeys.space.isDown || this.isFiring) {
                     this.gameOver = false;
@@ -444,15 +377,15 @@ export default class FirstScene extends Phaser.Scene {
 
             //animate the thruster
             this.thruster.anims.play('thrust', true);
-            //animate the background based on the camera position/ship position
-            this.spaceTile.tilePositionX += 6;
+            this.farTile.tilePositionX += 1;
+            this.spaceTile.tilePositionX += 5;
         }
 
 
     }
 
     shootLaser() {
-        this.laserGroup.fireLaser(this.shipContainer.x + 20, this.shipContainer.y + 5);
+        this.laserGroup.fireLaser(this.shipContainer.x + this.ship.width * 0.46, this.shipContainer.y + this.ship.height * 0.04);
         this.laserTurretCollider = this.physics.add.collider(this.laserGroup.getFirstDead(false), this.turretGroup, this.hitTurret, null, this);
         this.laserSound.play();
     }
@@ -498,7 +431,7 @@ export default class FirstScene extends Phaser.Scene {
         Phaser.Actions.Call(this.turretGroup.getChildren(), turret => {
             //add turret laser fire
             if (turret instanceof Phaser.Physics.Arcade.Sprite) {
-                this.turretLaserGroup.fireLaser(turret.x + 20, turret.y);
+                this.turretLaserGroup.fireLaser(turret.x - turret.width * 0.42, turret.y);
                 this.laserTurretCollider = this.physics.add.collider(this.turretLaserGroup.getFirstDead(false), this.shipContainer, this.hitShip, null, this);
             }
         }, this);
@@ -596,5 +529,74 @@ export default class FirstScene extends Phaser.Scene {
 
             return 'a';
         }
+    }
+
+    createTrixelAnims() {
+        if (this.anims.exists('thrust')) {
+            return;
+        }
+
+        this.anims.create({
+            key: 'thrust',
+            frames: this.anims.generateFrameNumbers('thrusters', { start: 0, end: 3 }),
+            frameRate: 10,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: 'laser',
+            frames: this.anims.generateFrameNumbers('laser', { start: 0, end: 3 }),
+            frameRate: 8,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: 'turretLaser',
+            frames: this.anims.generateFrameNumbers('turretLaser', { start: 0, end: 3 }),
+            frameRate: 10,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: 'turret',
+            frames: this.anims.generateFrameNumbers('fturret', { start: 0, end: 2 }),
+            frameRate: 8,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: 'explode',
+            frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 7 }),
+            frameRate: 16,
+            repeat: 0,
+        });
+
+        this.anims.create({
+            key: 'heart-full',
+            frames: this.anims.generateFrameNumbers('hearts', { start: 0, end: 0 }),
+            frameRate: 10,
+            repeat: 0,
+        });
+
+        this.anims.create({
+            key: 'heart-three-quarter',
+            frames: this.anims.generateFrameNumbers('hearts', { start: 1, end: 1 }),
+            frameRate: 10,
+            repeat: 0,
+        });
+
+        this.anims.create({
+            key: 'heart-half',
+            frames: this.anims.generateFrameNumbers('hearts', { start: 2, end: 2 }),
+            frameRate: 10,
+            repeat: 0,
+        });
+
+        this.anims.create({
+            key: 'heart-quarter',
+            frames: this.anims.generateFrameNumbers('hearts', { start: 3, end: 3 }),
+            frameRate: 10,
+            repeat: 0,
+        });
     }
 }

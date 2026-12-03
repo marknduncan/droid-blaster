@@ -19,10 +19,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 
   <style>
-    canvas{
-    z-index: 0;
-    position: fixed;
-}
+    html, body {
+      background: #140c20;
+      margin: 0;
+    }
+    canvas {
+      z-index: 1;
+      position: fixed;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    ion-app {
+      background: transparent;
+      pointer-events: none;
+    }
   </style>
 </head>
 

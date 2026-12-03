@@ -10,6 +10,7 @@ import VirtualJoystickPlugin from 'phaser3-rex-plugins/plugins/virtualjoystick-p
 
 //scenes
 import FirstScene from './Scenes/FirstScene';
+import { SKY_HEX } from './Trixels/palette';
 
 @Component({
     selector: 'app-root',
@@ -45,6 +46,8 @@ export class AppComponent {
 
     this.config = {
       type: Phaser.CANVAS,
+      pixelArt: true,
+      backgroundColor: SKY_HEX,
       scale: {
         mode: Phaser.Scale.WIDTH_CONTROLS_HEIGHT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -54,7 +57,7 @@ export class AppComponent {
       physics: {
         default: 'arcade',
         arcade: {
-          gravity: { y: 0 },
+          gravity: { x: 0, y: 0 },
           debug: false
         }
       },
