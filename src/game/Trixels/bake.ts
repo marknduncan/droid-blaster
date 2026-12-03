@@ -5,10 +5,8 @@ import {
     buildHeart,
     buildLaser,
     buildNearField,
-    buildPad,
     buildShip,
     buildThruster,
-    buildThumb,
     buildTurret,
 } from './models';
 import { rasterize, TrixelSprite } from './rasterizer';
@@ -24,8 +22,6 @@ const TEXTURE_KEYS = [
     'hearts',
     'space',
     'space-near',
-    'base',
-    'thumb',
 ];
 
 let bakedFacing: TrixelFacing | null = null;
@@ -49,8 +45,6 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'hearts', [0, 1, 2, 3].map((frame) => rasterize(buildHeart(frame), facing)));
     addImage(scene, 'space', buildFarField(facing));
     addImage(scene, 'space-near', buildNearField(facing));
-    addImage(scene, 'base', rasterize(buildPad(), facing));
-    addImage(scene, 'thumb', rasterize(buildThumb(), facing));
     bakedFacing = facing;
 }
 

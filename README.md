@@ -4,11 +4,13 @@ Side-scrolling space shooter. The ship, turrets, shots, and HUD are drawn as tri
 
 ## Play
 
-| Action | Keyboard | Touch |
-| --- | --- | --- |
-| Move | Arrow keys, including diagonals | Joystick, 8 directions |
-| Fire | Hold Space or Enter | Hold the FIRE button, or touch the screen outside the joystick |
-| Restart | Space, after the game-over panel is up | Tap, after the game-over panel is up |
+| Action | Keyboard |
+| --- | --- |
+| Move | Arrow keys, including diagonals |
+| Fire | Hold Space or Enter |
+| Restart | Space or tap, after the game-over panel is up |
+
+On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
 
 Four hearts sit at the top left. Each heart has four steps. The rightmost heart loses a step first. Empty hearts disappear. The run ends when every heart is empty.
 

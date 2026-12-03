@@ -1,6 +1,5 @@
 import { Capacitor } from '@capacitor/core';
 import Phaser from 'phaser';
-import VirtualJoystickPlugin from 'phaser3-rex-plugins/plugins/virtualjoystick-plugin.js';
 import { PlayScene } from './game/PlayScene';
 import { SKY_HEX } from './game/Trixels/palette';
 
@@ -21,15 +20,6 @@ const config: Phaser.Types.Core.GameConfig = {
       gravity: { x: 0, y: 0 },
       debug: false,
     },
-  },
-  plugins: {
-    global: [
-      {
-        key: 'rexVirtualJoystick',
-        plugin: VirtualJoystickPlugin,
-        start: true,
-      },
-    ],
   },
   scene: [PlayScene],
 };

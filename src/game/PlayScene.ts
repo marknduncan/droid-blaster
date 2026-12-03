@@ -1,25 +1,10 @@
 import Phaser from 'phaser';
-import VirtualJoystick from 'phaser3-rex-plugins/plugins/virtualjoystick.js';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import { POWER_UP_DURATION_MS, PowerUp, PowerUpGroup, PowerUpKind } from './PowerUpGroup';
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
 import { TurretLaser, TurretLaserGroup } from './TurretLaserGroup';
-
-interface DirectionKeys {
-  up: { isDown: boolean };
-  down: { isDown: boolean };
-  left: { isDown: boolean };
-  right: { isDown: boolean };
-}
-
-interface JoystickHandle {
-  createCursorKeys(): DirectionKeys;
-  pointer: Phaser.Input.Pointer | null;
-  base: Phaser.GameObjects.Image;
-  thumb: Phaser.GameObjects.Image;
-}
 
 type Mode = 'play' | 'wave' | 'over';
 
@@ -36,7 +21,6 @@ export class PlayScene extends Phaser.Scene {
   private heartHp = [4, 4, 4, 4];
   private nextFireAt = 0;
   private invulnerableUntil = 0;
-  private fireButtonHeld = false;
   private buffUntil: Record<PowerUpKind, number> = { rapid: 0, shield: 0, spread: 0 };
 
   private farTile!: Phaser.GameObjects.TileSprite;
@@ -58,12 +42,8 @@ export class PlayScene extends Phaser.Scene {
   private overTitle!: PixelLabel;
   private overScore!: PixelLabel;
   private overHint!: PixelLabel;
-  private joystick!: JoystickHandle;
-  private fireButton!: Phaser.GameObjects.Arc;
-  private fireLabel!: Phaser.GameObjects.Text;
   private cursorKeys!: Phaser.Types.Input.Keyboard.CursorKeys;
   private enterKey!: Phaser.Input.Keyboard.Key;
-  private joyKeys!: DirectionKeys;
   private overReadyAt = 0;
   private acceptRestartKey = false;
   private waveEvent?: Phaser.Time.TimerEvent;
@@ -87,7 +67,7 @@ export class PlayScene extends Phaser.Scene {
     const { width, height } = this.scale;
     ensureTrixelTextures(this, 'east');
     this.cameras.main.setBackgroundColor(SKY_HEX);
-    this.physics.world.setBounds(0, 72, width, height - 72 - 110);
+    this.physics.world.setBounds(0, 72, width, height - 72 - 72);
 
     this.farTile = this.add.tileSprite(0, 0, width, height, 'space').setOrigin(0, 0).setDepth(0);
     this.spaceTile = this.add.tileSprite(0, 0, width, height, 'space-near').setOrigin(0, 0).setDepth(1);
@@ -136,7 +116,6 @@ export class PlayScene extends Phaser.Scene {
     });
 
     this.createHud();
-    this.createTouchControls();
     this.createGameOver();
     this.cursorKeys = this.input.keyboard!.createCursorKeys();
     this.enterKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
@@ -180,10 +159,8 @@ export class PlayScene extends Phaser.Scene {
     this.buffUntil = { rapid: 0, shield: 0, spread: 0 };
     this.nextFireAt = 0;
     this.invulnerableUntil = 0;
-    this.fireButtonHeld = false;
     this.acceptRestartKey = false;
     this.waveEvent?.remove(false);
-    this.setTouchControlsVisible(true);
     this.scoreText.setText('0');
     this.levelText.setText('1');
     this.syncHearts();
@@ -231,10 +208,10 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private moveShip() {
-    const up = this.cursorKeys.up.isDown || this.joyKeys.up.isDown;
-    const down = this.cursorKeys.down.isDown || this.joyKeys.down.isDown;
-    const left = this.cursorKeys.left.isDown || this.joyKeys.left.isDown;
-    const right = this.cursorKeys.right.isDown || this.joyKeys.right.isDown;
+    const up = this.cursorKeys.up.isDown;
+    const down = this.cursorKeys.down.isDown;
+    const left = this.cursorKeys.left.isDown;
+    const right = this.cursorKeys.right.isDown;
 
     let vx = 0;
     let vy = 0;
@@ -266,13 +243,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private wantsFire() {
-    const keyboard = this.cursorKeys.space.isDown || this.enterKey.isDown;
-    if (keyboard || this.fireButtonHeld) {
-      return true;
-    }
-    const joyPointer = this.joystick.pointer;
-    const joyId = joyPointer?.isDown ? joyPointer.id : null;
-    return this.input.manager.pointers.some((pointer) => pointer.isDown && pointer.id !== joyId);
+    return this.cursorKeys.space.isDown || this.enterKey.isDown;
   }
 
   private shoot() {
@@ -410,11 +381,9 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.mode = 'over';
-    this.fireButtonHeld = false;
     this.acceptRestartKey = false;
     this.buffUntil = { rapid: 0, shield: 0, spread: 0 };
     this.waveEvent?.remove(false);
-    this.setTouchControlsVisible(false);
     this.ship.setVelocity(0, 0);
     this.ship.setVisible(false);
     this.thruster.setVisible(false);
@@ -466,7 +435,7 @@ export class PlayScene extends Phaser.Scene {
     if (!this.hasBuff('shield') || !this.ship.visible) {
       return;
     }
-    this.shieldGfx.lineStyle(3, Phaser.Display.Color.GetColor(...COLOR.glassLite), 0.95);
+    this.shieldGfx.lineStyle(3, Phaser.Display.Color.GetColor(...COLOR.glass), 0.95);
     this.shieldGfx.strokeCircle(this.ship.x, this.ship.y, 38);
   }
 
@@ -492,9 +461,9 @@ export class PlayScene extends Phaser.Scene {
       return hex(COLOR.gold);
     }
     if (kind === 'shield') {
-      return hex(COLOR.glassLite);
+      return hex(COLOR.glass);
     }
-    return hex(COLOR.beacon);
+    return hex(COLOR.hull);
   }
 
   private toast(x: number, y: number, message: string, color: string) {
@@ -591,47 +560,6 @@ export class PlayScene extends Phaser.Scene {
     this.banner.setVisible(false);
   }
 
-  private createTouchControls() {
-    const { width, height } = this.scale;
-    const base = this.add.image(0, 0, 'base').setDisplaySize(130, 130).setDepth(25);
-    const thumb = this.add.image(0, 0, 'thumb').setDisplaySize(64, 64).setDepth(26);
-    this.joystick = new VirtualJoystick(this, {
-      x: 150,
-      y: height - 170,
-      radius: 80,
-      base,
-      thumb,
-      dir: '8dir',
-      forceMin: 16,
-      fixed: true,
-      enable: true,
-    }) as unknown as JoystickHandle;
-    this.joyKeys = this.joystick.createCursorKeys();
-
-    this.fireButton = this.add.circle(width - 140, height - 170, 58, 0x1b3a66, 0.85).setStrokeStyle(3, 0x9fd4ff, 0.9).setDepth(25);
-    this.fireLabel = this.add
-      .text(this.fireButton.x, this.fireButton.y, 'FIRE', { fontFamily: 'Courier New, monospace', fontSize: '18px', color: hex(COLOR.cream) })
-      .setOrigin(0.5)
-      .setDepth(26);
-    this.fireButton.setInteractive();
-    this.fireButton.on('pointerdown', () => {
-      this.fireButtonHeld = true;
-    });
-    const release = () => {
-      this.fireButtonHeld = false;
-    };
-    this.fireButton.on('pointerup', release);
-    this.fireButton.on('pointerout', release);
-    this.fireButton.on('pointerupoutside', release);
-  }
-
-  private setTouchControlsVisible(visible: boolean) {
-    this.joystick.base.setVisible(visible);
-    this.joystick.thumb.setVisible(visible);
-    this.fireButton.setVisible(visible);
-    this.fireLabel.setVisible(visible);
-  }
-
   private createGameOver() {
     const { width, height } = this.scale;
     this.overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x140c20, 0.72).setScrollFactor(0).setDepth(30).setVisible(false);
@@ -656,7 +584,7 @@ export class PlayScene extends Phaser.Scene {
   private paintPowerUpTextures() {
     this.paintToken('rapid', Phaser.Display.Color.GetColor(...COLOR.gold), 'R');
     this.paintToken('shield', Phaser.Display.Color.GetColor(...COLOR.glass), 'S');
-    this.paintToken('spread', Phaser.Display.Color.GetColor(...COLOR.beacon), 'W');
+    this.paintToken('spread', Phaser.Display.Color.GetColor(...COLOR.hull), 'W');
   }
 
   private paintToken(key: string, color: number, glyph: string) {

@@ -40,10 +40,10 @@ export function rasterize(volume: TrixelVolume, facing: TrixelFacing): TrixelSpr
                 const sx = u * FACE;
                 const sy = (vMax - 1 - v) * FACE + LIP;
                 if (v + 1 >= vMax || !at(u, v + 1, d)) {
-                    fillRect(pixels, width, height, sx, sy - LIP, FACE, LIP, mix(color, LIGHT, 0.55));
+                    fillRect(pixels, width, height, sx, sy - LIP, FACE, LIP, mix(color, LIGHT, 0.28));
                 }
                 if (u + 1 >= uMax || !at(u + 1, v, d)) {
-                    fillRect(pixels, width, height, sx + FACE, sy, LIP, FACE, mix(color, SHADOW, 0.48));
+                    fillRect(pixels, width, height, sx + FACE, sy, LIP, FACE, mix(color, SHADOW, 0.28));
                 }
                 fillFront(pixels, width, height, sx, sy, color);
             }
@@ -78,7 +78,7 @@ function fillFront(
     y: number,
     color: RGB,
 ): void {
-    const seam = mix(color, SHADOW, 0.28);
+    const seam = mix(color, SHADOW, 0.18);
     for (let row = 0; row < FACE; row++) {
         for (let col = 0; col < FACE; col++) {
             const onSeam = col === 0 || row === FACE - 1;
