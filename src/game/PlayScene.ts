@@ -1,9 +1,22 @@
 import Phaser from 'phaser';
 import { Enemy, PlayBounds, waveRoster } from './Enemy';
-import { frameForPips, HEART_COUNT, HEART_MAX, pipsForHeart } from './hearts';
+import {
+  frameForPips,
+  HEART_MAX_COUNT,
+  HEART_START_COUNT,
+  HEART_START_HP,
+  heartMaxHp,
+  pipsForHeart,
+} from './hearts';
 import { SkyDressing } from './SkyDressing';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
-import { POWER_UP_DURATION_MS, PowerUp, PowerUpGroup, PowerUpKind } from './PowerUpGroup';
+import {
+  POWER_UP_DURATION_MS,
+  PowerUp,
+  PowerUpGroup,
+  PowerUpKind,
+  TimedPowerUpKind,
+} from './PowerUpGroup';
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
@@ -20,10 +33,11 @@ export class PlayScene extends Phaser.Scene {
   private mode: Mode = 'play';
   private score = 0;
   private level = 1;
-  private hp = HEART_MAX;
+  private hp = HEART_START_HP;
+  private heartCount = HEART_START_COUNT;
   private nextFireAt = 0;
   private invulnerableUntil = 0;
-  private buffUntil: Record<PowerUpKind, number> = { rapid: 0, shield: 0, spread: 0 };
+  private buffUntil: Record<TimedPowerUpKind, number> = { rapid: 0, shield: 0, spread: 0 };
 
   private farTile!: Phaser.GameObjects.TileSprite;
   private spaceTile!: Phaser.GameObjects.TileSprite;
@@ -173,7 +187,8 @@ export class PlayScene extends Phaser.Scene {
     this.mode = 'play';
     this.score = 0;
     this.level = 1;
-    this.hp = HEART_MAX;
+    this.hp = HEART_START_HP;
+    this.heartCount = HEART_START_COUNT;
     this.buffUntil = { rapid: 0, shield: 0, spread: 0 };
     this.nextFireAt = 0;
     this.invulnerableUntil = 0;
@@ -328,7 +343,10 @@ export class PlayScene extends Phaser.Scene {
     this.explodeAt(x, y);
     this.score += points;
     this.scoreText.setText(String(this.score));
-    this.powerUps.tryDrop(x, y);
+    this.powerUps.tryDrop(x, y, {
+      level: this.level,
+      canGainHeart: this.heartCount < HEART_MAX_COUNT,
+    });
     if (this.enemies.countActive(true) === 0) {
       this.beginNextWave();
     }
@@ -384,9 +402,22 @@ export class PlayScene extends Phaser.Scene {
     }
     const kind = pickup.kind;
     pickup.disableBody(true, true);
+    if (kind === 'heart') {
+      this.addHeartContainer();
+      this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
+      return;
+    }
     this.buffUntil[kind] = this.time.now + POWER_UP_DURATION_MS[kind];
     this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
     this.updateBuffText();
+  }
+
+  private addHeartContainer() {
+    if (this.heartCount < HEART_MAX_COUNT) {
+      this.heartCount += 1;
+    }
+    this.hp = heartMaxHp(this.heartCount);
+    this.syncHearts();
   }
 
   private beginNextWave() {
@@ -447,17 +478,17 @@ export class PlayScene extends Phaser.Scene {
     this.startRun();
   }
 
-  private hasBuff(kind: PowerUpKind) {
+  private hasBuff(kind: TimedPowerUpKind) {
     return this.time.now < this.buffUntil[kind];
   }
 
   private syncHearts() {
     this.hearts.forEach((heart, index) => {
-      const pips = pipsForHeart(this.hp, index);
-      if (pips <= 0) {
+      if (index >= this.heartCount) {
         heart.setVisible(false);
         return;
       }
+      const pips = pipsForHeart(this.hp, index, this.heartCount);
       heart.setVisible(true);
       heart.setFrame(frameForPips(pips));
     });
@@ -473,7 +504,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private updateBuffText() {
-    const parts = (['rapid', 'shield', 'spread'] as PowerUpKind[])
+    const parts = (['rapid', 'shield', 'spread'] as TimedPowerUpKind[])
       .filter((kind) => this.hasBuff(kind))
       .map((kind) => `${this.buffLabel(kind)} ${Math.ceil((this.buffUntil[kind] - this.time.now) / 1000)}s`);
     this.buffText.setText(parts.join('   '));
@@ -485,6 +516,9 @@ export class PlayScene extends Phaser.Scene {
     }
     if (kind === 'shield') {
       return 'SHIELD';
+    }
+    if (kind === 'heart') {
+      return 'HEART';
     }
     return 'SPREAD';
   }
@@ -531,6 +565,7 @@ export class PlayScene extends Phaser.Scene {
     this.ensureAnim('rapid', 'rapid', 0, 1, 6, -1);
     this.ensureAnim('shield', 'shield', 0, 1, 5, -1);
     this.ensureAnim('spread', 'spread', 0, 1, 6, -1);
+    this.ensureAnim('heart', 'heart', 0, 1, 6, -1);
     this.ensureAnim('explode', 'explosion', 0, 7, 16, 0);
   }
 
@@ -567,12 +602,13 @@ export class PlayScene extends Phaser.Scene {
     const probe = this.add.sprite(0, 0, 'hearts', 0).setVisible(false);
     const heartStep = probe.width + 8;
     probe.destroy();
-    for (let i = 0; i < HEART_COUNT; i += 1) {
+    for (let i = 0; i < HEART_MAX_COUNT; i += 1) {
       const heart = this.add
         .sprite(28 + i * heartStep, 36, 'hearts', 0)
         .setOrigin(0, 0.5)
         .setScrollFactor(0)
-        .setDepth(20);
+        .setDepth(20)
+        .setVisible(i < HEART_START_COUNT);
       this.hearts.push(heart);
     }
 

@@ -12,7 +12,9 @@ Side-scrolling space shooter. The ship, enemies, and shots are drawn as trixel c
 
 On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
 
-Four hearts sit at the top left. Together they are 16 hits. Each heart starts as a complete two-lobe silhouette. Each hit takes one pip — a clean quarter missing from the right, Zelda-style. Hearts empty right to left, and an empty heart disappears. The run ends when the last pip is gone.
+Four hearts sit at the top left. Together they are 16 hits. Each heart starts as a complete two-lobe silhouette. Each hit takes one pip — a clean quarter from the right turns metal-grey, Zelda-style. Hearts empty right to left. An empty container stays as a grey shell. The run ends when the last pip is gone.
+
+From level 4, a rare pickup can add another heart container (up to eight) and fill every pip. Extra containers persist for the rest of the run.
 
 Clearing a wave shows **Wave clear**, then the next level starts. Health carries into the next wave.
 
@@ -32,8 +34,9 @@ Destroyed enemies rarely drop a pickup, and only one can be on the field at a ti
 | Rapid — gold chevrons | Shots come out much faster while fire is held | 7 seconds |
 | Shield — glass ring | Turret shots are absorbed. A blue ring marks the ship | 6.5 seconds |
 | Spread — hull three-prong | Each shot becomes three shots | 7 seconds |
+| Heart — hull heart | Adds a heart container and fills health. Drops from level 4, and not after eight containers | Lasts the run |
 
-Pickups of the same kind refresh their timer. Different kinds stack.
+Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
 
 ## Project layout
 
