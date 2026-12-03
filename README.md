@@ -56,9 +56,23 @@ capacitor.config.ts     app id, app name, webDir: dist
 
 `npm run build` writes the web app to `dist/`. Capacitor copies `dist/` into the native projects.
 
+## Stack
+
+| Piece | Version | Why |
+| --- | --- | --- |
+| Phaser | 4.2.1 | Last Phaser 3 was 3.90. v4 is the new WebGL renderer (Canvas is deprecated). Arcade sprites and groups still work. |
+| Vite | 8.4.1 | Rolldown bundler. Faster builds than Vite 6. |
+| TypeScript | 7.0.2 | Current compiler. |
+| Capacitor | 8.6.3 | Capacitor 7 is end of support. v8 is the current maintenance line that still runs on Node 22. |
+| Node | 22+ | Capacitor 8 floor. |
+
+There is no Angular app here anymore. The playable game is Phaser plus Vite.
+
+Capacitor 9 is skipped for now: it wants Node 24, Xcode 27, and Android Studio 2026.1, and it is only days old.
+
 ## Web
 
-Needs Node 20 or newer.
+Needs Node 22 or newer.
 
 ```bash
 npm install
@@ -100,8 +114,8 @@ Then run the `app` configuration.
 
 Requirements:
 
-- iOS: macOS, Xcode, and CocoaPods (`pod install` inside `ios/App` if Xcode asks for pods).
-- Android: Android Studio, an SDK, and a device or emulator.
+- iOS: macOS, Xcode 26+, CocoaPods (`pod install` inside `ios/App` if Xcode asks for pods), deployment target 15.0.
+- Android: Android Studio Otter (2025.2.1)+, compile SDK 36, min SDK 24.
 
 The app id is `marknduncan.com.app.droidblaster`. Native builds lock the screen to landscape to match the 1200×600 play field.
 
@@ -109,6 +123,6 @@ If a platform folder is missing, add it once and then use the sync command above
 
 ```bash
 npm run build
-npx cap add ios
+npx cap add ios --packagemanager CocoaPods
 npx cap add android
 ```

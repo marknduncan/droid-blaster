@@ -4,9 +4,12 @@ import { PlayScene } from './game/PlayScene';
 import { SKY_HEX } from './game/Trixels/palette';
 
 const config: Phaser.Types.Core.GameConfig = {
-  type: Phaser.CANVAS,
+  type: Phaser.AUTO,
   parent: 'game',
   pixelArt: true,
+  antialias: false,
+  roundPixels: true,
+  powerPreference: 'high-performance',
   backgroundColor: SKY_HEX,
   scale: {
     mode: Phaser.Scale.FIT,
