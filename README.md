@@ -25,7 +25,7 @@ Clearing a wave shows **Wave clear**, then the next level starts. Health carries
 
 Level 1 is scouts. Gunners show up on 2, raiders on 3, tanks on 4. Later waves mix more of the hard ships, fire faster, and give gunners, raiders, and tanks extra hit points. Raiders can cross the left half and hurt on contact.
 
-Destroyed enemies sometimes drop a pickup. It drifts left. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top.
+Destroyed enemies rarely drop a pickup, and only one can be on the field at a time. It drifts left. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top.
 
 | Pickup | Effect | Duration |
 | --- | --- | --- |
