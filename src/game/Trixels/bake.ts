@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import {
     buildExplosion,
     buildFarField,
-    buildHeart,
     buildLaser,
     buildNearField,
     buildRaider,
@@ -15,6 +14,7 @@ import {
     buildThruster,
     buildTurret,
 } from './models';
+import { ID, PALETTE } from './palette';
 import { rasterize, TrixelSprite } from './rasterizer';
 import { TrixelFacing } from './view';
 
@@ -60,7 +60,7 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
     addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));
-    addSheet(scene, 'hearts', heartFrames(facing));
+    addSheet(scene, 'hearts', heartFrames());
     addImage(scene, 'space', buildFarField(facing));
     addImage(scene, 'space-near', buildNearField(facing));
     bakedFacing = facing;
@@ -82,11 +82,62 @@ function toImageData(sprite: TrixelSprite): ImageData {
     return new ImageData(sprite.pixels as unknown as ImageDataArray, sprite.width, sprite.height);
 }
 
+/**
+ * Classic 15×13 HUD heart. Cubes put a flat east wall on the right lobe, so a
+ * full heart already looked like a missing quarter. HUD labels are 2D pixels;
+ * hearts match that, then Zelda-clip from the right.
+ */
+const HUD_HEART = [
+    ' #####   ##### ',
+    '####### #######',
+    '###############',
+    '###############',
+    '###############',
+    '###############',
+    ' ############# ',
+    '  ###########  ',
+    '   #########   ',
+    '    #######    ',
+    '     #####     ',
+    '      ###      ',
+    '       #       ',
+];
+
+const HUD_HEART_SCALE = 2;
+
+function paintHudHeart(): TrixelSprite {
+    const cols = HUD_HEART[0].length;
+    const rows = HUD_HEART.length;
+    const width = cols * HUD_HEART_SCALE;
+    const height = rows * HUD_HEART_SCALE;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    const hull = PALETTE[ID.hull];
+    const cream = PALETTE[ID.cream];
+    for (let row = 0; row < rows; row += 1) {
+        for (let col = 0; col < cols; col += 1) {
+            if (HUD_HEART[row][col] !== '#') {
+                continue;
+            }
+            const color = row === 1 && col === 2 ? cream : hull;
+            for (let dy = 0; dy < HUD_HEART_SCALE; dy += 1) {
+                for (let dx = 0; dx < HUD_HEART_SCALE; dx += 1) {
+                    const index = ((row * HUD_HEART_SCALE + dy) * width + col * HUD_HEART_SCALE + dx) * 4;
+                    pixels[index] = color[0];
+                    pixels[index + 1] = color[1];
+                    pixels[index + 2] = color[2];
+                    pixels[index + 3] = 255;
+                }
+            }
+        }
+    }
+    return { width, height, pixels };
+}
+
 /** Zelda-style pips: a vertical cut, empty quarter gone, remaining heart stays left. */
-function heartFrames(facing: TrixelFacing): TrixelSprite[] {
-    const full = rasterize(buildHeart(), facing);
+function heartFrames(): TrixelSprite[] {
+    const full = paintHudHeart();
     const range = opaqueXRange(full);
-    return [4, 3, 2, 1].map((pips) => drainHeart(full, range, pips / 4));
+    return [full, drainHeart(full, range, 0.75), drainHeart(full, range, 0.5), drainHeart(full, range, 0.25)];
 }
 
 function opaqueXRange(sprite: TrixelSprite): { min: number; max: number } {
@@ -143,8 +194,14 @@ function addSheet(scene: Phaser.Scene, key: string, frames: TrixelSprite[]): voi
         if (frame.width !== frameWidth || frame.height !== frameHeight) {
             throw new Error(`Trixel frames for ${key} are not the same size.`);
         }
-        context.putImageData(toImageData(frame), index * frameWidth, 0);
+        context.drawImage(spriteToCanvas(frame), index * frameWidth, 0);
     });
-    const texture = scene.textures.addSpriteSheet(key, canvas as unknown as HTMLImageElement, { frameWidth, frameHeight });
-    texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const texture = scene.textures.addCanvas(key, canvas);
+    if (!texture) {
+        throw new Error(`Could not create trixel sheet ${key}.`);
+    }
+    for (let index = 0; index < frames.length; index += 1) {
+        texture.add(index, 0, index * frameWidth, 0, frameWidth, frameHeight);
+    }
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }

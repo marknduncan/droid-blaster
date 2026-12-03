@@ -100,26 +100,6 @@ export function buildExplosion(frame: number): TrixelVolume {
     return v;
 }
 
-const HEART_ROWS = [0b01100110, 0b11111111, 0b11111111, 0b11111111, 0b01111110, 0b00111100, 0b00011000];
-
-export function buildHeart(): TrixelVolume {
-    const width = 8;
-    const v = new TrixelVolume(width, HEART_ROWS.length, 2);
-    for (let row = 0; row < HEART_ROWS.length; row++) {
-        for (let col = 0; col < width; col++) {
-            const bit = (HEART_ROWS[row] >> (width - 1 - col)) & 1;
-            if (!bit) {
-                continue;
-            }
-            const y = HEART_ROWS.length - 1 - row;
-            v.set(col, y, 0, ID.hull);
-            v.set(col, y, 1, ID.hull);
-        }
-    }
-    v.set(1, 5, 1, ID.cream);
-    return v;
-}
-
 /** Gold chevrons pointing starboard: faster fire. */
 export function buildRapidPickup(frame: number): TrixelVolume {
     const v = new TrixelVolume(9, 7, 3);

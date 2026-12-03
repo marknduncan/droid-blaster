@@ -1,6 +1,6 @@
 # Droid Blaster
 
-Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
+Side-scrolling space shooter. The ship, enemies, and shots are drawn as trixel cubes on one grid. HUD hearts and labels are 2D pixels so a full heart stays a complete heart. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -12,7 +12,7 @@ Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as tri
 
 On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
 
-Four hearts sit at the top left. Together they are 16 hits. Each heart has four pips and empties from the right of its own shape, and the rightmost heart takes damage first. An empty heart disappears. The run ends when the last pip is gone.
+Four hearts sit at the top left. Together they are 16 hits. Each heart starts as a complete two-lobe silhouette. Each hit takes one pip — a clean quarter missing from the right, Zelda-style. Hearts empty right to left, and an empty heart disappears. The run ends when the last pip is gone.
 
 Clearing a wave shows **Wave clear**, then the next level starts. Health carries into the next wave.
 
