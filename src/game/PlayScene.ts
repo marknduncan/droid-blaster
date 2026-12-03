@@ -674,7 +674,10 @@ export class PlayScene extends Phaser.Scene {
 
   private paintToken(key: string, color: number, glyph: string) {
     const size = 40;
-    const texture = this.make.renderTexture({ width: size, height: size }, false);
+    const texture = this.textures.addDynamicTexture(key, size, size);
+    if (!texture) {
+      return;
+    }
     const gfx = this.make.graphics({}, false);
     gfx.fillStyle(color, 1);
     gfx.fillCircle(size / 2, size / 2, 16);
@@ -690,9 +693,7 @@ export class PlayScene extends Phaser.Scene {
     );
     letter.setOrigin(0.5);
     texture.draw(letter, size / 2, size / 2);
-    texture.saveTexture(key);
     gfx.destroy();
     letter.destroy();
-    texture.destroy();
   }
 }

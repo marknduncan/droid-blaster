@@ -41,6 +41,8 @@ capacitor.config.ts     app id, app name, webDir: dist
 
 ## Web
 
+Needs Node 20 or newer. Until this branch is merged, clone or check out `cursor/phaser-capacitor-foundation-f459`. A clone of `main` is still the old Angular app and will print Node engine warnings.
+
 ```bash
 npm install
 npm run dev
