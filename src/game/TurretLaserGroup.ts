@@ -5,9 +5,9 @@ export class TurretLaser extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'turretLaser');
   }
 
-  fire(x: number, y: number) {
+  fire(x: number, y: number, velocityX: number, velocityY: number) {
     this.enableBody(true, x, y, true, true);
-    this.setVelocityX(-560);
+    this.setVelocity(velocityX, velocityY);
     this.play('turretLaser');
     this.setDepth(4);
   }
@@ -30,15 +30,15 @@ export class TurretLaserGroup extends Phaser.Physics.Arcade.Group {
 
     this.createMultiple({
       classType: TurretLaser,
-      frameQuantity: 40,
+      frameQuantity: 80,
       active: false,
       visible: false,
       key: 'turretLaser',
     });
   }
 
-  fire(x: number, y: number) {
+  fire(x: number, y: number, velocityX: number, velocityY: number) {
     const laser = this.getFirstDead(false) as TurretLaser | null;
-    laser?.fire(x, y);
+    laser?.fire(x, y, velocityX, velocityY);
   }
 }

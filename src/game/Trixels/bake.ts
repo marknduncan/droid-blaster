@@ -5,7 +5,10 @@ import {
     buildHeart,
     buildLaser,
     buildNearField,
+    buildRaider,
+    buildScout,
     buildShip,
+    buildTank,
     buildThruster,
     buildTurret,
 } from './models';
@@ -16,6 +19,9 @@ const TEXTURE_KEYS = [
     'ship',
     'thrusters',
     'fturret',
+    'enemy-scout',
+    'enemy-raider',
+    'enemy-tank',
     'laser',
     'turretLaser',
     'explosion',
@@ -39,6 +45,9 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addImage(scene, 'ship', rasterize(buildShip(), facing));
     addSheet(scene, 'thrusters', [0, 1, 2, 3].map((frame) => rasterize(buildThruster(frame), facing)));
     addSheet(scene, 'fturret', [0, 1, 2].map((frame) => rasterize(buildTurret(frame), facing)));
+    addSheet(scene, 'enemy-scout', [0, 1].map((frame) => rasterize(buildScout(frame), facing)));
+    addSheet(scene, 'enemy-raider', [0, 1].map((frame) => rasterize(buildRaider(frame), facing)));
+    addSheet(scene, 'enemy-tank', [0, 1].map((frame) => rasterize(buildTank(frame), facing)));
     addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
     addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));

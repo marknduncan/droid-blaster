@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { Enemy, PlayBounds, waveRoster } from './Enemy';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import { POWER_UP_DURATION_MS, PowerUp, PowerUpGroup, PowerUpKind } from './PowerUpGroup';
 import { ensureTrixelTextures } from './Trixels/bake';
@@ -28,7 +29,7 @@ export class PlayScene extends Phaser.Scene {
   private ship!: Phaser.Physics.Arcade.Image;
   private thruster!: Phaser.GameObjects.Sprite;
   private wall!: Phaser.GameObjects.Rectangle;
-  private turretGroup!: Phaser.Physics.Arcade.Group;
+  private enemies!: Phaser.Physics.Arcade.Group;
   private lasers!: LaserGroup;
   private turretLasers!: TurretLaserGroup;
   private powerUps!: PowerUpGroup;
@@ -89,17 +90,31 @@ export class PlayScene extends Phaser.Scene {
     this.lasers = new LaserGroup(this);
     this.turretLasers = new TurretLaserGroup(this);
     this.powerUps = new PowerUpGroup(this);
-    this.turretGroup = this.physics.add.group();
+    this.enemies = this.physics.add.group({
+      classType: Enemy,
+      maxSize: 20,
+      runChildUpdate: false,
+    });
+    this.enemies.createMultiple({
+      classType: Enemy,
+      frameQuantity: 20,
+      active: false,
+      visible: false,
+      key: 'fturret',
+    });
 
     this.physics.add.collider(this.ship, this.wall);
-    this.physics.add.collider(this.turretGroup, this.wall, (object1, object2) => {
-      this.bounceTurret(object1 as Phaser.GameObjects.GameObject, object2 as Phaser.GameObjects.GameObject);
-    });
-    this.physics.add.overlap(this.lasers, this.turretGroup, (object1, object2) => {
+    this.physics.add.overlap(this.lasers, this.enemies, (object1, object2) => {
       const laser = this.fromGroup(this.lasers, object1, object2) as PlayerLaser | null;
-      const turret = this.fromGroup(this.turretGroup, object1, object2) as Phaser.Physics.Arcade.Sprite | null;
-      if (laser && turret) {
-        this.hitTurret(laser, turret);
+      const enemy = this.fromGroup(this.enemies, object1, object2) as Enemy | null;
+      if (laser && enemy) {
+        this.hitEnemy(laser, enemy);
+      }
+    });
+    this.physics.add.overlap(this.enemies, this.ship, (object1, object2) => {
+      const enemy = this.fromGroup(this.enemies, object1, object2) as Enemy | null;
+      if (enemy) {
+        this.ramShip(enemy);
       }
     });
     this.physics.add.overlap(this.turretLasers, this.ship, (object1, object2) => {
@@ -120,7 +135,6 @@ export class PlayScene extends Phaser.Scene {
     this.cursorKeys = this.input.keyboard!.createCursorKeys();
     this.enterKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
 
-    this.time.addEvent({ delay: 1100, loop: true, callback: this.fireTurrets, callbackScope: this });
     this.input.on('pointerup', this.restartFromGameOver, this);
 
     this.startRun();
@@ -148,6 +162,7 @@ export class PlayScene extends Phaser.Scene {
     this.moveShip();
     if (this.mode === 'play') {
       this.tryFire();
+      this.updateEnemies();
     }
   }
 
@@ -176,26 +191,50 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private spawnWave() {
-    const count = Math.min(16, this.level * 2);
+    const roster = waveRoster(this.level);
+    const { width } = this.scale;
+    const bounds = this.playBounds();
+    const now = this.time.now;
+    roster.forEach((kind, index) => {
+      const enemy = this.enemies.getFirstDead(false) as Enemy | null;
+      if (!enemy) {
+        return;
+      }
+      const lane = (index + 0.5) / roster.length;
+      const homeX = width * (0.58 + (index % 4) * 0.08);
+      const homeY = bounds.top + 36 + lane * (bounds.bottom - bounds.top - 72);
+      const startX = width + 50 + index * 28;
+      enemy.arm(kind, this.level, startX, homeY, homeX, homeY, now);
+    });
+  }
+
+  private playBounds(): PlayBounds {
     const { width, height } = this.scale;
-    for (let i = 0; i < count; i += 1) {
-      const turret = this.turretGroup.create(
-        Phaser.Math.Between(width * 0.55, width - 50),
-        Phaser.Math.Between(-height * 0.4, -30),
-        'fturret',
-      ) as Phaser.Physics.Arcade.Sprite;
-      turret.setDepth(3);
-      turret.play('turret');
-      const body = turret.body as Phaser.Physics.Arcade.Body;
-      body.setSize(28, 28);
-      body.setBounce(1, 1);
-      body.setCollideWorldBounds(true);
-      body.setVelocity(Phaser.Math.Between(-360, -140), Phaser.Math.Between(-260, 260));
-    }
+    return {
+      top: 96,
+      bottom: height - 96,
+      rightMinX: width * 0.48,
+      diveMinX: 170,
+      maxX: width - 40,
+    };
+  }
+
+  private updateEnemies() {
+    const bounds = this.playBounds();
+    const now = this.time.now;
+    const delta = this.game.loop.delta;
+    this.enemies.getChildren().forEach((child) => {
+      const enemy = child as Enemy;
+      if (!enemy.active) {
+        return;
+      }
+      enemy.steer(this.ship.x, this.ship.y, now, delta, bounds);
+      enemy.tryFire(this.turretLasers, this.ship.x, this.ship.y, now);
+    });
   }
 
   private clearActors() {
-    this.turretGroup.clear(true, true);
+    this.silenceGroup(this.enemies);
     this.silenceGroup(this.lasers);
     this.silenceGroup(this.turretLasers);
     this.silenceGroup(this.powerUps);
@@ -257,19 +296,6 @@ export class PlayScene extends Phaser.Scene {
     this.laserSound.play();
   }
 
-  private fireTurrets() {
-    if (this.mode !== 'play') {
-      return;
-    }
-    this.turretGroup.getChildren().forEach((child) => {
-      const turret = child as Phaser.Physics.Arcade.Sprite;
-      if (!turret.active) {
-        return;
-      }
-      this.turretLasers.fire(turret.x - turret.width * 0.42, turret.y);
-    });
-  }
-
   private fromGroup(
     group: Phaser.Physics.Arcade.Group,
     object1: unknown,
@@ -284,35 +310,35 @@ export class PlayScene extends Phaser.Scene {
     return null;
   }
 
-  private bounceTurret(object1: Phaser.GameObjects.GameObject, object2: Phaser.GameObjects.GameObject) {
-    const turret = object1 === this.wall ? object2 : object1;
-    const body = (turret as Phaser.Physics.Arcade.Sprite).body;
-    if (!(body instanceof Phaser.Physics.Arcade.Body)) {
+  private hitEnemy(laser: PlayerLaser, enemy: Enemy) {
+    if (!this.lasers.contains(laser) || !laser.active || !enemy.active) {
       return;
     }
-    const speed = Math.max(180, Math.abs(body.velocity.x));
-    if (body.touching.left || body.blocked.left) {
-      body.setVelocityX(speed);
-    } else if (body.touching.right || body.blocked.right) {
-      body.setVelocityX(-speed);
+    laser.disableBody(true, true);
+    const x = enemy.x;
+    const y = enemy.y;
+    const points = enemy.score;
+    const dead = enemy.takeHit();
+    if (!dead) {
+      return;
+    }
+    this.explodeAt(x, y);
+    this.score += points;
+    this.scoreText.setText(String(this.score));
+    this.powerUps.tryDrop(x, y);
+    if (this.enemies.countActive(true) === 0) {
+      this.beginNextWave();
     }
   }
 
-  private hitTurret(laser: PlayerLaser, turret: Phaser.Physics.Arcade.Sprite) {
-    if (!this.lasers.contains(laser) || !laser.active || !turret.active) {
+  private ramShip(enemy: Enemy) {
+    if (!enemy.active || this.mode === 'over' || !this.ship.visible) {
       return;
     }
-    const x = turret.x;
-    const y = turret.y;
-    laser.disableBody(true, true);
-    turret.destroy();
-    this.explodeAt(x, y);
-    this.score += 100;
-    this.scoreText.setText(String(this.score));
-    this.powerUps.tryDrop(x, y);
-    if (this.turretGroup.countActive(true) === 0) {
-      this.beginNextWave();
+    if (this.hasBuff('shield') || this.time.now < this.invulnerableUntil) {
+      return;
     }
+    this.hurtShip();
   }
 
   private hitShip(laser: TurretLaser) {
@@ -325,6 +351,10 @@ export class PlayScene extends Phaser.Scene {
       this.cameras.main.flash(90, 90, 220, 255, false);
       return;
     }
+    this.hurtShip();
+  }
+
+  private hurtShip() {
     this.hitSound.play();
     this.cameras.main.shake(140, 0.007);
     this.invulnerableUntil = this.time.now + 450;
@@ -488,38 +518,25 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private createAnimations() {
-    if (this.anims.exists('thrust')) {
+    this.ensureAnim('thrust', 'thrusters', 0, 3, 10, -1);
+    this.ensureAnim('laser', 'laser', 0, 3, 8, -1);
+    this.ensureAnim('turretLaser', 'turretLaser', 0, 3, 10, -1);
+    this.ensureAnim('turret', 'fturret', 0, 2, 8, -1);
+    this.ensureAnim('scout', 'enemy-scout', 0, 1, 8, -1);
+    this.ensureAnim('raider', 'enemy-raider', 0, 1, 10, -1);
+    this.ensureAnim('tank', 'enemy-tank', 0, 1, 6, -1);
+    this.ensureAnim('explode', 'explosion', 0, 7, 16, 0);
+  }
+
+  private ensureAnim(key: string, texture: string, start: number, end: number, frameRate: number, repeat: number) {
+    if (this.anims.exists(key)) {
       return;
     }
     this.anims.create({
-      key: 'thrust',
-      frames: this.anims.generateFrameNumbers('thrusters', { start: 0, end: 3 }),
-      frameRate: 10,
-      repeat: -1,
-    });
-    this.anims.create({
-      key: 'laser',
-      frames: this.anims.generateFrameNumbers('laser', { start: 0, end: 3 }),
-      frameRate: 8,
-      repeat: -1,
-    });
-    this.anims.create({
-      key: 'turretLaser',
-      frames: this.anims.generateFrameNumbers('turretLaser', { start: 0, end: 3 }),
-      frameRate: 10,
-      repeat: -1,
-    });
-    this.anims.create({
-      key: 'turret',
-      frames: this.anims.generateFrameNumbers('fturret', { start: 0, end: 2 }),
-      frameRate: 8,
-      repeat: -1,
-    });
-    this.anims.create({
-      key: 'explode',
-      frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 7 }),
-      frameRate: 16,
-      repeat: 0,
+      key,
+      frames: this.anims.generateFrameNumbers(texture, { start, end }),
+      frameRate,
+      repeat,
     });
   }
 

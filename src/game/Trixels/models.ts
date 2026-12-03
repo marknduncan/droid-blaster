@@ -36,6 +36,41 @@ export function buildTurret(frame: number): TrixelVolume {
     return v;
 }
 
+export function buildScout(frame: number): TrixelVolume {
+    const v = new TrixelVolume(10, 6, 4);
+    v.fill(7, 1, 1, 3, 4, 2, ID.metal);
+    v.fill(1, 1, 1, 6, 4, 2, ID.gold);
+    v.fill(0, 2, 1, 2, 2, 2, ID.gold);
+    if (frame === 1) {
+        v.set(0, 2, 1, ID.cream);
+        v.set(0, 3, 1, ID.cream);
+    }
+    return v;
+}
+
+export function buildRaider(frame: number): TrixelVolume {
+    const v = new TrixelVolume(18, 8, 5);
+    v.fill(14, 2, 1, 4, 4, 3, ID.metal);
+    v.fill(2, 2, 1, 12, 4, 3, ID.gold);
+    v.fill(0, 3, 2, 3, 2, 2, ID.gold);
+    v.fill(6, 6, 2, 4, 1, 1, ID.cream);
+    if (frame === 1) {
+        v.fill(0, 3, 2, 2, 2, 2, ID.cream);
+    }
+    return v;
+}
+
+export function buildTank(frame: number): TrixelVolume {
+    const v = new TrixelVolume(14, 11, 7);
+    v.fill(3, 1, 1, 10, 8, 5, ID.metal);
+    v.fill(4, 9, 2, 8, 2, 3, ID.gold);
+    v.fill(0, 4, 2, frame === 1 ? 5 : 4, 3, 3, ID.gold);
+    if (frame === 1) {
+        v.fill(0, 5, 3, 2, 1, 1, ID.cream);
+    }
+    return v;
+}
+
 export function buildLaser(frame: number, enemy: boolean): TrixelVolume {
     const v = new TrixelVolume(10, 3, 3);
     const shell = enemy ? ID.gold : ID.glass;

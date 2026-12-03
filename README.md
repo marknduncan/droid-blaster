@@ -1,6 +1,6 @@
 # Droid Blaster
 
-Side-scrolling space shooter. The ship, turrets, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left, turrets bounce in from the right, and each cleared wave raises the level. Capacitor packages the Phaser build for iOS and Android.
+Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -14,9 +14,18 @@ On-screen joystick and fire button are gone so they do not cover the play field.
 
 Four hearts sit at the top left. Each heart has four steps. The rightmost heart loses a step first. Empty hearts disappear. The run ends when every heart is empty.
 
-Clearing a wave shows **Wave clear**, then the next level starts with two more turrets, up to 16. Score is 100 points per turret. Health carries into the next wave.
+Clearing a wave shows **Wave clear**, then the next level starts. Health carries into the next wave.
 
-Destroyed turrets sometimes drop a pickup. It drifts left. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top.
+| Ship | Role | Score |
+| --- | --- | --- |
+| Scout | Small gold dart. Bobs in place and shoots straight | 50 |
+| Gunner | Pedestal turret. Sweeps a figure-eight and shoots faster | 100 |
+| Raider | Long fighter. Dives at the ship and aims shots | 150 |
+| Tank | Heavy metal block. Holds the back line, takes several hits, fires a spread | 300 |
+
+Level 1 is scouts. Gunners show up on 2, raiders on 3, tanks on 4. Later waves mix more of the hard ships, fire faster, and give gunners, raiders, and tanks extra hit points. Raiders can cross the left half and hurt on contact.
+
+Destroyed enemies sometimes drop a pickup. It drifts left. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top.
 
 | Pickup | Effect | Duration |
 | --- | --- | --- |
@@ -32,6 +41,7 @@ Pickups of the same kind refresh their timer. Different kinds stack.
 index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups
+src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts
 src/game/PowerUpGroup.ts
