@@ -15,7 +15,6 @@ import {
     buildThruster,
     buildTurret,
 } from './models';
-import { COLOR, mix } from './palette';
 import { rasterize, TrixelSprite } from './rasterizer';
 import { TrixelFacing } from './view';
 
@@ -83,7 +82,7 @@ function toImageData(sprite: TrixelSprite): ImageData {
     return new ImageData(sprite.pixels as unknown as ImageDataArray, sprite.width, sprite.height);
 }
 
-/** Four equal pips of the heart body. Empty pips stay metal so a hit is clearly one quarter. */
+/** Zelda-style pips: a vertical cut, empty quarter gone, remaining heart stays left. */
 function heartFrames(facing: TrixelFacing): TrixelSprite[] {
     const full = rasterize(buildHeart(), facing);
     const range = opaqueXRange(full);
@@ -113,16 +112,13 @@ function drainHeart(full: TrixelSprite, range: { min: number; max: number }, kee
     const pixels = new Uint8ClampedArray(full.pixels);
     const span = range.max - range.min + 1;
     const keep = range.min + Math.round(span * keepRatio);
-    const empty = mix(COLOR.metal, COLOR.cream, 0.28);
     for (let y = 0; y < full.height; y += 1) {
-        for (let x = keep; x <= range.max; x += 1) {
+        for (let x = keep; x < full.width; x += 1) {
             const index = (y * full.width + x) * 4;
-            if (pixels[index + 3] === 0) {
-                continue;
-            }
-            pixels[index] = empty[0];
-            pixels[index + 1] = empty[1];
-            pixels[index + 2] = empty[2];
+            pixels[index] = 0;
+            pixels[index + 1] = 0;
+            pixels[index + 2] = 0;
+            pixels[index + 3] = 0;
         }
     }
     return { width: full.width, height: full.height, pixels };
