@@ -1,4 +1,4 @@
-import { COLOR, ID } from './palette';
+import { COLOR, ID, mix } from './palette';
 import { blit, fillRect, rasterize, TrixelSprite } from './rasterizer';
 import { TrixelFacing } from './view';
 import { TrixelVolume } from './volume';
@@ -30,9 +30,9 @@ export function buildThruster(frame: number): TrixelVolume {
 export function buildTurret(frame: number): TrixelVolume {
     const v = new TrixelVolume(12, 8, 6);
     v.fill(3, 1, 1, 6, 2, 4, ID.metal);
-    v.fill(3, 3, 1, 6, 3, 4, ID.gold);
+    v.fill(3, 3, 1, 6, 3, 4, ID.cream);
     v.fill(0, 4, 2, frame === 2 ? 4 : 3, 1, 2, ID.metal);
-    v.fill(5, 6, 2, 2, 1, 2, frame === 1 ? ID.cream : ID.gold);
+    v.fill(5, 6, 2, 2, 1, 2, frame === 1 ? ID.gold : ID.cream);
     return v;
 }
 
@@ -51,8 +51,8 @@ export function buildScout(frame: number): TrixelVolume {
 export function buildRaider(frame: number): TrixelVolume {
     const v = new TrixelVolume(18, 8, 5);
     v.fill(14, 2, 1, 4, 4, 3, ID.metal);
-    v.fill(2, 2, 1, 12, 4, 3, ID.gold);
-    v.fill(0, 3, 2, 3, 2, 2, ID.gold);
+    v.fill(2, 2, 1, 12, 4, 3, ID.glass);
+    v.fill(0, 3, 2, 3, 2, 2, ID.glass);
     v.fill(6, 6, 2, 4, 1, 1, ID.cream);
     if (frame === 1) {
         v.fill(0, 3, 2, 2, 2, 2, ID.cream);
@@ -63,8 +63,8 @@ export function buildRaider(frame: number): TrixelVolume {
 export function buildTank(frame: number): TrixelVolume {
     const v = new TrixelVolume(14, 11, 7);
     v.fill(3, 1, 1, 10, 8, 5, ID.metal);
-    v.fill(4, 9, 2, 8, 2, 3, ID.gold);
-    v.fill(0, 4, 2, frame === 1 ? 5 : 4, 3, 3, ID.gold);
+    v.fill(4, 9, 2, 8, 2, 3, ID.hull);
+    v.fill(0, 4, 2, frame === 1 ? 5 : 4, 3, 3, ID.hull);
     if (frame === 1) {
         v.fill(0, 5, 3, 2, 1, 1, ID.cream);
     }
@@ -120,37 +120,76 @@ export function buildHeart(): TrixelVolume {
     return v;
 }
 
-export function buildMoon(): TrixelVolume {
-    const size = 9;
-    const v = new TrixelVolume(size, size, 3);
-    fillDisk(v, 4, 4, 1, 3.6, ID.metal);
-    fillDisk(v, 3, 5, 2, 2.4, ID.cream);
+/** Gold chevrons pointing starboard: faster fire. */
+export function buildRapidPickup(frame: number): TrixelVolume {
+    const v = new TrixelVolume(9, 7, 3);
+    for (const ox of [0, 3, 6]) {
+        paintChevron(v, ox, 1, ID.gold);
+    }
+    const tip = frame === 1 ? ID.cream : ID.gold;
+    v.set(8, 3, 2, tip);
+    v.set(5, 3, 2, tip);
+    v.set(2, 3, 2, tip);
     return v;
 }
 
-export function buildPlanet(): TrixelVolume {
-    const size = 13;
-    const v = new TrixelVolume(size, size, 4);
-    fillDisk(v, 6, 6, 1, 5.4, ID.metal);
-    fillDisk(v, 4, 7, 2, 3.6, ID.glass);
+/** Glass ring with a cream glint: absorb shots. */
+export function buildShieldPickup(frame: number): TrixelVolume {
+    const v = new TrixelVolume(8, 8, 3);
+    fillRing(v, 3.5, 3.5, 0, 3.7, 2.4, ID.metal);
+    fillRing(v, 3.5, 3.5, 1, 3.6, 2.1, ID.glass);
+    v.set(2, 5, 2, ID.cream);
+    v.set(3, 5, 2, frame === 1 ? ID.cream : ID.glass);
     return v;
 }
 
-export function buildStreak(): TrixelVolume {
-    const v = new TrixelVolume(10, 2, 1);
-    v.fill(0, 0, 0, 10, 1, 1, ID.cream);
-    v.fill(2, 1, 0, 6, 1, 1, ID.cream);
-    v.set(9, 0, 0, ID.gold);
+/** Hull trident pointing starboard: triple shot. */
+export function buildSpreadPickup(frame: number): TrixelVolume {
+    const v = new TrixelVolume(8, 9, 3);
+    v.fill(0, 3, 1, 3, 3, 2, ID.metal);
+    v.fill(2, 3, 1, 6, 3, 1, ID.hull);
+    v.set(2, 6, 1, ID.hull);
+    v.set(3, 7, 1, ID.hull);
+    v.fill(4, 7, 1, 4, 2, 1, ID.hull);
+    v.set(2, 2, 1, ID.hull);
+    v.set(3, 1, 1, ID.hull);
+    v.fill(4, 0, 1, 4, 2, 1, ID.hull);
+    const tip = frame === 1 ? ID.cream : ID.hull;
+    v.set(7, 8, 2, tip);
+    v.set(7, 4, 2, tip);
+    v.set(7, 0, 2, tip);
     return v;
 }
 
-function fillDisk(volume: TrixelVolume, cx: number, cy: number, z: number, radius: number, color: number): void {
-    const r2 = radius * radius;
+function paintChevron(volume: TrixelVolume, ox: number, z: number, color: number): void {
+    volume.set(ox, 5, z, color);
+    volume.set(ox, 1, z, color);
+    volume.set(ox + 1, 5, z, color);
+    volume.set(ox + 1, 4, z, color);
+    volume.set(ox + 1, 2, z, color);
+    volume.set(ox + 1, 1, z, color);
+    volume.set(ox + 2, 4, z, color);
+    volume.set(ox + 2, 3, z, color);
+    volume.set(ox + 2, 2, z, color);
+}
+
+function fillRing(
+    volume: TrixelVolume,
+    cx: number,
+    cy: number,
+    z: number,
+    outer: number,
+    inner: number,
+    color: number,
+): void {
+    const outer2 = outer * outer;
+    const inner2 = inner * inner;
     for (let y = 0; y < volume.sizeY; y += 1) {
         for (let x = 0; x < volume.sizeX; x += 1) {
             const dx = x - cx;
             const dy = y - cy;
-            if (dx * dx + dy * dy <= r2) {
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= outer2 && d2 >= inner2) {
                 volume.set(x, y, z, color);
             }
         }
@@ -160,8 +199,37 @@ function fillDisk(volume: TrixelVolume, cx: number, cy: number, z: number, radiu
 export function buildFarField(facing: TrixelFacing): TrixelSprite {
     const field = emptyField();
     fillRect(field.pixels, field.width, field.height, 0, 0, field.width, field.height, COLOR.sky);
+    paintWorld(field);
     scatterStars(field, facing, 28, 3);
     return field;
+}
+
+/** Huge flat discs in the wallpaper. They are scenery, not cube actors you can shoot. */
+function paintWorld(field: TrixelSprite): void {
+    const planet = mix(COLOR.glass, COLOR.sky, 0.62);
+    const shade = mix(COLOR.ink, COLOR.sky, 0.28);
+    paintDisc(field, 430, 490, 130, planet);
+    paintDisc(field, 360, 440, 130, shade);
+    const moon = mix(COLOR.cream, COLOR.sky, 0.68);
+    paintDisc(field, 1180, 128, 70, moon);
+    paintDisc(field, 1224, 112, 58, COLOR.sky);
+}
+
+function paintDisc(field: TrixelSprite, cx: number, cy: number, radius: number, color: ReturnType<typeof mix>): void {
+    const r2 = radius * radius;
+    const minX = Math.max(0, Math.floor(cx - radius));
+    const maxX = Math.min(field.width - 1, Math.ceil(cx + radius));
+    const minY = Math.max(0, Math.floor(cy - radius));
+    const maxY = Math.min(field.height - 1, Math.ceil(cy + radius));
+    for (let y = minY; y <= maxY; y += 1) {
+        for (let x = minX; x <= maxX; x += 1) {
+            const dx = x - cx;
+            const dy = y - cy;
+            if (dx * dx + dy * dy <= r2) {
+                fillRect(field.pixels, field.width, field.height, x, y, 1, 1, color);
+            }
+        }
+    }
 }
 
 export function buildNearField(facing: TrixelFacing): TrixelSprite {

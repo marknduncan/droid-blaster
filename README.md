@@ -1,6 +1,6 @@
 # Droid Blaster
 
-Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left. Each cleared wave raises the level and brings harder ships. The sky stays sparse: a faint moon, a distant planet, and the odd shooting star. Capacitor packages the Phaser build for iOS and Android.
+Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -19,9 +19,9 @@ Clearing a wave shows **Wave clear**, then the next level starts. Health carries
 | Ship | Role | Score |
 | --- | --- | --- |
 | Scout | Small gold dart. Bobs in place and shoots straight | 50 |
-| Gunner | Pedestal turret. Sweeps a figure-eight and shoots faster | 100 |
-| Raider | Long fighter. Dives at the ship and aims shots | 150 |
-| Tank | Heavy metal block. Holds the back line, takes several hits, fires a spread | 300 |
+| Gunner | Cream-and-metal turret. Sweeps a figure-eight and shoots faster | 100 |
+| Raider | Glass-blue fighter. Dives at the ship and aims shots | 150 |
+| Tank | Heavy metal block with a hull-red cap and cannon. Holds the back line, takes several hits, fires a spread | 300 |
 
 Level 1 is scouts. Gunners show up on 2, raiders on 3, tanks on 4. Later waves mix more of the hard ships, fire faster, and give gunners, raiders, and tanks extra hit points. Raiders can cross the left half and hurt on contact.
 
@@ -29,9 +29,9 @@ Destroyed enemies sometimes drop a pickup. It drifts left. Fly into it to collec
 
 | Pickup | Effect | Duration |
 | --- | --- | --- |
-| R RAPID | Shots come out much faster while fire is held | 7 seconds |
-| S SHIELD | Turret shots are absorbed. A blue ring marks the ship | 6.5 seconds |
-| W SPREAD | Each shot becomes three shots | 7 seconds |
+| Rapid — gold chevrons | Shots come out much faster while fire is held | 7 seconds |
+| Shield — glass ring | Turret shots are absorbed. A blue ring marks the ship | 6.5 seconds |
+| Spread — hull three-prong | Each shot becomes three shots | 7 seconds |
 
 Pickups of the same kind refresh their timer. Different kinds stack.
 
@@ -41,7 +41,7 @@ Pickups of the same kind refresh their timer. Different kinds stack.
 index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups
-src/game/SkyDressing.ts Faint moon, planet, and shooting stars
+src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield
 src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts

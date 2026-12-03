@@ -22,9 +22,13 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     this.kind = kind;
     this.setTexture(kind);
     this.enableBody(true, x, y, true, true);
-    this.setCircle(16);
+    const radius = Math.max(12, Math.round(Math.min(this.width, this.height) * 0.42));
+    this.setCircle(radius);
     this.setVelocity(-150, Phaser.Math.Between(-36, 36));
     this.setDepth(5);
+    if (this.scene.anims.exists(kind)) {
+      this.play(kind, true);
+    }
   }
 
   preUpdate(time: number, delta: number) {

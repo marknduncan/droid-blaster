@@ -75,7 +75,6 @@ export class PlayScene extends Phaser.Scene {
     this.farTile = this.add.tileSprite(0, 0, width, height, 'space').setOrigin(0, 0).setDepth(0);
     this.spaceTile = this.add.tileSprite(0, 0, width, height, 'space-near').setOrigin(0, 0).setDepth(1);
     this.sky = new SkyDressing(this);
-    this.paintPowerUpTextures();
     this.createAnimations();
     this.createAudio();
 
@@ -526,6 +525,9 @@ export class PlayScene extends Phaser.Scene {
     this.ensureAnim('scout', 'enemy-scout', 0, 1, 8, -1);
     this.ensureAnim('raider', 'enemy-raider', 0, 1, 10, -1);
     this.ensureAnim('tank', 'enemy-tank', 0, 1, 6, -1);
+    this.ensureAnim('rapid', 'rapid', 0, 1, 6, -1);
+    this.ensureAnim('shield', 'shield', 0, 1, 5, -1);
+    this.ensureAnim('spread', 'spread', 0, 1, 6, -1);
     this.ensureAnim('explode', 'explosion', 0, 7, 16, 0);
   }
 
@@ -601,36 +603,5 @@ export class PlayScene extends Phaser.Scene {
     this.overTitle.setVisible(false);
     this.overScore.setVisible(false);
     this.overHint.setVisible(false);
-  }
-
-  private paintPowerUpTextures() {
-    this.paintToken('rapid', Phaser.Display.Color.GetColor(...COLOR.gold), 'R');
-    this.paintToken('shield', Phaser.Display.Color.GetColor(...COLOR.glass), 'S');
-    this.paintToken('spread', Phaser.Display.Color.GetColor(...COLOR.hull), 'W');
-  }
-
-  private paintToken(key: string, color: number, glyph: string) {
-    const size = 40;
-    const texture = this.textures.addDynamicTexture(key, size, size);
-    if (!texture) {
-      return;
-    }
-    const gfx = this.make.graphics({}, false);
-    gfx.fillStyle(color, 1);
-    gfx.fillCircle(size / 2, size / 2, 16);
-    gfx.lineStyle(2, 0xffffff, 1);
-    gfx.strokeCircle(size / 2, size / 2, 16);
-    texture.draw(gfx);
-    const letter = this.make.text(
-      {
-        text: glyph,
-        style: { fontFamily: 'Courier New, monospace', fontSize: '18px', color: '#ffffff', fontStyle: 'bold' },
-      },
-      false,
-    );
-    letter.setOrigin(0.5);
-    texture.draw(letter, size / 2, size / 2);
-    gfx.destroy();
-    letter.destroy();
   }
 }

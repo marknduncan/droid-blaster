@@ -1,94 +1,60 @@
 import Phaser from 'phaser';
+import { COLOR } from './Trixels/palette';
 
-/** Quiet sky extras. One of each at a time, long gaps, low alpha. */
+/**
+ * Background is wallpaper (painted into the far starfield), not cube sprites.
+ * The only live extra is a 2D meteor: a hairline of fading dots, steep and fast,
+ * so it cannot be read as a shot or a ship.
+ */
 export class SkyDressing {
-  private readonly moon: Phaser.GameObjects.Image;
-  private readonly planet: Phaser.GameObjects.Image;
-  private readonly streak: Phaser.GameObjects.Image;
-  private nextMoonAt: number;
-  private nextPlanetAt: number;
-  private nextStreakAt: number;
-  private streakVx = 0;
-  private streakVy = 0;
+  private readonly gfx: Phaser.GameObjects.Graphics;
+  private nextAt: number;
+  private meteor: { x: number; y: number; vx: number; vy: number; life: number; max: number } | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
-    const now = scene.time.now;
-    this.moon = scene.add.image(-80, 140, 'sky-moon').setDepth(0.4).setAlpha(0.5).setVisible(false);
-    this.planet = scene.add.image(-80, 300, 'sky-planet').setDepth(0.35).setAlpha(0.46).setVisible(false);
-    this.streak = scene.add
-      .image(-80, 120, 'sky-streak')
-      .setDepth(1.6)
-      .setAlpha(0)
-      .setVisible(false)
-      .setOrigin(0.9, 0.5);
-    this.nextMoonAt = now + 600;
-    this.nextPlanetAt = now + 5200;
-    this.nextStreakAt = now + 2800;
+    this.gfx = scene.add.graphics().setDepth(0.55);
+    this.nextAt = scene.time.now + 1800;
   }
 
   update(time: number, delta: number) {
+    this.gfx.clear();
     const step = delta / 16.67;
-    this.drift(this.moon, time, 0.28 * step, 16000, 32000, () => this.placeMoon());
-    this.drift(this.planet, time, 0.14 * step, 24000, 42000, () => this.placePlanet());
-    this.updateStreak(time, step);
-  }
-
-  private drift(
-    body: Phaser.GameObjects.Image,
-    time: number,
-    speed: number,
-    gapMin: number,
-    gapMax: number,
-    place: () => void,
-  ) {
-    if (body.visible) {
-      body.x -= speed;
-      if (body.x < -body.width) {
-        body.setVisible(false);
-        if (body === this.moon) {
-          this.nextMoonAt = time + Phaser.Math.Between(gapMin, gapMax);
-        } else {
-          this.nextPlanetAt = time + Phaser.Math.Between(gapMin, gapMax);
-        }
+    if (!this.meteor) {
+      if (time >= this.nextAt) {
+        this.spawn();
       }
       return;
     }
-    const due = body === this.moon ? this.nextMoonAt : this.nextPlanetAt;
-    if (time >= due) {
-      place();
-      body.setVisible(true);
+    const meteor = this.meteor;
+    meteor.x += meteor.vx * step;
+    meteor.y += meteor.vy * step;
+    meteor.life -= delta;
+    const fade = Math.max(0, meteor.life / meteor.max);
+    const speed = Math.hypot(meteor.vx, meteor.vy) || 1;
+    const ux = meteor.vx / speed;
+    const uy = meteor.vy / speed;
+    const cream = Phaser.Display.Color.GetColor(...COLOR.cream);
+    for (let i = 12; i >= 0; i -= 1) {
+      const t = 1 - i / 13;
+      this.gfx.fillStyle(cream, fade * t * (i === 0 ? 0.85 : 0.4));
+      this.gfx.fillCircle(meteor.x - ux * i * 7, meteor.y - uy * i * 7, i === 0 ? 2.2 : 0.9 + t);
+    }
+    const { width, height } = this.scene.scale;
+    if (meteor.life <= 0 || meteor.x < -50 || meteor.y > height + 30 || meteor.x > width + 80) {
+      this.meteor = null;
+      this.nextAt = time + Phaser.Math.Between(11000, 22000);
     }
   }
 
-  private placeMoon() {
+  private spawn() {
     const { width } = this.scene.scale;
-    this.moon.setPosition(width + this.moon.width, Phaser.Math.Between(96, 190));
-  }
-
-  private placePlanet() {
-    const { width } = this.scene.scale;
-    this.planet.setPosition(width + this.planet.width, Phaser.Math.Between(230, 390));
-  }
-
-  private updateStreak(time: number, step: number) {
-    if (this.streak.visible) {
-      this.streak.x += this.streakVx * step;
-      this.streak.y += this.streakVy * step;
-      this.streak.alpha = Math.max(0, this.streak.alpha - 0.01 * step);
-      if (this.streak.alpha <= 0.05 || this.streak.x < -40 || this.streak.y > this.scene.scale.height) {
-        this.streak.setVisible(false);
-        this.nextStreakAt = time + Phaser.Math.Between(9000, 18000);
-      }
-      return;
-    }
-    if (time >= this.nextStreakAt) {
-      const { width } = this.scene.scale;
-      this.streak.setPosition(width * Phaser.Math.FloatBetween(0.35, 0.95), Phaser.Math.Between(80, 240));
-      this.streak.setRotation(Phaser.Math.FloatBetween(-0.55, -0.22));
-      this.streak.setAlpha(0.88);
-      this.streak.setVisible(true);
-      this.streakVx = Phaser.Math.FloatBetween(-7.5, -5.2);
-      this.streakVy = Phaser.Math.FloatBetween(1.6, 2.8);
-    }
+    this.meteor = {
+      x: width * Phaser.Math.FloatBetween(0.4, 1.08),
+      y: Phaser.Math.Between(64, 150),
+      vx: Phaser.Math.FloatBetween(-16, -11),
+      vy: Phaser.Math.FloatBetween(7, 12),
+      life: 480,
+      max: 480,
+    };
   }
 }
