@@ -9,7 +9,7 @@ export const POWER_UP_DURATION_MS: Record<PowerUpKind, number> = {
   spread: 7000,
 };
 
-const DROP_CHANCE = 0.45;
+const DROP_CHANCE = 0.12;
 
 export class PowerUp extends Phaser.Physics.Arcade.Sprite {
   kind: PowerUpKind = 'rapid';
@@ -56,7 +56,7 @@ export class PowerUpGroup extends Phaser.Physics.Arcade.Group {
   }
 
   tryDrop(x: number, y: number) {
-    if (Math.random() > DROP_CHANCE) {
+    if (this.countActive(true) > 0 || Math.random() > DROP_CHANCE) {
       return;
     }
     const kind = POWER_UP_KINDS[Phaser.Math.Between(0, POWER_UP_KINDS.length - 1)];
