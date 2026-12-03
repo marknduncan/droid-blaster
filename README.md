@@ -1,6 +1,6 @@
 # Droid Blaster
 
-Side-scrolling space shooter. The ship stays on the left, turrets bounce in from the right, and each cleared wave raises the level. The game is a Phaser web app. Capacitor packages that same build for iOS and Android.
+Side-scrolling space shooter. The ship, turrets, shots, and HUD are drawn as trixel cubes on one grid. The ship stays on the left, turrets bounce in from the right, and each cleared wave raises the level. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -33,7 +33,8 @@ src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts
 src/game/PowerUpGroup.ts
-public/assets           Sprites and audio, copied into the web build
+src/game/Trixels        Cube models, rasterizer, and pixel font
+public/assets           Audio, copied into the web build
 capacitor.config.ts     app id, app name, webDir: dist
 ```
 
@@ -41,7 +42,7 @@ capacitor.config.ts     app id, app name, webDir: dist
 
 ## Web
 
-Needs Node 20 or newer. Until this branch is merged, clone or check out `cursor/phaser-capacitor-foundation-f459`. A clone of `main` is still the old Angular app and will print Node engine warnings.
+Needs Node 20 or newer.
 
 ```bash
 npm install

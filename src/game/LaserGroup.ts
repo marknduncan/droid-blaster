@@ -1,10 +1,8 @@
 import Phaser from 'phaser';
 
-const LASER_FRAME = 2;
-
 export class PlayerLaser extends Phaser.Physics.Arcade.Sprite {
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'projectiles', LASER_FRAME);
+    super(scene, x, y, 'laser');
   }
 
   fire(x: number, y: number, velocityX: number, velocityY: number) {
@@ -36,8 +34,7 @@ export class LaserGroup extends Phaser.Physics.Arcade.Group {
       frameQuantity: 48,
       active: false,
       visible: false,
-      key: 'projectiles',
-      frame: LASER_FRAME,
+      key: 'laser',
     });
   }
 

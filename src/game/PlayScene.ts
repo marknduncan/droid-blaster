@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import VirtualJoystick from 'phaser3-rex-plugins/plugins/virtualjoystick.js';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import { POWER_UP_DURATION_MS, PowerUp, PowerUpGroup, PowerUpKind } from './PowerUpGroup';
+import { ensureTrixelTextures } from './Trixels/bake';
+import { PixelLabel } from './Trixels/label';
+import { COLOR, hex, SKY_HEX } from './Trixels/palette';
 import { TurretLaser, TurretLaserGroup } from './TurretLaserGroup';
 
 interface DirectionKeys {
@@ -36,6 +39,7 @@ export class PlayScene extends Phaser.Scene {
   private fireButtonHeld = false;
   private buffUntil: Record<PowerUpKind, number> = { rapid: 0, shield: 0, spread: 0 };
 
+  private farTile!: Phaser.GameObjects.TileSprite;
   private spaceTile!: Phaser.GameObjects.TileSprite;
   private ship!: Phaser.Physics.Arcade.Image;
   private thruster!: Phaser.GameObjects.Sprite;
@@ -45,15 +49,15 @@ export class PlayScene extends Phaser.Scene {
   private turretLasers!: TurretLaserGroup;
   private powerUps!: PowerUpGroup;
   private hearts: Phaser.GameObjects.Sprite[] = [];
-  private scoreText!: Phaser.GameObjects.Text;
-  private levelText!: Phaser.GameObjects.Text;
-  private buffText!: Phaser.GameObjects.Text;
-  private banner!: Phaser.GameObjects.Text;
+  private scoreText!: PixelLabel;
+  private levelText!: PixelLabel;
+  private buffText!: PixelLabel;
+  private banner!: PixelLabel;
   private shieldGfx!: Phaser.GameObjects.Graphics;
   private overlay!: Phaser.GameObjects.Rectangle;
-  private overTitle!: Phaser.GameObjects.Text;
-  private overScore!: Phaser.GameObjects.Text;
-  private overHint!: Phaser.GameObjects.Text;
+  private overTitle!: PixelLabel;
+  private overScore!: PixelLabel;
+  private overHint!: PixelLabel;
   private joystick!: JoystickHandle;
   private fireButton!: Phaser.GameObjects.Arc;
   private fireLabel!: Phaser.GameObjects.Text;
@@ -73,25 +77,20 @@ export class PlayScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image('space', 'assets/space.png');
-    this.load.image('ship', 'assets/ship.png');
-    this.load.image('base', 'assets/base.png');
-    this.load.image('thumb', 'assets/thumb.png');
     this.load.audio('overview', ['assets/Space-Heroes.ogg', 'assets/Space-Heroes.m4a']);
     this.load.audio('laser', 'assets/laser5.wav');
     this.load.audio('explode', 'assets/explode.mp3');
     this.load.audio('shiphit', 'assets/shiphit.wav');
-    this.load.spritesheet('thrusters', 'assets/thrusters.png', { frameWidth: 15, frameHeight: 15 });
-    this.load.spritesheet('projectiles', 'assets/projectiles.png', { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet('fturret', 'assets/flying-turret-spritesheet.png', { frameWidth: 49, frameHeight: 45 });
-    this.load.spritesheet('explosion', 'assets/explosion.png', { frameWidth: 45, frameHeight: 45 });
-    this.load.spritesheet('hearts', 'assets/hearts.png', { frameWidth: 17, frameHeight: 17 });
   }
 
   create() {
     const { width, height } = this.scale;
+    ensureTrixelTextures(this, 'east');
+    this.cameras.main.setBackgroundColor(SKY_HEX);
+    this.physics.world.setBounds(0, 72, width, height - 72 - 110);
 
-    this.spaceTile = this.add.tileSprite(0, 0, width, height, 'space').setOrigin(0, 0).setDepth(0);
+    this.farTile = this.add.tileSprite(0, 0, width, height, 'space').setOrigin(0, 0).setDepth(0);
+    this.spaceTile = this.add.tileSprite(0, 0, width, height, 'space-near').setOrigin(0, 0).setDepth(1);
     this.paintPowerUpTextures();
     this.createAnimations();
     this.createAudio();
@@ -104,7 +103,7 @@ export class PlayScene extends Phaser.Scene {
     this.ship.setDepth(6);
     const shipBody = this.ship.body as Phaser.Physics.Arcade.Body;
     shipBody.setSize(this.ship.width * 0.7, this.ship.height * 0.55, true);
-    this.thruster = this.add.sprite(this.ship.x - 36, this.ship.y, 'thrusters').setDepth(5);
+    this.thruster = this.add.sprite(this.ship.x, this.ship.y, 'thrusters').setDepth(5);
     this.shieldGfx = this.add.graphics().setDepth(7);
 
     this.lasers = new LaserGroup(this);
@@ -149,8 +148,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   update() {
-    this.spaceTile.tilePositionX += 6;
-    this.thruster.setPosition(this.ship.x - 36, this.ship.y);
+    this.farTile.tilePositionX += 1;
+    this.spaceTile.tilePositionX += 5;
+    this.thruster.setPosition(
+      this.ship.x - Math.round((this.ship.width + this.thruster.width) / 2 - 16),
+      this.ship.y + Math.round(this.ship.height * 0.08),
+    );
     if (this.ship.visible) {
       this.thruster.play('thrust', true);
     }
@@ -273,8 +276,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private shoot() {
-    const x = this.ship.x + 28;
-    const y = this.ship.y;
+    const x = this.ship.x + this.ship.width * 0.46;
+    const y = this.ship.y + this.ship.height * 0.04;
     this.lasers.fire(x, y, SHOT_SPEED, 0);
     if (this.hasBuff('spread')) {
       this.lasers.fire(x, y, SHOT_SPEED * 0.92, -170);
@@ -292,7 +295,7 @@ export class PlayScene extends Phaser.Scene {
       if (!turret.active) {
         return;
       }
-      this.turretLasers.fire(turret.x - 24, turret.y);
+      this.turretLasers.fire(turret.x - turret.width * 0.42, turret.y);
     });
   }
 
@@ -419,7 +422,7 @@ export class PlayScene extends Phaser.Scene {
     this.banner.setVisible(false);
     this.overlay.setVisible(true);
     this.overTitle.setVisible(true);
-    this.overScore.setText(`Score ${this.score}`);
+    this.overScore.setText(`SCORE ${this.score}`);
     this.overScore.setVisible(true);
     this.overHint.setVisible(true);
     this.overReadyAt = this.time.now + 450;
@@ -463,7 +466,7 @@ export class PlayScene extends Phaser.Scene {
     if (!this.hasBuff('shield') || !this.ship.visible) {
       return;
     }
-    this.shieldGfx.lineStyle(3, 0x7ee7ff, 0.95);
+    this.shieldGfx.lineStyle(3, Phaser.Display.Color.GetColor(...COLOR.glassLite), 0.95);
     this.shieldGfx.strokeCircle(this.ship.x, this.ship.y, 38);
   }
 
@@ -486,12 +489,12 @@ export class PlayScene extends Phaser.Scene {
 
   private buffColor(kind: PowerUpKind) {
     if (kind === 'rapid') {
-      return '#ffd15c';
+      return hex(COLOR.gold);
     }
     if (kind === 'shield') {
-      return '#7ee7ff';
+      return hex(COLOR.glassLite);
     }
-    return '#ff7ad9';
+    return hex(COLOR.beacon);
   }
 
   private toast(x: number, y: number, message: string, color: string) {
@@ -516,34 +519,37 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private createAnimations() {
+    if (this.anims.exists('thrust')) {
+      return;
+    }
     this.anims.create({
       key: 'thrust',
-      frames: this.anims.generateFrameNumbers('thrusters', { start: 4, end: 7 }),
-      frameRate: 12,
+      frames: this.anims.generateFrameNumbers('thrusters', { start: 0, end: 3 }),
+      frameRate: 10,
       repeat: -1,
     });
     this.anims.create({
       key: 'laser',
-      frames: this.anims.generateFrameNumbers('projectiles', { start: 1, end: 3 }),
+      frames: this.anims.generateFrameNumbers('laser', { start: 0, end: 3 }),
       frameRate: 8,
       repeat: -1,
     });
     this.anims.create({
       key: 'turretLaser',
-      frames: this.anims.generateFrameNumbers('projectiles', { start: 9, end: 11 }),
+      frames: this.anims.generateFrameNumbers('turretLaser', { start: 0, end: 3 }),
       frameRate: 10,
       repeat: -1,
     });
     this.anims.create({
       key: 'turret',
       frames: this.anims.generateFrameNumbers('fturret', { start: 0, end: 2 }),
-      frameRate: 10,
+      frameRate: 8,
       repeat: -1,
     });
     this.anims.create({
       key: 'explode',
-      frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 11 }),
-      frameRate: 30,
+      frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 7 }),
+      frameRate: 16,
       repeat: 0,
     });
   }
@@ -566,29 +572,23 @@ export class PlayScene extends Phaser.Scene {
 
   private createHud() {
     const { width, height } = this.scale;
-    const labelStyle = { fontFamily: 'Courier New, monospace', fontSize: '22px', color: '#ffffff' };
-    const valueStyle = { fontFamily: 'Courier New, monospace', fontSize: '20px', color: '#d6ecff' };
-
+    const probe = this.add.sprite(0, 0, 'hearts', 0).setVisible(false);
+    const heartStep = probe.width + 8;
+    probe.destroy();
     for (let i = 0; i < 4; i += 1) {
-      const heart = this.add.sprite(36 + i * 42, 36, 'hearts', 0).setScale(2.2).setScrollFactor(0).setDepth(20);
+      const heart = this.add.sprite(28 + i * heartStep + heartStep / 2, 36, 'hearts', 0).setScrollFactor(0).setDepth(20);
       this.hearts.push(heart);
     }
 
-    this.add.text(36, height - 78, 'Score', labelStyle).setScrollFactor(0).setDepth(20);
-    this.scoreText = this.add.text(36, height - 50, '0', valueStyle).setScrollFactor(0).setDepth(20);
-    this.add.text(width - 150, height - 78, 'Level', labelStyle).setScrollFactor(0).setDepth(20);
-    this.levelText = this.add.text(width - 150, height - 50, '1', valueStyle).setScrollFactor(0).setDepth(20);
-    this.buffText = this.add
-      .text(width / 2, 28, '', { ...labelStyle, fontSize: '18px', color: '#ffe38a' })
-      .setOrigin(0.5, 0)
-      .setScrollFactor(0)
-      .setDepth(20);
-    this.banner = this.add
-      .text(width / 2, height / 2 - 40, '', { fontFamily: 'Courier New, monospace', fontSize: '48px', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(20)
-      .setVisible(false);
+    new PixelLabel(this, 36, height - 78, 'SCORE', 2);
+    this.scoreText = new PixelLabel(this, 36, height - 50, '0', 2);
+    new PixelLabel(this, width - 160, height - 78, 'LEVEL', 2);
+    this.levelText = new PixelLabel(this, width - 160, height - 50, '1', 2);
+    this.buffText = new PixelLabel(this, width / 2, 22, ' ', 2);
+    this.buffText.image.setOrigin(0.5, 0);
+    this.banner = new PixelLabel(this, width / 2, height / 2 - 40, 'WAVE CLEAR', 3);
+    this.banner.image.setOrigin(0.5);
+    this.banner.setVisible(false);
   }
 
   private createTouchControls() {
@@ -610,7 +610,7 @@ export class PlayScene extends Phaser.Scene {
 
     this.fireButton = this.add.circle(width - 140, height - 170, 58, 0x1b3a66, 0.85).setStrokeStyle(3, 0x9fd4ff, 0.9).setDepth(25);
     this.fireLabel = this.add
-      .text(this.fireButton.x, this.fireButton.y, 'FIRE', { fontFamily: 'Courier New, monospace', fontSize: '20px', color: '#ffffff' })
+      .text(this.fireButton.x, this.fireButton.y, 'FIRE', { fontFamily: 'Courier New, monospace', fontSize: '18px', color: hex(COLOR.cream) })
       .setOrigin(0.5)
       .setDepth(26);
     this.fireButton.setInteractive();
@@ -634,29 +634,16 @@ export class PlayScene extends Phaser.Scene {
 
   private createGameOver() {
     const { width, height } = this.scale;
-    this.overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.62).setScrollFactor(0).setDepth(30).setVisible(false);
-    this.overTitle = this.add
-      .text(width / 2, height / 2 - 70, 'GAME OVER', { fontFamily: 'Courier New, monospace', fontSize: '54px', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(31)
-      .setVisible(false);
-    this.overScore = this.add
-      .text(width / 2, height / 2, '', { fontFamily: 'Courier New, monospace', fontSize: '28px', color: '#d6ecff' })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(31)
-      .setVisible(false);
-    this.overHint = this.add
-      .text(width / 2, height / 2 + 56, 'Tap or press SPACE to play again', {
-        fontFamily: 'Courier New, monospace',
-        fontSize: '22px',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(31)
-      .setVisible(false);
+    this.overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x140c20, 0.72).setScrollFactor(0).setDepth(30).setVisible(false);
+    this.overTitle = new PixelLabel(this, width / 2, height / 2 - 70, 'GAME OVER', 4);
+    this.overTitle.image.setOrigin(0.5).setDepth(31);
+    this.overTitle.setVisible(false);
+    this.overScore = new PixelLabel(this, width / 2, height / 2, 'SCORE 0', 2);
+    this.overScore.image.setOrigin(0.5).setDepth(31);
+    this.overScore.setVisible(false);
+    this.overHint = new PixelLabel(this, width / 2, height / 2 + 56, 'TAP OR PRESS SPACE TO PLAY AGAIN', 2);
+    this.overHint.image.setOrigin(0.5).setDepth(31);
+    this.overHint.setVisible(false);
   }
 
   private hideGameOver() {
@@ -667,9 +654,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private paintPowerUpTextures() {
-    this.paintToken('rapid', 0xf0b429, 'R');
-    this.paintToken('shield', 0x2aa8d0, 'S');
-    this.paintToken('spread', 0xd24b9a, 'W');
+    this.paintToken('rapid', Phaser.Display.Color.GetColor(...COLOR.gold), 'R');
+    this.paintToken('shield', Phaser.Display.Color.GetColor(...COLOR.glass), 'S');
+    this.paintToken('spread', Phaser.Display.Color.GetColor(...COLOR.beacon), 'W');
   }
 
   private paintToken(key: string, color: number, glyph: string) {

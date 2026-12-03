@@ -1,10 +1,8 @@
 import Phaser from 'phaser';
 
-const TURRET_FRAME = 10;
-
 export class TurretLaser extends Phaser.Physics.Arcade.Sprite {
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'projectiles', TURRET_FRAME);
+    super(scene, x, y, 'turretLaser');
   }
 
   fire(x: number, y: number) {
@@ -35,8 +33,7 @@ export class TurretLaserGroup extends Phaser.Physics.Arcade.Group {
       frameQuantity: 40,
       active: false,
       visible: false,
-      key: 'projectiles',
-      frame: TURRET_FRAME,
+      key: 'turretLaser',
     });
   }
 

@@ -2,11 +2,13 @@ import { Capacitor } from '@capacitor/core';
 import Phaser from 'phaser';
 import VirtualJoystickPlugin from 'phaser3-rex-plugins/plugins/virtualjoystick-plugin.js';
 import { PlayScene } from './game/PlayScene';
+import { SKY_HEX } from './game/Trixels/palette';
 
 const config: Phaser.Types.Core.GameConfig = {
-  type: Phaser.AUTO,
+  type: Phaser.CANVAS,
   parent: 'game',
-  backgroundColor: '#000000',
+  pixelArt: true,
+  backgroundColor: SKY_HEX,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -56,7 +58,7 @@ async function prepareNativeShell() {
   ]);
   try {
     await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#000000' });
+    await StatusBar.setBackgroundColor({ color: SKY_HEX });
     await SplashScreen.hide();
   } catch {
     // The web build runs without the native status bar and splash plugins.
