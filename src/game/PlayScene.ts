@@ -358,9 +358,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private hurtShip() {
+    if (this.time.now < this.invulnerableUntil) {
+      return;
+    }
+    this.invulnerableUntil = this.time.now + 500;
     this.hitSound.play();
     this.cameras.main.shake(140, 0.007);
-    this.invulnerableUntil = this.time.now + 450;
     this.applyDamage();
   }
 

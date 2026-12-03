@@ -3,9 +3,9 @@ export const HEART_PIPS = 4;
 export const HEART_MAX = HEART_COUNT * HEART_PIPS;
 
 /**
- * How many pips remain in one heart.
- * Hearts are laid out left to right. Hits subtract from total hp, so the
- * rightmost heart empties first: 16 → 4,4,4,3 then 4,4,4,2 … then 4,4,4,0.
+ * How many of a heart's four pips remain.
+ * One hit removes one pip (one quarter of one heart). Hearts empty right to
+ * left: 16 → 4,4,4,3 then 4,4,4,2 … then 4,4,4,0.
  */
 export function pipsForHeart(hp: number, index: number): number {
   if (index < 0 || index >= HEART_COUNT) {

@@ -15,6 +15,7 @@ import {
     buildThruster,
     buildTurret,
 } from './models';
+import { COLOR, mix } from './palette';
 import { rasterize, TrixelSprite } from './rasterizer';
 import { TrixelFacing } from './view';
 
@@ -82,21 +83,49 @@ function toImageData(sprite: TrixelSprite): ImageData {
     return new ImageData(sprite.pixels as unknown as ImageDataArray, sprite.width, sprite.height);
 }
 
-/** Full, three-quarter, half, quarter — slice the same heart from the left, like the original sheet. */
+/** Four equal pips of the heart body. Empty pips stay metal so a hit is clearly one quarter. */
 function heartFrames(facing: TrixelFacing): TrixelSprite[] {
     const full = rasterize(buildHeart(), facing);
-    return [1, 0.75, 0.5, 0.25].map((ratio) => sliceFromLeft(full, ratio));
+    const range = opaqueXRange(full);
+    return [4, 3, 2, 1].map((pips) => drainHeart(full, range, pips / 4));
 }
 
-function sliceFromLeft(sprite: TrixelSprite, keepRatio: number): TrixelSprite {
-    const pixels = new Uint8ClampedArray(sprite.pixels);
-    const keep = Math.round(sprite.width * keepRatio);
+function opaqueXRange(sprite: TrixelSprite): { min: number; max: number } {
+    let min = sprite.width;
+    let max = 0;
     for (let y = 0; y < sprite.height; y += 1) {
-        for (let x = keep; x < sprite.width; x += 1) {
-            pixels[(y * sprite.width + x) * 4 + 3] = 0;
+        for (let x = 0; x < sprite.width; x += 1) {
+            if (sprite.pixels[(y * sprite.width + x) * 4 + 3] === 0) {
+                continue;
+            }
+            if (x < min) {
+                min = x;
+            }
+            if (x > max) {
+                max = x;
+            }
         }
     }
-    return { width: sprite.width, height: sprite.height, pixels };
+    return { min, max };
+}
+
+function drainHeart(full: TrixelSprite, range: { min: number; max: number }, keepRatio: number): TrixelSprite {
+    const pixels = new Uint8ClampedArray(full.pixels);
+    const span = range.max - range.min + 1;
+    const keep = range.min + Math.round(span * keepRatio);
+    const empty = mix(COLOR.metal, COLOR.cream, 0.28);
+    for (let y = 0; y < full.height; y += 1) {
+        for (let x = keep; x <= range.max; x += 1) {
+            const index = (y * full.width + x) * 4;
+            if (pixels[index + 3] === 0) {
+                continue;
+            }
+            pixels[index] = empty[0];
+            pixels[index + 1] = empty[1];
+            pixels[index + 2] = empty[2];
+        }
+    }
+    return { width: full.width, height: full.height, pixels };
 }
 
 function addImage(scene: Phaser.Scene, key: string, sprite: TrixelSprite): void {
