@@ -51,7 +51,7 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
     addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));
-    addSheet(scene, 'hearts', [0, 1, 2, 3].map((frame) => rasterize(buildHeart(frame), facing)));
+    addSheet(scene, 'hearts', heartFrames(facing));
     addImage(scene, 'space', buildFarField(facing));
     addImage(scene, 'space-near', buildNearField(facing));
     bakedFacing = facing;
@@ -71,6 +71,23 @@ export function spriteToCanvas(sprite: TrixelSprite): HTMLCanvasElement {
 
 function toImageData(sprite: TrixelSprite): ImageData {
     return new ImageData(sprite.pixels as unknown as ImageDataArray, sprite.width, sprite.height);
+}
+
+/** Full, three-quarter, half, quarter — slice the same heart from the left, like the original sheet. */
+function heartFrames(facing: TrixelFacing): TrixelSprite[] {
+    const full = rasterize(buildHeart(), facing);
+    return [1, 0.75, 0.5, 0.25].map((ratio) => sliceFromLeft(full, ratio));
+}
+
+function sliceFromLeft(sprite: TrixelSprite, keepRatio: number): TrixelSprite {
+    const pixels = new Uint8ClampedArray(sprite.pixels);
+    const keep = Math.round(sprite.width * keepRatio);
+    for (let y = 0; y < sprite.height; y += 1) {
+        for (let x = keep; x < sprite.width; x += 1) {
+            pixels[(y * sprite.width + x) * 4 + 3] = 0;
+        }
+    }
+    return { width: sprite.width, height: sprite.height, pixels };
 }
 
 function addImage(scene: Phaser.Scene, key: string, sprite: TrixelSprite): void {

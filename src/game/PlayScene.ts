@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Enemy, PlayBounds, waveRoster } from './Enemy';
+import { frameForPips, HEART_COUNT, HEART_MAX, pipsForHeart } from './hearts';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import { POWER_UP_DURATION_MS, PowerUp, PowerUpGroup, PowerUpKind } from './PowerUpGroup';
 import { ensureTrixelTextures } from './Trixels/bake';
@@ -9,7 +10,6 @@ import { TurretLaser, TurretLaserGroup } from './TurretLaserGroup';
 
 type Mode = 'play' | 'wave' | 'over';
 
-const HEART_FRAMES: Record<number, number> = { 4: 0, 3: 1, 2: 2, 1: 3 };
 const MOVE_SPEED = 420;
 const FIRE_COOLDOWN_MS = 280;
 const RAPID_COOLDOWN_MS = 90;
@@ -19,7 +19,7 @@ export class PlayScene extends Phaser.Scene {
   private mode: Mode = 'play';
   private score = 0;
   private level = 1;
-  private heartHp = [4, 4, 4, 4];
+  private hp = HEART_MAX;
   private nextFireAt = 0;
   private invulnerableUntil = 0;
   private buffUntil: Record<PowerUpKind, number> = { rapid: 0, shield: 0, spread: 0 };
@@ -170,7 +170,7 @@ export class PlayScene extends Phaser.Scene {
     this.mode = 'play';
     this.score = 0;
     this.level = 1;
-    this.heartHp = [4, 4, 4, 4];
+    this.hp = HEART_MAX;
     this.buffUntil = { rapid: 0, shield: 0, spread: 0 };
     this.nextFireAt = 0;
     this.invulnerableUntil = 0;
@@ -362,16 +362,13 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private applyDamage() {
-    for (let i = this.heartHp.length - 1; i >= 0; i -= 1) {
-      if (this.heartHp[i] <= 0) {
-        continue;
-      }
-      this.heartHp[i] -= 1;
-      this.syncHearts();
-      if (this.heartHp.every((hp) => hp === 0)) {
-        this.endRun();
-      }
+    if (this.hp <= 0) {
       return;
+    }
+    this.hp -= 1;
+    this.syncHearts();
+    if (this.hp <= 0) {
+      this.endRun();
     }
   }
 
@@ -450,13 +447,13 @@ export class PlayScene extends Phaser.Scene {
 
   private syncHearts() {
     this.hearts.forEach((heart, index) => {
-      const hp = this.heartHp[index];
-      if (hp <= 0) {
+      const pips = pipsForHeart(this.hp, index);
+      if (pips <= 0) {
         heart.setVisible(false);
         return;
       }
       heart.setVisible(true);
-      heart.setFrame(HEART_FRAMES[hp]);
+      heart.setFrame(frameForPips(pips));
     });
   }
 
@@ -561,8 +558,12 @@ export class PlayScene extends Phaser.Scene {
     const probe = this.add.sprite(0, 0, 'hearts', 0).setVisible(false);
     const heartStep = probe.width + 8;
     probe.destroy();
-    for (let i = 0; i < 4; i += 1) {
-      const heart = this.add.sprite(28 + i * heartStep + heartStep / 2, 36, 'hearts', 0).setScrollFactor(0).setDepth(20);
+    for (let i = 0; i < HEART_COUNT; i += 1) {
+      const heart = this.add
+        .sprite(28 + i * heartStep, 36, 'hearts', 0)
+        .setOrigin(0, 0.5)
+        .setScrollFactor(0)
+        .setDepth(20);
       this.hearts.push(heart);
     }
 

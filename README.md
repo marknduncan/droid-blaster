@@ -12,7 +12,7 @@ Side-scrolling space shooter. The ship, enemies, shots, and HUD are drawn as tri
 
 On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
 
-Four hearts sit at the top left. Each heart has four steps. The rightmost heart loses a step first. Empty hearts disappear. The run ends when every heart is empty.
+Four hearts sit at the top left. Together they are 16 hits. Each heart has four pips and empties from the right of its own shape, and the rightmost heart takes damage first. An empty heart disappears. The run ends when the last pip is gone.
 
 Clearing a wave shows **Wave clear**, then the next level starts. Health carries into the next wave.
 
