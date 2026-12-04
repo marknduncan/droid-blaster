@@ -39,10 +39,6 @@ export function headingAngle(heading: Heading): number {
   }
 }
 
-export function headingLabel(heading: Heading): string {
-  return heading.toUpperCase();
-}
-
 export function isVertical(heading: Heading): boolean {
   return heading === 'up' || heading === 'down';
 }

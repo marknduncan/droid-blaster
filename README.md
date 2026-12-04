@@ -6,7 +6,7 @@ Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cube
 
 ## Play
 
-The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P (or the PAUSE label) opens a pause menu with resume, settings, and title.
+The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P opens a pause menu with resume, settings, and title.
 
 A and D rotate the whole fight 90°. East is a left-to-right side-scroller. One turn makes it a vertical shmup (south shoots down from the top, north shoots up from the bottom). Another turn is a right-to-left scroller. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 

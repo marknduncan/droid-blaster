@@ -29,7 +29,6 @@ import {
   fromField,
   HEADING_FOR,
   headingAngle,
-  headingLabel,
   headingVec,
   remapPoint,
   rotateVel,
@@ -91,8 +90,6 @@ export class PlayScene extends Phaser.Scene {
   private pauseTitle!: PixelLabel;
   private pauseMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
-  private pauseHud!: PixelLabel;
-  private facingHud!: PixelLabel;
   private turning = false;
   viewFacing = currentFacing();
 
@@ -500,8 +497,6 @@ export class PlayScene extends Phaser.Scene {
     this.overScore.setText(`SCORE ${this.score}`);
     this.overScore.setVisible(true);
     this.overHint.setVisible(true);
-    this.pauseHud.setVisible(false);
-    this.facingHud.setVisible(false);
     this.overReadyAt = this.time.now + 450;
   }
 
@@ -681,8 +676,6 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(true);
     this.settingsMenu.setVisible(false);
     this.pauseMenu.setVisible(true);
-    this.pauseHud.setVisible(false);
-    this.facingHud.setVisible(false);
   }
 
   private openSettings() {
@@ -693,8 +686,6 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setItems(this.settingsItems());
     this.settingsMenu.setVisible(true);
-    this.pauseHud.setVisible(false);
-    this.facingHud.setVisible(false);
   }
 
   private closeMenus() {
@@ -703,8 +694,6 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(false);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
-    this.pauseHud.setVisible(this.mode !== 'over');
-    this.facingHud.setVisible(this.mode !== 'over');
     if (!this.turning && this.physics.world.isPaused) {
       this.physics.world.resume();
     }
@@ -857,7 +846,6 @@ export class PlayScene extends Phaser.Scene {
 
   private syncFacingHud() {
     this.viewFacing = currentFacing();
-    this.facingHud.setText(headingLabel(this.heading()));
   }
 
   private isPauseKey(event: KeyboardEvent) {
@@ -927,16 +915,7 @@ export class PlayScene extends Phaser.Scene {
     this.levelText = new PixelLabel(this, width - 160, height - 50, '1', 2);
     this.buffText = new PixelLabel(this, width / 2, 22, ' ', 2);
     this.buffText.image.setOrigin(0.5, 0);
-    this.pauseHud = new PixelLabel(this, width - 28, 22, 'PAUSE', 2);
-    this.pauseHud.image.setOrigin(1, 0).setDepth(21).setInteractive();
-    this.pauseHud.image.on('pointerup', () => {
-      if (this.mode !== 'over' && this.overlayKind === 'none' && !this.turning) {
-        this.openPause();
-      }
-    });
     this.viewFacing = currentFacing();
-    this.facingHud = new PixelLabel(this, width - 28, 48, headingLabel(this.heading()), 2);
-    this.facingHud.image.setOrigin(1, 0).setDepth(21);
     this.banner = new PixelLabel(this, width / 2, height / 2 - 40, 'WAVE CLEAR', 3);
     this.banner.image.setOrigin(0.5);
     this.banner.setVisible(false);
