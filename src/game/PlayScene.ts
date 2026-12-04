@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
-import { Enemy } from './Enemy';
+import { Enemy, IncomingShot, threatRank } from './Enemy';
 import { HOW_TO_TITLE } from './brand';
 import { HowToView } from './HowToView';
 import {
@@ -339,7 +339,7 @@ export class PlayScene extends Phaser.Scene {
       const slot = slots[index] ?? { across: 0.5, depth: 0.62 };
       const home = fromField(slot.depth, slot.across, heading, width, height);
       const start = fromField(1.08 + index * 0.03, slot.across, heading, width, height);
-      enemy.arm(kind, this.sector, start.x, start.y, home.x, home.y, now, heading);
+      enemy.arm(kind, threatRank(this.sector, this.waveIndex), start.x, start.y, home.x, home.y, now, heading);
     });
   }
 
@@ -351,12 +351,26 @@ export class PlayScene extends Phaser.Scene {
     const bounds = this.playBounds();
     const now = this.time.now;
     const delta = this.game.loop.delta;
+    const shots: IncomingShot[] = [];
+    this.lasers.getChildren().forEach((child) => {
+      const laser = child as PlayerLaser;
+      if (!laser.active) {
+        return;
+      }
+      const body = laser.body as Phaser.Physics.Arcade.Body | null;
+      shots.push({
+        x: laser.x,
+        y: laser.y,
+        vx: body?.velocity.x ?? 0,
+        vy: body?.velocity.y ?? 0,
+      });
+    });
     this.enemies.getChildren().forEach((child) => {
       const enemy = child as Enemy;
       if (!enemy.active) {
         return;
       }
-      enemy.steer(this.ship.x, this.ship.y, now, delta, bounds);
+      enemy.steer(this.ship.x, this.ship.y, now, delta, bounds, shots);
       enemy.tryFire(this.turretLasers, this.ship.x, this.ship.y, now);
     });
   }
@@ -487,10 +501,10 @@ export class PlayScene extends Phaser.Scene {
       this.cameras.main.flash(90, 90, 220, 255, false);
       return;
     }
-    this.hurtShip();
+    this.hurtShip(laser.power);
   }
 
-  hurtShip() {
+  hurtShip(pips = 1) {
     if (this.time.now < this.invulnerableUntil) {
       return;
     }
@@ -501,13 +515,21 @@ export class PlayScene extends Phaser.Scene {
       this.cameras.main.flash(90, 90, 220, 255, false);
       return;
     }
-    if (this.loadout.shield && this.shieldHp > 0) {
+    let left = Math.max(1, pips);
+    let soaked = false;
+    while (left > 0 && this.loadout.shield && this.shieldHp > 0) {
       this.shieldHp -= 1;
       this.shieldRechargeAt = this.time.now + SHIELD_RECHARGE_MS;
-      this.cameras.main.flash(90, 90, 220, 255, false);
-      return;
+      left -= 1;
+      soaked = true;
     }
-    this.applyDamage();
+    if (soaked) {
+      this.cameras.main.flash(90, 90, 220, 255, false);
+    }
+    while (left > 0 && this.hp > 0) {
+      this.applyDamage();
+      left -= 1;
+    }
   }
 
   private rechargeShield() {

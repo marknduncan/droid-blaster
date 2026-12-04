@@ -29,16 +29,16 @@ Clearing a wave keeps you in the sector. Health, active buffs, and pickups on th
 
 | Ship | Role | Hits | Score |
 | --- | --- | --- | --- |
-| Scout | Small gold dart. Bobs in place and shoots straight | 1 | 50 |
-| Gunner | Cream-and-metal turret. Sweeps a figure-eight and shoots faster | 2, then more | 100 |
-| Raider | Glass-blue fighter. Dives at the ship and aims shots | 3, then more | 150 |
-| Tank | Heavy metal block with a hull-red cap and cannon. Holds the back line, fires a spread | 5, then more | 300 |
-| Warden | Keel Ring boss. Huge turret, spread fire | 22 | 800 |
-| Smelter | Foundry Wake boss. Fat gold hull, five-way burst | 32 | 1200 |
-| Mirror Knight | Glass Run boss. Orbits and aims | 38 | 1600 |
-| The Core | Final boss. Dark hull, burst fire | 48 | 2400 |
+| Scout | Small gold dart. Weaves later, gold shots then hull | 1 | 50 |
+| Gunner | Cream-and-metal turret. Later strafes off your line, hull then glass shots | 2, then more | 100 |
+| Raider | Glass-blue fighter. Dives when you line up, aims then spreads | 3, then more | 150 |
+| Tank | Heavy metal block. Tracks you, spread then burst, glass shots | 5, then more | 300 |
+| Warden | Keel Ring boss. Tracks, spread, glass shots, shield | 22 | 800 |
+| Smelter | Foundry Wake boss. Five-way burst, glass shots, shield | 32 | 1200 |
+| Mirror Knight | Glass Run boss. Orbits, aims, glass shots, shield | 38 | 1600 |
+| The Core | Final boss. Tracks, burst, glass shots, heavy shield | 48 | 2400 |
 
-Keel Ring is scouts and gunners, then the Warden. Foundry Wake brings raiders and tanks, then the Smelter. Glass Run is fast and heavy, then the Mirror Knight. Core Gate is the full mix, then The Core. Gunners, raiders, tanks, and bosses show a hull-red bar for remaining hits after they take damage. Full health stays clean. Raiders can cross the left half and hurt on contact.
+Keel Ring is scouts and gunners, then the Warden. Foundry Wake brings raiders and tanks, then the Smelter. Glass Run is fast and heavy, then the Mirror Knight. Core Gate is the full mix, then The Core. Guns get meaner as the sector and wave go on: gold bolts are light, hull-red bolts are hotter, glass bolts hit twice as hard. Later ships also wear a glass ring that soaks hits before hull, and they sidestep your firing line and incoming shots. Gunners, raiders, tanks, and bosses show a hull-red bar for remaining hull after they take hull damage. Full hull and shields stay off that bar. Raiders can cross the left half and hurt on contact.
 
 Destroyed enemies drop a pickup more often on early waves, and only one can be on the field at a time. It drifts toward the rear of the field. Fly into it to collect it. Gold, timed pickups, hearts, and data cubes each play a chime. Active pickups and their remaining seconds are shown at the top. A pickup that is still out when the wave clears stays for the next level.
 
@@ -69,7 +69,7 @@ src/game/loadout.ts     Hangar gun, spread, shield, magnet, and gold costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far wallpaper
 src/game/StarField.ts   Live stars at mixed drift speeds
-src/game/Enemy.ts       Wave roster, movement, and fire patterns
+src/game/Enemy.ts       Wave roster, graded shots, shields, and dodge
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts
 src/game/PowerUpGroup.ts

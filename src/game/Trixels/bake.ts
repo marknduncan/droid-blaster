@@ -45,6 +45,8 @@ const TEXTURE_KEYS = [
     'cube',
     'laser',
     'turretLaser',
+    'turretLaserHot',
+    'turretLaserIon',
     'explosion',
     'hearts',
     'space',
@@ -59,6 +61,8 @@ const TRIXEL_ANIMS = [
     { key: 'thrust', texture: 'thrusters', start: 0, end: 3, frameRate: 10, repeat: -1 },
     { key: 'laser', texture: 'laser', start: 0, end: 3, frameRate: 8, repeat: -1 },
     { key: 'turretLaser', texture: 'turretLaser', start: 0, end: 3, frameRate: 10, repeat: -1 },
+    { key: 'turretLaserHot', texture: 'turretLaserHot', start: 0, end: 3, frameRate: 10, repeat: -1 },
+    { key: 'turretLaserIon', texture: 'turretLaserIon', start: 0, end: 3, frameRate: 10, repeat: -1 },
     { key: 'turret', texture: 'fturret', start: 0, end: 2, frameRate: 8, repeat: -1 },
     { key: 'scout', texture: 'enemy-scout', start: 0, end: 1, frameRate: 8, repeat: -1 },
     { key: 'raider', texture: 'enemy-raider', start: 0, end: 1, frameRate: 10, repeat: -1 },
@@ -107,8 +111,10 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'heart', [0, 1].map((frame) => rasterize(buildHeart(frame === 1), facing, { sideLip: false })));
     addSheet(scene, 'gold', [0, 1].map((frame) => rasterize(buildGoldPickup(frame), facing)));
     addSheet(scene, 'cube', [0, 1].map((frame) => rasterize(buildDataCube(frame), facing)));
-    addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
-    addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
+    addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, 'player'), facing)));
+    addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, 'gold'), facing)));
+    addSheet(scene, 'turretLaserHot', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, 'hull'), facing)));
+    addSheet(scene, 'turretLaserIon', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, 'ion'), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));
     if (!keepHud) {
         addSheet(scene, 'hearts', heartFrames('east'));

@@ -107,12 +107,13 @@ export function buildCore(frame: number): TrixelVolume {
     return v;
 }
 
-export function buildLaser(frame: number, enemy: boolean): TrixelVolume {
-    const v = new TrixelVolume(10, 3, 3);
-    const shell = enemy ? ID.gold : ID.glass;
-    v.fill(1, 1, 1, 8, 1, 1, shell);
+export function buildLaser(frame: number, shell: 'player' | 'gold' | 'hull' | 'ion'): TrixelVolume {
+    const heavy = shell === 'hull' || shell === 'ion';
+    const v = new TrixelVolume(heavy ? 12 : 10, heavy ? 4 : 3, heavy ? 4 : 3);
+    const paint = shell === 'gold' ? ID.gold : shell === 'hull' ? ID.hull : ID.glass;
+    v.fill(1, 1, 1, heavy ? 10 : 8, heavy ? 2 : 1, heavy ? 2 : 1, paint);
     if (frame % 2 === 0) {
-        v.fill(enemy ? 1 : 6, 1, 1, 3, 1, 1, ID.cream);
+        v.fill(shell === 'player' ? 6 : 1, 1, 1, 3, heavy ? 2 : 1, 1, ID.cream);
     }
     return v;
 }

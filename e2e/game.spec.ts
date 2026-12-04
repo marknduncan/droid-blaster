@@ -19,15 +19,22 @@ type EnemyHook = {
   kind: string;
   hp: number;
   maxHp: number;
+  shieldHp: number;
+  shieldMax: number;
   score: number;
   tint: number;
   tintMode: number;
+  shotGrade: number;
+  laserKey: string;
+  shotPower: number;
+  entering: boolean;
   x: number;
   y: number;
   homeX: number;
   homeY: number;
   takeHit: () => boolean;
   healthBar?: { visible: boolean } | null;
+  body?: { velocity: { x: number; y: number } } | null;
   arm: (
     kind: string,
     level: number,
@@ -36,6 +43,23 @@ type EnemyHook = {
     homeX: number,
     homeY: number,
     now: number,
+  ) => void;
+  steer: (
+    shipX: number,
+    shipY: number,
+    time: number,
+    delta: number,
+    bounds: {
+      heading: 'right' | 'up';
+      width: number;
+      height: number;
+      minDepth: number;
+      maxDepth: number;
+      diveDepth: number;
+      minAcross: number;
+      maxAcross: number;
+    },
+    shots?: { x: number; y: number; vx: number; vy: number }[],
   ) => void;
 };
 
@@ -642,5 +666,104 @@ test('the last hit still destroys a gunner', async ({ page }) => {
     active: false,
     hp: 0,
   });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('late tanks soak a hit on a glass shield', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const result = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const enemy = scene.enemies.getChildren().find((child) => child.active);
+    if (!enemy) {
+      return { ok: false, reason: 'no enemy' };
+    }
+    enemy.arm('tank', 4, enemy.x, enemy.y, enemy.homeX, enemy.homeY, scene.time.now);
+    const before = { hp: enemy.hp, shield: enemy.shieldHp };
+    const died = enemy.takeHit();
+    return {
+      ok: true,
+      died,
+      before,
+      hp: enemy.hp,
+      shieldHp: enemy.shieldHp,
+      shieldMax: enemy.shieldMax,
+      shotGrade: enemy.shotGrade,
+      laserKey: enemy.laserKey,
+      shotPower: enemy.shotPower,
+      hullBar: enemy.healthBar?.visible ?? false,
+    };
+  });
+  expect(result).toMatchObject({
+    ok: true,
+    died: false,
+    shotGrade: 2,
+    laserKey: 'turretLaserIon',
+    shotPower: 2,
+    hullBar: false,
+  });
+  expect(result.shieldMax).toBeGreaterThan(0);
+  expect(result.before?.shield).toBeGreaterThan(0);
+  expect(result.hp).toBe(result.before?.hp);
+  expect(result.shieldHp).toBe((result.before?.shield ?? 0) - 1);
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('early gunners keep gold shots and later ones go hull', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const result = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const enemy = scene.enemies.getChildren().find((child) => child.active);
+    if (!enemy) {
+      return { ok: false, reason: 'no enemy' };
+    }
+    enemy.arm('gunner', 2, enemy.x, enemy.y, enemy.homeX, enemy.homeY, scene.time.now);
+    const early = { grade: enemy.shotGrade, key: enemy.laserKey, power: enemy.shotPower, shield: enemy.shieldHp };
+    enemy.arm('gunner', 4, enemy.x, enemy.y, enemy.homeX, enemy.homeY, scene.time.now);
+    const hot = { grade: enemy.shotGrade, key: enemy.laserKey, power: enemy.shotPower };
+    return { ok: true, early, hot };
+  });
+  expect(result).toMatchObject({
+    ok: true,
+    early: { grade: 0, key: 'turretLaser', power: 1, shield: 0 },
+    hot: { grade: 1, key: 'turretLaserHot', power: 1 },
+  });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a gunner sidesteps an incoming shot on the firing line', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const result = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const enemy = scene.enemies.getChildren().find((child) => child.active);
+    if (!enemy) {
+      return { ok: false, reason: 'no enemy' };
+    }
+    enemy.arm('gunner', 4, 780, 300, 780, 300, scene.time.now);
+    enemy.entering = false;
+    enemy.steer(
+      180,
+      300,
+      scene.time.now,
+      16,
+      {
+        heading: 'right',
+        width: 1200,
+        height: 600,
+        minDepth: 0.48,
+        maxDepth: 0.96,
+        diveDepth: 0.14,
+        minAcross: 0.1,
+        maxAcross: 0.9,
+      },
+      [{ x: 420, y: 300, vx: 640, vy: 0 }],
+    );
+    return {
+      ok: true,
+      vx: enemy.body?.velocity.x ?? 0,
+      vy: enemy.body?.velocity.y ?? 0,
+    };
+  });
+  expect(result.ok).toBe(true);
+  expect(Math.abs(result.vy ?? 0)).toBeGreaterThan(20);
   expect(crashLines(errors)).toEqual([]);
 });
