@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureGameSounds, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
+import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, navLine, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
@@ -114,6 +114,7 @@ export class PlayScene extends Phaser.Scene {
   waveIndex = 0;
   musicKey = 'overview';
   musicPlaying = false;
+  lastSfx = '';
   private skyScroll = 1;
   private pauseDim!: Phaser.GameObjects.Rectangle;
   private pauseTitle!: PixelLabel;
@@ -537,6 +538,8 @@ export class PlayScene extends Phaser.Scene {
     }
     const kind = pickup.kind;
     pickup.disableBody(true, true);
+    this.lastSfx = PICKUP_SFX.power;
+    playSfx(this, PICKUP_SFX.power);
     if (kind === 'heart') {
       this.addHeartContainer();
       this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
@@ -553,6 +556,8 @@ export class PlayScene extends Phaser.Scene {
     }
     this.loadout.credits += nugget.value;
     nugget.disableBody(true, true);
+    this.lastSfx = PICKUP_SFX.gold;
+    playSfx(this, PICKUP_SFX.gold);
     this.syncGoldHud();
   }
 
@@ -567,6 +572,8 @@ export class PlayScene extends Phaser.Scene {
     }
     this.collectedCubes.push(id);
     this.unreadCubes.push(id);
+    this.lastSfx = PICKUP_SFX.cube;
+    playSfx(this, PICKUP_SFX.cube);
     this.toast(this.ship.x, this.ship.y - 36, 'DATA', hex(COLOR.glass));
   }
 

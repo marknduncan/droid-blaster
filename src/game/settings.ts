@@ -61,7 +61,7 @@ export function applySound(sound: Phaser.Sound.BaseSoundManager): void {
   for (const key of ['title', 'overview', 'music-foundry', 'music-glass', 'music-core'] as const) {
     setVolume(sound.get(key), settings.music);
   }
-  for (const key of ['laser', 'explode', 'shiphit'] as const) {
+  for (const key of ['laser', 'explode', 'shiphit', 'pickup-gold', 'pickup-power', 'pickup-cube'] as const) {
     setVolume(sound.get(key), settings.sfx);
   }
 }

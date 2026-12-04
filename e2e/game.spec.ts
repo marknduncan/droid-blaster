@@ -61,6 +61,7 @@ type PlayHook = {
   waveIndex: number;
   musicKey: string;
   musicPlaying: boolean;
+  lastSfx: string;
   cueMusic: () => void;
   flyFromHangar: () => void;
   turnView: () => void;
@@ -391,9 +392,13 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
       return { ok: false, credits: scene.loadout.credits };
     }
     scene.collectGold(gold);
-    return { ok: true, credits: scene.loadout.credits };
+    return { ok: true, credits: scene.loadout.credits, sfx: scene.lastSfx };
   });
-  expect(collected).toEqual({ ok: true, credits: 150 + (dropped.kill?.score ?? 0) });
+  expect(collected).toEqual({
+    ok: true,
+    credits: 150 + (dropped.kill?.score ?? 0),
+    sfx: 'pickup-gold',
+  });
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -511,6 +516,7 @@ test('a data cube drifts along the shot axis and is read in the hangar', async (
       phase: scene.storyPhase,
       unread: [...scene.unreadCubes],
       collected: [...scene.collectedCubes],
+      sfx: scene.lastSfx,
     };
   });
   expect(read).toMatchObject({
@@ -520,6 +526,7 @@ test('a data cube drifts along the shot axis and is read in the hangar', async (
     phase: 'cube',
     unread: ['keel-yard'],
     collected: ['keel-yard'],
+    sfx: 'pickup-cube',
   });
   const archive = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');

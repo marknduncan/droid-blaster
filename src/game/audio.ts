@@ -13,7 +13,14 @@ export const STAGE_MUSIC = {
 
 export type StageMusic = keyof typeof STAGE_MUSIC;
 
+export const PICKUP_SFX = {
+  gold: 'pickup-gold',
+  power: 'pickup-power',
+  cube: 'pickup-cube',
+} as const;
+
 const MUSIC_KEYS = [TITLE_MUSIC, ...Object.values(STAGE_MUSIC)] as const;
+const SFX_KEYS = ['laser', 'explode', 'shiphit', ...Object.values(PICKUP_SFX)] as const;
 
 export function preloadGameAudio(scene: Phaser.Scene): void {
   scene.load.audio(TITLE_MUSIC, ['assets/music-title.ogg', 'assets/music-title.m4a']);
@@ -24,15 +31,18 @@ export function preloadGameAudio(scene: Phaser.Scene): void {
   scene.load.audio('laser', 'assets/laser5.wav');
   scene.load.audio('explode', 'assets/explode.mp3');
   scene.load.audio('shiphit', 'assets/shiphit.wav');
+  scene.load.audio(PICKUP_SFX.gold, 'assets/pickup-gold.wav');
+  scene.load.audio(PICKUP_SFX.power, 'assets/pickup-power.wav');
+  scene.load.audio(PICKUP_SFX.cube, 'assets/pickup-cube.wav');
 }
 
 export function ensureGameSounds(scene: Phaser.Scene): void {
   for (const key of MUSIC_KEYS) {
     addIfMissing(scene, key);
   }
-  addIfMissing(scene, 'laser');
-  addIfMissing(scene, 'explode');
-  addIfMissing(scene, 'shiphit');
+  for (const key of SFX_KEYS) {
+    addIfMissing(scene, key);
+  }
   applySound(scene.sound);
 }
 
@@ -74,6 +84,14 @@ export function playingMusicKey(scene: Phaser.Scene): string | null {
     }
   }
   return null;
+}
+
+export function playSfx(scene: Phaser.Scene, key: string): void {
+  if (scene.sound.locked) {
+    return;
+  }
+  applySound(scene.sound);
+  scene.sound.play(key);
 }
 
 export function unlockAudio(scene: Phaser.Scene): void {
