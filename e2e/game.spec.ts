@@ -25,6 +25,8 @@ type EnemyHook = {
 type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
+  overlayKind: 'none' | 'pause' | 'settings';
+  physics: { world: { isPaused: boolean } };
 };
 
 declare global {
@@ -160,6 +162,24 @@ test('a remaining-HP hit flashes white and does not crash', async ({ page }) => 
     tintMode: 1,
     tint: 0xffffff,
   });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('esc opens the pause menu', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  await page.locator('#game canvas').click();
+  await page.keyboard.press('Escape');
+  const paused = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { overlay: scene.overlayKind, world: scene.physics.world.isPaused };
+  });
+  expect(paused).toEqual({ overlay: 'pause', world: true });
+  await page.keyboard.press('Escape');
+  const resumed = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { overlay: scene.overlayKind, world: scene.physics.world.isPaused };
+  });
+  expect(resumed).toEqual({ overlay: 'none', world: false });
   expect(crashLines(errors)).toEqual([]);
 });
 

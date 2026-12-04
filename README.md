@@ -6,7 +6,7 @@ Side-scrolling space shooter. The ship, enemies, shots, and HUD hearts are drawn
 
 ## Play
 
-The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P pauses; from there you can open settings or return to the title.
+The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P (or the PAUSE label) opens a pause menu with resume, settings, and title.
 
 | Action | Keyboard |
 | --- | --- |

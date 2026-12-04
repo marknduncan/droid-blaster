@@ -76,6 +76,7 @@ export class PlayScene extends Phaser.Scene {
   private pauseTitle!: PixelLabel;
   private pauseMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
+  private pauseHud!: PixelLabel;
 
   constructor() {
     super('play');
@@ -165,23 +166,23 @@ export class PlayScene extends Phaser.Scene {
   }
 
   update() {
-    this.farTile.tilePositionX += 1;
-    this.spaceTile.tilePositionX += 5;
-    this.sky.update(this.time.now, this.game.loop.delta);
     this.thruster.setPosition(
       this.ship.x - Math.round((this.ship.width + this.thruster.width) / 2 - 16),
       this.ship.y + Math.round(this.ship.height * 0.08),
     );
+    if (this.overlayKind !== 'none') {
+      this.ship.setVelocity(0, 0);
+      return;
+    }
+
+    this.farTile.tilePositionX += 1;
+    this.spaceTile.tilePositionX += 5;
+    this.sky.update(this.time.now, this.game.loop.delta);
     if (this.ship.visible) {
       this.thruster.play('thrust', true);
     }
     this.drawShield();
     this.updateBuffText();
-
-    if (this.overlayKind !== 'none') {
-      this.ship.setVelocity(0, 0);
-      return;
-    }
 
     if (this.mode === 'over') {
       this.ship.setVelocity(0, 0);
@@ -472,6 +473,7 @@ export class PlayScene extends Phaser.Scene {
     this.overScore.setText(`SCORE ${this.score}`);
     this.overScore.setVisible(true);
     this.overHint.setVisible(true);
+    this.pauseHud.setVisible(false);
     this.overReadyAt = this.time.now + 450;
   }
 
@@ -613,12 +615,12 @@ export class PlayScene extends Phaser.Scene {
   private createPause() {
     const { width, height } = this.scale;
     this.pauseDim = this.add
-      .rectangle(width / 2, height / 2, width, height, 0x140c20, 0.72)
+      .rectangle(width / 2, height / 2, width, height, 0x140c20, 0.84)
       .setScrollFactor(0)
       .setDepth(40)
       .setVisible(false);
     this.pauseTitle = new PixelLabel(this, width / 2, height / 2 - 120, 'PAUSED', 4);
-    this.pauseTitle.image.setOrigin(0.5).setDepth(41);
+    this.pauseTitle.image.setOrigin(0.5).setDepth(202);
     this.pauseTitle.setVisible(false);
     this.pauseMenu = new PixelMenu(this, width / 2 - 90, height / 2 - 20, [
       { id: 'resume', text: () => 'RESUME', activate: () => this.closeMenus() },
@@ -631,7 +633,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onMenuKey(event: KeyboardEvent) {
-    if (event.code === 'Escape' || event.code === 'KeyP') {
+    if (this.isPauseKey(event)) {
       if (this.overlayKind === 'settings') {
         this.openPause();
         return;
@@ -667,6 +669,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(true);
     this.settingsMenu.setVisible(false);
     this.pauseMenu.setVisible(true);
+    this.pauseHud.setVisible(false);
   }
 
   private openSettings() {
@@ -677,6 +680,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setItems(this.settingsItems());
     this.settingsMenu.setVisible(true);
+    this.pauseHud.setVisible(false);
   }
 
   private closeMenus() {
@@ -685,9 +689,21 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(false);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
+    this.pauseHud.setVisible(this.mode !== 'over');
     if (this.physics.world.isPaused) {
       this.physics.world.resume();
     }
+  }
+
+  private isPauseKey(event: KeyboardEvent) {
+    return (
+      event.code === 'Escape' ||
+      event.code === 'KeyP' ||
+      event.key === 'Escape' ||
+      event.key === 'p' ||
+      event.key === 'P' ||
+      event.keyCode === 27
+    );
   }
 
   private quitToTitle() {
@@ -746,6 +762,13 @@ export class PlayScene extends Phaser.Scene {
     this.levelText = new PixelLabel(this, width - 160, height - 50, '1', 2);
     this.buffText = new PixelLabel(this, width / 2, 22, ' ', 2);
     this.buffText.image.setOrigin(0.5, 0);
+    this.pauseHud = new PixelLabel(this, width - 28, 22, 'PAUSE', 2);
+    this.pauseHud.image.setOrigin(1, 0).setDepth(21).setInteractive();
+    this.pauseHud.image.on('pointerup', () => {
+      if (this.mode !== 'over' && this.overlayKind === 'none') {
+        this.openPause();
+      }
+    });
     this.banner = new PixelLabel(this, width / 2, height / 2 - 40, 'WAVE CLEAR', 3);
     this.banner.image.setOrigin(0.5);
     this.banner.setVisible(false);
