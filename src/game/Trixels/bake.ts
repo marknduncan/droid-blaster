@@ -8,7 +8,6 @@ import {
     buildHeart,
     buildLaser,
     buildMirror,
-    buildNearField,
     buildRaider,
     buildRapidPickup,
     buildScout,
@@ -52,7 +51,6 @@ const TEXTURE_KEYS = [
     'space-foundry',
     'space-glass',
     'space-core',
-    'space-near',
 ];
 
 let bakedFacing: TrixelFacing | null = null;
@@ -115,11 +113,10 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     if (!keepHud) {
         addSheet(scene, 'hearts', heartFrames('east'));
     }
-    addImage(scene, 'space', buildFarField(facing, 'keel'));
-    addImage(scene, 'space-foundry', buildFarField(facing, 'foundry'));
-    addImage(scene, 'space-glass', buildFarField(facing, 'glass'));
-    addImage(scene, 'space-core', buildFarField(facing, 'core'));
-    addImage(scene, 'space-near', buildNearField(facing));
+    addImage(scene, 'space', buildFarField('keel'));
+    addImage(scene, 'space-foundry', buildFarField('foundry'));
+    addImage(scene, 'space-glass', buildFarField('glass'));
+    addImage(scene, 'space-core', buildFarField('core'));
     bakedFacing = facing;
     rebuildTrixelAnims(scene);
 }

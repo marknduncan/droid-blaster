@@ -2,7 +2,7 @@
 
 Working title — fine as a stand-in until we pick a real name. The on-screen string lives in `src/game/brand.ts`. Package and app ids stay `droid-blaster`.
 
-Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
+Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds are painted into the wallpaper, not cube sprites, so they cannot be mistaken for targets. Stars drift at mixed speeds. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -66,7 +66,8 @@ src/game/PlayScene.ts   Play field, HUD, sectors, hangar, damage, pickups, pause
 src/game/campaign.ts    Sectors, waves, bosses, data cubes, and briefing lines
 src/game/loadout.ts     Hangar gun, spread, shield, magnet, and gold costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
-src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield
+src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far wallpaper
+src/game/StarField.ts   Live stars at mixed drift speeds
 src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts

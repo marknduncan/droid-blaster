@@ -1,6 +1,5 @@
 import { COLOR, ID, mix } from './palette';
-import { blit, fillRect, rasterize, TrixelSprite } from './rasterizer';
-import { TrixelFacing } from './view';
+import { fillRect, TrixelSprite } from './rasterizer';
 import { TrixelVolume } from './volume';
 import { mulberry32 } from './random';
 
@@ -266,11 +265,10 @@ function fillRing(
 
 export type FieldTheme = 'keel' | 'foundry' | 'glass' | 'core';
 
-export function buildFarField(facing: TrixelFacing, theme: FieldTheme = 'keel'): TrixelSprite {
+export function buildFarField(theme: FieldTheme = 'keel'): TrixelSprite {
     const field = emptyField();
     fillRect(field.pixels, field.width, field.height, 0, 0, field.width, field.height, COLOR.sky);
     paintWorld(field, theme);
-    scatterStars(field, facing, theme === 'core' ? 14 : theme === 'foundry' ? 36 : 28, theme === 'keel' ? 3 : theme === 'foundry' ? 11 : theme === 'glass' ? 19 : 29);
     return field;
 }
 
@@ -318,24 +316,6 @@ function paintDisc(field: TrixelSprite, cx: number, cy: number, radius: number, 
                 fillRect(field.pixels, field.width, field.height, x, y, 1, 1, color);
             }
         }
-    }
-}
-
-export function buildNearField(facing: TrixelFacing): TrixelSprite {
-    const field = emptyField();
-    scatterStars(field, facing, 18, 99);
-    return field;
-}
-
-function scatterStars(field: TrixelSprite, facing: TrixelFacing, count: number, seed: number): void {
-    const rand = mulberry32(seed);
-    for (let i = 0; i < count; i++) {
-        const star = new TrixelVolume(1, 1, 1);
-        star.set(0, 0, 0, ID.cream);
-        const sprite = rasterize(star, facing);
-        const x = Math.floor(rand() * (field.width - sprite.width - 8)) + 4;
-        const y = Math.floor(rand() * (field.height - sprite.height - 8)) + 4;
-        blit(field, sprite, x, y);
     }
 }
 

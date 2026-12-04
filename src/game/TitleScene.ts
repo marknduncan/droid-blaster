@@ -5,6 +5,7 @@ import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { SkyDressing } from './SkyDressing';
+import { StarField } from './StarField';
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { SKY_HEX } from './Trixels/palette';
@@ -14,7 +15,7 @@ import { headingAngle, headingVec } from './layout';
 
 export class TitleScene extends Phaser.Scene {
   private farTile!: Phaser.GameObjects.TileSprite;
-  private spaceTile!: Phaser.GameObjects.TileSprite;
+  private stars!: StarField;
   private sky!: SkyDressing;
   private ship!: Phaser.GameObjects.Image;
   private thruster!: Phaser.GameObjects.Sprite;
@@ -44,7 +45,7 @@ export class TitleScene extends Phaser.Scene {
     ensureGameSounds(this);
     this.cameras.main.setBackgroundColor(SKY_HEX);
     this.farTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space').setOrigin(0.5, 0.5).setDepth(0);
-    this.spaceTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space-near').setOrigin(0.5, 0.5).setDepth(1);
+    this.stars = new StarField(this);
     this.sky = new SkyDressing(this);
     this.ensureThrust();
 
@@ -118,8 +119,7 @@ export class TitleScene extends Phaser.Scene {
     }
     this.farTile.tilePositionX += forward.x;
     this.farTile.tilePositionY += forward.y;
-    this.spaceTile.tilePositionX += forward.x * 5;
-    this.spaceTile.tilePositionY += forward.y * 5;
+    this.stars.scroll(forward.x, forward.y);
     this.sky.update(this.time.now, this.game.loop.delta);
   }
 
@@ -154,8 +154,10 @@ export class TitleScene extends Phaser.Scene {
       this,
       this.worldSpinTargets(),
       () => {
+        const from = currentHeading();
         toggleHeading();
         this.faceShip();
+        this.stars.remap(from, currentHeading());
       },
       () => {
         this.worldSpinTargets().forEach((target) => target.setScale(1, 1));
@@ -166,7 +168,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private worldSpinTargets() {
-    return [this.farTile, this.spaceTile, this.ship, this.thruster] as Array<
+    return [this.farTile, this.stars.gfx, this.ship, this.thruster] as Array<
       Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
     >;
   }
