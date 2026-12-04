@@ -29,6 +29,7 @@ type PlayHook = {
   physics: { world: { isPaused: boolean } };
   turning: boolean;
   viewFacing: 'east' | 'south' | 'west' | 'north';
+  ship: { x: number; y: number; angle: number };
 };
 
 declare global {
@@ -172,14 +173,24 @@ test('A and D turn the orthographic view', async ({ page }) => {
   await page.locator('#game canvas').click();
   const before = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
-    return { facing: scene.viewFacing, turning: scene.turning };
+    return { facing: scene.viewFacing, turning: scene.turning, x: scene.ship.x, y: scene.ship.y };
   });
-  expect(before).toEqual({ facing: 'east', turning: false });
+  expect(before.facing).toBe('east');
+  expect(before.turning).toBe(false);
+  expect(before.x).toBeLessThan(250);
   await page.keyboard.press('KeyD');
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');
     return scene?.viewFacing === 'south' && scene.turning === false;
   });
+  const south = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { facing: scene.viewFacing, x: scene.ship.x, y: scene.ship.y, angle: scene.ship.angle };
+  });
+  expect(south.facing).toBe('south');
+  expect(south.y).toBeLessThan(200);
+  expect(south.x).toBeGreaterThan(400);
+  expect(south.angle).toBe(90);
   await page.keyboard.press('KeyA');
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');

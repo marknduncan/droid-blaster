@@ -8,6 +8,7 @@ export class PlayerLaser extends Phaser.Physics.Arcade.Sprite {
   fire(x: number, y: number, velocityX: number, velocityY: number) {
     this.enableBody(true, x, y, true, true);
     this.setVelocity(velocityX, velocityY);
+    this.setAngle(Phaser.Math.RadToDeg(Math.atan2(velocityY, velocityX)));
     this.play('laser');
     this.setDepth(4);
   }

@@ -2,13 +2,13 @@
 
 Working title — fine as a stand-in until we pick a real name. The on-screen string lives in `src/game/brand.ts`. Package and app ids stay `droid-blaster`.
 
-Side-scrolling space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
+Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
 The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P (or the PAUSE label) opens a pause menu with resume, settings, and title.
 
-A and D turn the view 90°, FEZ-style: play freezes, the world squashes onto the Y axis, then the same trixel volumes are drawn from the next face. D is clockwise (east → south → west → north). A is the other way. Positions and hitboxes stay in the side-scroller plane; only the art rebakes. HUD hearts stay on the east face so the quarter-break order does not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
+A and D rotate the whole fight 90°. East is a left-to-right side-scroller. One turn makes it a vertical shmup (south shoots down from the top, north shoots up from the bottom). Another turn is a right-to-left scroller. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 
 | Action | Keyboard |
 | --- | --- |
@@ -22,9 +22,9 @@ On-screen joystick and fire button are gone so they do not cover the play field.
 
 Four voxel hearts sit at the top left. Together they are 16 hits. Each hit greys out one quarter of the rightmost damaged heart, in this order: top-right, bottom-right, top-left, bottom-left. Empty quarters keep a grey shell so extra heart containers still read as slots. Hearts empty right to left. The run ends when the last pip is gone.
 
-From level 4, a rare pickup can add another heart container (up to eight) and fill every pip. Extra containers persist for the rest of the run.
+Pickups can drop from the first wave. Early waves drop more often, and a pity drop shows up if a few ships die without one. An extra heart container is in that pool (up to eight) and fills every pip. Extra containers persist for the rest of the run.
 
-Clearing a wave shows **Wave clear**, then the next level starts. Health carries into the next wave.
+Clearing a wave shows **Wave clear**, then the next level starts. Health, active buffs, and any pickup still on the field carry into the next wave.
 
 | Ship | Role | Hits | Score |
 | --- | --- | --- | --- |
@@ -35,14 +35,14 @@ Clearing a wave shows **Wave clear**, then the next level starts. Health carries
 
 Level 1 is scouts. Gunners show up on 2, raiders on 3, tanks on 4. Later waves mix more of the hard ships, fire faster, and add hit points. Gunners, raiders, and tanks show a hull-red bar for remaining hits. Raiders can cross the left half and hurt on contact.
 
-Destroyed enemies rarely drop a pickup, and only one can be on the field at a time. It drifts left. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top.
+Destroyed enemies drop a pickup more often on early waves, and only one can be on the field at a time. It drifts toward the rear of the field. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top. A pickup that is still out when the wave clears stays for the next level.
 
 | Pickup | Effect | Duration |
 | --- | --- | --- |
 | Rapid — gold chevrons | Shots come out much faster while fire is held | 7 seconds |
 | Shield — glass ring | Turret shots are absorbed. A blue ring marks the ship | 6.5 seconds |
 | Spread — hull three-prong | Each shot becomes three shots | 7 seconds |
-| Heart — hull heart | Adds a heart container and fills health. Drops from level 4, and not after eight containers | Lasts the run |
+| Heart — hull heart | Adds a heart container and fills health. Can drop from the first wave, and not after eight containers | Lasts the run |
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
 
@@ -54,6 +54,7 @@ src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/brand.ts       On-screen title (stand-in name)
 src/game/TitleScene.ts  Splash, settings, start
 src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups, pause
+src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield
 src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen

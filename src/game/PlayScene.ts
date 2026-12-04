@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
-import { Enemy, PlayBounds, waveRoster } from './Enemy';
+import { Enemy, waveRoster } from './Enemy';
 import {
   frameForPips,
   HEART_MAX_COUNT,
@@ -19,11 +19,23 @@ import {
   PowerUpKind,
   TimedPowerUpKind,
 } from './PowerUpGroup';
-import { ensureTrixelTextures, rebindTrixelSprite } from './Trixels/bake';
+import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelMenu } from './PixelMenu';
 import { spinView } from './spinView';
 import { nextFacing, prevFacing } from './Trixels/view';
 import { currentFacing, setCurrentFacing } from './viewState';
+import {
+  enemyBounds,
+  fromField,
+  HEADING_FOR,
+  headingAngle,
+  headingLabel,
+  headingVec,
+  remapPoint,
+  rotateVel,
+  shipHome,
+  wallRect,
+} from './layout';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
@@ -94,7 +106,7 @@ export class PlayScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    ensureTrixelTextures(this, currentFacing());
+    ensureTrixelTextures(this, 'east');
     this.cameras.main.setBackgroundColor(SKY_HEX);
     this.physics.world.setBounds(0, 72, width, height - 72 - 72);
 
@@ -171,17 +183,17 @@ export class PlayScene extends Phaser.Scene {
   }
 
   update() {
-    this.thruster.setPosition(
-      this.ship.x - Math.round((this.ship.width + this.thruster.width) / 2 - 16),
-      this.ship.y + Math.round(this.ship.height * 0.08),
-    );
+    this.placeThruster();
     if (this.turning || this.overlayKind !== 'none') {
       this.ship.setVelocity(0, 0);
       return;
     }
 
-    this.farTile.tilePositionX += 1;
-    this.spaceTile.tilePositionX += 5;
+    const drift = headingVec(this.heading());
+    this.farTile.tilePositionX += drift.x;
+    this.farTile.tilePositionY += drift.y;
+    this.spaceTile.tilePositionX += drift.x * 5;
+    this.spaceTile.tilePositionY += drift.y * 5;
     this.sky.update(this.time.now, this.game.loop.delta);
     if (this.ship.visible) {
       this.thruster.play('thrust', true);
@@ -219,7 +231,10 @@ export class PlayScene extends Phaser.Scene {
     this.hideGameOver();
     this.closeMenus();
     this.banner.setVisible(false);
-    this.ship.setPosition(150, this.scale.height / 2);
+    this.powerUps.resetPity();
+    this.applyLayout();
+    const home = shipHome(this.heading(), this.scale.width, this.scale.height);
+    this.ship.setPosition(home.x, home.y);
     this.ship.setVisible(true);
     this.thruster.setVisible(true);
     this.ship.setVelocity(0, 0);
@@ -230,8 +245,8 @@ export class PlayScene extends Phaser.Scene {
 
   private spawnWave() {
     const roster = waveRoster(this.level);
-    const { width } = this.scale;
-    const bounds = this.playBounds();
+    const { width, height } = this.scale;
+    const heading = this.heading();
     const now = this.time.now;
     roster.forEach((kind, index) => {
       const enemy = this.enemies.getFirstDead(false) as Enemy | null;
@@ -239,22 +254,15 @@ export class PlayScene extends Phaser.Scene {
         return;
       }
       const lane = (index + 0.5) / roster.length;
-      const homeX = width * (0.58 + (index % 4) * 0.08);
-      const homeY = bounds.top + 36 + lane * (bounds.bottom - bounds.top - 72);
-      const startX = width + 50 + index * 28;
-      enemy.arm(kind, this.level, startX, homeY, homeX, homeY, now);
+      const across = 0.18 + lane * 0.64;
+      const home = fromField(0.58 + (index % 4) * 0.08, across, heading, width, height);
+      const start = fromField(1.08 + index * 0.025, across, heading, width, height);
+      enemy.arm(kind, this.level, start.x, start.y, home.x, home.y, now, heading);
     });
   }
 
-  private playBounds(): PlayBounds {
-    const { width, height } = this.scale;
-    return {
-      top: 96,
-      bottom: height - 96,
-      rightMinX: width * 0.48,
-      diveMinX: 170,
-      maxX: width - 40,
-    };
+  private playBounds() {
+    return enemyBounds(this.heading(), this.scale.width, this.scale.height);
   }
 
   private updateEnemies() {
@@ -324,12 +332,24 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private shoot() {
-    const x = this.ship.x + this.ship.width * 0.46;
-    const y = this.ship.y + this.ship.height * 0.04;
-    this.lasers.fire(x, y, SHOT_SPEED, 0);
+    const forward = headingVec(this.heading());
+    const perp = { x: -forward.y, y: forward.x };
+    const x = this.ship.x + forward.x * this.ship.width * 0.46;
+    const y = this.ship.y + forward.y * this.ship.height * 0.46;
+    this.lasers.fire(x, y, forward.x * SHOT_SPEED, forward.y * SHOT_SPEED);
     if (this.hasBuff('spread')) {
-      this.lasers.fire(x, y, SHOT_SPEED * 0.92, -170);
-      this.lasers.fire(x, y, SHOT_SPEED * 0.92, 170);
+      this.lasers.fire(
+        x,
+        y,
+        forward.x * SHOT_SPEED * 0.92 - perp.x * 170,
+        forward.y * SHOT_SPEED * 0.92 - perp.y * 170,
+      );
+      this.lasers.fire(
+        x,
+        y,
+        forward.x * SHOT_SPEED * 0.92 + perp.x * 170,
+        forward.y * SHOT_SPEED * 0.92 + perp.y * 170,
+      );
     }
     this.laserSound.play();
   }
@@ -366,6 +386,7 @@ export class PlayScene extends Phaser.Scene {
     this.powerUps.tryDrop(x, y, {
       level: this.level,
       canGainHeart: this.heartCount < HEART_MAX_COUNT,
+      heading: this.heading(),
     });
     if (this.enemies.countActive(true) === 0) {
       this.beginNextWave();
@@ -455,6 +476,7 @@ export class PlayScene extends Phaser.Scene {
       this.banner.setVisible(false);
       this.level += 1;
       this.levelText.setText(String(this.level));
+      this.keepPickupsOnField();
       this.spawnWave();
       this.mode = 'play';
     });
@@ -704,19 +726,14 @@ export class PlayScene extends Phaser.Scene {
     this.time.paused = true;
     this.shieldGfx.clear();
     this.enemies.getChildren().forEach((child) => (child as Enemy).hideHealthBar());
+    const from = this.heading();
     const next = direction > 0 ? nextFacing(currentFacing()) : prevFacing(currentFacing());
-    const { width, height } = this.scale;
     spinView(
       this,
       this.worldSpinTargets(),
       () => {
         setCurrentFacing(next);
-        ensureTrixelTextures(this, next);
-        this.worldSpinTargets().forEach((target) => rebindTrixelSprite(target));
-        this.farTile.setSize(width, height);
-        this.spaceTile.setSize(width, height);
-        this.syncFacingHud();
-        this.fitShipBody();
+        this.applyLayout(from);
       },
       () => {
         this.worldSpinTargets().forEach((target) => target.setScale(1, 1));
@@ -748,14 +765,99 @@ export class PlayScene extends Phaser.Scene {
     ] as Array<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform>;
   }
 
+  private heading() {
+    return HEADING_FOR[currentFacing()];
+  }
+
+  private applyLayout(from?: ReturnType<PlayScene['heading']>) {
+    const to = this.heading();
+    const { width, height } = this.scale;
+    this.physics.world.setBounds(8, 72, width - 16, height - 144);
+    this.placeWall();
+    if (from && from !== to) {
+      this.remapWorld(from, to);
+    }
+    const angle = headingAngle(to);
+    this.ship.setAngle(angle);
+    this.thruster.setAngle(angle);
+    this.fitShipBody();
+    this.syncFacingHud();
+  }
+
+  private placeWall() {
+    const { width, height } = this.scale;
+    const rect = wallRect(this.heading(), width, height);
+    this.wall.destroy();
+    this.wall = this.add.rectangle(rect.x, rect.y, rect.w, rect.h, 0x000000, 0);
+    this.physics.add.existing(this.wall, true);
+    this.physics.add.collider(this.ship, this.wall);
+  }
+
+  private remapWorld(from: ReturnType<PlayScene['heading']>, to: ReturnType<PlayScene['heading']>) {
+    const { width, height } = this.scale;
+    const shift = (object: Phaser.GameObjects.GameObject) => {
+      const bodyObject = object as Phaser.Physics.Arcade.Sprite;
+      const next = remapPoint(bodyObject.x, bodyObject.y, from, to, width, height);
+      bodyObject.setPosition(next.x, next.y);
+      const body = bodyObject.body as Phaser.Physics.Arcade.Body | null;
+      if (body && 'velocity' in body) {
+        const vel = rotateVel(body.velocity.x, body.velocity.y, from, to);
+        body.setVelocity(vel.x, vel.y);
+        bodyObject.setAngle(Phaser.Math.RadToDeg(Math.atan2(vel.y, vel.x)));
+      }
+    };
+    shift(this.ship);
+    this.thruster && shift(this.thruster);
+    this.enemies.getChildren().forEach((child) => {
+      const enemy = child as Enemy;
+      const home = remapPoint(enemy.homeX, enemy.homeY, from, to, width, height);
+      enemy.homeX = home.x;
+      enemy.homeY = home.y;
+      shift(enemy);
+      enemy.faceHeading(to);
+    });
+    this.lasers.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.turretLasers.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.powerUps.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.children.list.forEach((child) => {
+      const sprite = child as Phaser.GameObjects.Sprite;
+      if (sprite.texture?.key === 'explosion') {
+        shift(sprite);
+      }
+    });
+  }
+
+  private placeThruster() {
+    const forward = headingVec(this.heading());
+    const dist = Math.round((this.ship.width + this.thruster.width) / 2 - 16);
+    this.thruster.setPosition(this.ship.x - forward.x * dist, this.ship.y - forward.y * dist);
+  }
+
+  private keepPickupsOnField() {
+    const { width, height } = this.scale;
+    this.powerUps.getChildren().forEach((child) => {
+      const pickup = child as PowerUp;
+      if (!pickup.active) {
+        return;
+      }
+      pickup.x = Phaser.Math.Clamp(pickup.x, 48, width - 48);
+      pickup.y = Phaser.Math.Clamp(pickup.y, 96, height - 96);
+    });
+  }
+
   private fitShipBody() {
     const body = this.ship.body as Phaser.Physics.Arcade.Body;
-    body.setSize(this.ship.width * 0.7, this.ship.height * 0.55, true);
+    const rotated = Math.abs(Math.round(this.ship.angle / 90)) % 2 === 1;
+    if (rotated) {
+      body.setSize(this.ship.height * 0.55, this.ship.width * 0.7, true);
+    } else {
+      body.setSize(this.ship.width * 0.7, this.ship.height * 0.55, true);
+    }
   }
 
   private syncFacingHud() {
     this.viewFacing = currentFacing();
-    this.facingHud.setText(this.viewFacing.toUpperCase());
+    this.facingHud.setText(headingLabel(this.heading()));
   }
 
   private isPauseKey(event: KeyboardEvent) {
@@ -833,7 +935,7 @@ export class PlayScene extends Phaser.Scene {
       }
     });
     this.viewFacing = currentFacing();
-    this.facingHud = new PixelLabel(this, width - 28, 48, this.viewFacing.toUpperCase(), 2);
+    this.facingHud = new PixelLabel(this, width - 28, 48, headingLabel(this.heading()), 2);
     this.facingHud.image.setOrigin(1, 0).setDepth(21);
     this.banner = new PixelLabel(this, width / 2, height / 2 - 40, 'WAVE CLEAR', 3);
     this.banner.image.setOrigin(0.5);

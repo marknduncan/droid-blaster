@@ -8,6 +8,7 @@ export class TurretLaser extends Phaser.Physics.Arcade.Sprite {
   fire(x: number, y: number, velocityX: number, velocityY: number) {
     this.enableBody(true, x, y, true, true);
     this.setVelocity(velocityX, velocityY);
+    this.setAngle(Phaser.Math.RadToDeg(Math.atan2(velocityY, velocityX)));
     this.play('turretLaser');
     this.setDepth(4);
   }
@@ -17,8 +18,9 @@ export class TurretLaser extends Phaser.Physics.Arcade.Sprite {
     if (!this.active) {
       return;
     }
+    const width = this.scene.scale.width;
     const height = this.scene.scale.height;
-    if (this.x < -40 || this.y < -40 || this.y > height + 40) {
+    if (this.x < -40 || this.x > width + 40 || this.y < -40 || this.y > height + 40) {
       this.disableBody(true, true);
     }
   }

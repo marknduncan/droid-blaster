@@ -1,6 +1,17 @@
 import Phaser from 'phaser';
+import {
+  clampToBounds,
+  Heading,
+  headingAngle,
+  headingVec,
+  isVertical,
+  PlayBounds,
+  toField,
+} from './layout';
 import { COLOR } from './Trixels/palette';
 import { TurretLaserGroup } from './TurretLaserGroup';
+
+export type { PlayBounds } from './layout';
 
 export type EnemyKind = 'scout' | 'gunner' | 'raider' | 'tank';
 export type EnemyPattern = 'bob' | 'cross' | 'dive' | 'hold';
@@ -156,6 +167,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   phase = 0;
   homeX = 0;
   homeY = 0;
+  heading: Heading = 'right';
+  private hitW = 28;
+  private hitH = 26;
   entering = true;
   diveState: 'patrol' | 'dive' | 'retreat' = 'patrol';
   nextDiveAt = 0;
@@ -165,7 +179,16 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'fturret');
   }
 
-  arm(kind: EnemyKind, level: number, x: number, y: number, homeX: number, homeY: number, now: number) {
+  arm(
+    kind: EnemyKind,
+    level: number,
+    x: number,
+    y: number,
+    homeX: number,
+    homeY: number,
+    now: number,
+    heading: Heading = 'right',
+  ) {
     const stats = statsFor(kind, level);
     this.kind = kind;
     this.maxHp = stats.hp;
@@ -180,24 +203,47 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.phase = Math.random() * 1000;
     this.homeX = homeX;
     this.homeY = homeY;
+    this.heading = heading;
+    this.hitW = stats.bodyW;
+    this.hitH = stats.bodyH;
     this.entering = true;
     this.diveState = 'patrol';
     this.nextDiveAt = now + 900 + Math.random() * 1100;
     this.nextFireAt = now + 240 + Math.random() * stats.fireMs;
     this.clearTint();
     this.setTexture(stats.texture);
+    this.setAngle(headingAngle(heading));
     this.enableBody(true, x, y, true, true);
     this.setDepth(3);
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
     body.setBounce(0, 0);
     body.setCollideWorldBounds(false);
-    body.setSize(stats.bodyW, stats.bodyH, true);
-    body.setVelocity(-this.speed * 1.15, 0);
+    this.fitBody();
+    const forward = headingVec(heading);
+    body.setVelocity(-forward.x * this.speed * 1.15, -forward.y * this.speed * 1.15);
     if (this.scene.anims.exists(stats.anim)) {
       this.play(stats.anim, true);
     }
     this.syncHealthBar();
+  }
+
+  faceHeading(heading: Heading) {
+    this.heading = heading;
+    this.setAngle(headingAngle(heading));
+    this.fitBody();
+  }
+
+  private fitBody() {
+    const body = this.body as Phaser.Physics.Arcade.Body | null;
+    if (!body) {
+      return;
+    }
+    if (isVertical(this.heading)) {
+      body.setSize(this.hitH, this.hitW, true);
+    } else {
+      body.setSize(this.hitW, this.hitH, true);
+    }
   }
 
   takeHit(): boolean {
@@ -231,11 +277,20 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (!(body instanceof Phaser.Physics.Arcade.Body)) {
       return;
     }
+    const forward = headingVec(this.heading);
+    const perp = { x: -forward.y, y: forward.x };
     if (this.entering) {
-      body.setVelocity(-this.speed * 1.15, (this.homeY - this.y) * 4);
-      if (this.x <= this.homeX) {
+      const acrossErr = (this.homeX - this.x) * perp.x + (this.homeY - this.y) * perp.y;
+      body.setVelocity(
+        -forward.x * this.speed * 1.15 + perp.x * acrossErr * 4,
+        -forward.y * this.speed * 1.15 + perp.y * acrossErr * 4,
+      );
+      const here = toField(this.x, this.y, this.heading, bounds.width, bounds.height);
+      const home = toField(this.homeX, this.homeY, this.heading, bounds.width, bounds.height);
+      if (here.depth <= home.depth) {
         this.entering = false;
         this.x = this.homeX;
+        this.y = this.homeY;
       }
       this.clamp(bounds, false);
       this.syncHealthBar();
@@ -243,23 +298,34 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
     if (this.pattern === 'bob') {
       const w = this.phase * 0.0024;
-      this.seek(this.homeX + Math.sin(w * 0.55) * 26, this.homeY + Math.sin(w) * this.amp, this.speed);
+      this.seek(
+        this.homeX + forward.x * Math.sin(w * 0.55) * 26 + perp.x * Math.sin(w) * this.amp,
+        this.homeY + forward.y * Math.sin(w * 0.55) * 26 + perp.y * Math.sin(w) * this.amp,
+        this.speed,
+      );
       this.clamp(bounds, false);
       this.syncHealthBar();
       return;
     }
     if (this.pattern === 'cross') {
       const w = this.phase * 0.0018;
-      const cx = this.homeX;
-      const cy = this.homeY;
-      this.seek(cx + Math.cos(w) * Math.min(120, this.amp), cy + Math.sin(w * 2) * this.amp, this.speed);
+      const swing = Math.min(120, this.amp);
+      this.seek(
+        this.homeX + forward.x * Math.cos(w) * swing + perp.x * Math.sin(w * 2) * this.amp,
+        this.homeY + forward.y * Math.cos(w) * swing + perp.y * Math.sin(w * 2) * this.amp,
+        this.speed,
+      );
       this.clamp(bounds, false);
       this.syncHealthBar();
       return;
     }
     if (this.pattern === 'hold') {
       const w = this.phase * 0.0015;
-      this.seek(this.homeX, this.homeY + Math.sin(w) * this.amp, this.speed);
+      this.seek(
+        this.homeX + perp.x * Math.sin(w) * this.amp,
+        this.homeY + perp.y * Math.sin(w) * this.amp,
+        this.speed,
+      );
       this.clamp(bounds, false);
       this.syncHealthBar();
       return;
@@ -273,10 +339,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     this.nextFireAt = now + this.fireMs;
-    const muzzleX = this.x - this.width * 0.42;
-    const muzzleY = this.y;
+    const forward = headingVec(this.heading);
+    const perp = { x: -forward.y, y: forward.x };
+    const muzzleX = this.x - forward.x * this.width * 0.42;
+    const muzzleY = this.y - forward.y * this.height * 0.42;
     if (this.shot === 'straight') {
-      lasers.fire(muzzleX, muzzleY, -this.shotSpeed, 0);
+      lasers.fire(muzzleX, muzzleY, -forward.x * this.shotSpeed, -forward.y * this.shotSpeed);
       return;
     }
     if (this.shot === 'aimed') {
@@ -284,18 +352,31 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       lasers.fire(muzzleX, muzzleY, vx, vy);
       return;
     }
-    lasers.fire(muzzleX, muzzleY, -this.shotSpeed, 0);
-    lasers.fire(muzzleX, muzzleY, -this.shotSpeed * 0.92, -this.shotSpeed * 0.34);
-    lasers.fire(muzzleX, muzzleY, -this.shotSpeed * 0.92, this.shotSpeed * 0.34);
+    lasers.fire(muzzleX, muzzleY, -forward.x * this.shotSpeed, -forward.y * this.shotSpeed);
+    lasers.fire(
+      muzzleX,
+      muzzleY,
+      -forward.x * this.shotSpeed * 0.92 + perp.x * this.shotSpeed * 0.34,
+      -forward.y * this.shotSpeed * 0.92 + perp.y * this.shotSpeed * 0.34,
+    );
+    lasers.fire(
+      muzzleX,
+      muzzleY,
+      -forward.x * this.shotSpeed * 0.92 - perp.x * this.shotSpeed * 0.34,
+      -forward.y * this.shotSpeed * 0.92 - perp.y * this.shotSpeed * 0.34,
+    );
   }
 
   private steerDive(shipX: number, shipY: number, time: number, bounds: PlayBounds) {
+    const forward = headingVec(this.heading);
+    const perp = { x: -forward.y, y: forward.x };
     if (this.diveState === 'patrol' && time >= this.nextDiveAt) {
       this.diveState = 'dive';
     }
     if (this.diveState === 'dive') {
-      this.seek(Math.min(shipX + 70, this.x - 40), shipY, this.speed * 1.55);
-      if (this.x < bounds.diveMinX) {
+      this.seek(shipX + forward.x * 70, shipY + forward.y * 70, this.speed * 1.55);
+      const here = toField(this.x, this.y, this.heading, bounds.width, bounds.height);
+      if (here.depth < bounds.diveDepth) {
         this.diveState = 'retreat';
       }
       this.clamp(bounds, true);
@@ -303,7 +384,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
     if (this.diveState === 'retreat') {
       this.seek(this.homeX, this.homeY, this.speed * 1.2);
-      if (this.x >= this.homeX - 12) {
+      const here = toField(this.x, this.y, this.heading, bounds.width, bounds.height);
+      const home = toField(this.homeX, this.homeY, this.heading, bounds.width, bounds.height);
+      if (here.depth >= home.depth - 12 / Math.max(bounds.width, bounds.height)) {
         this.diveState = 'patrol';
         this.nextDiveAt = time + 1200 + Math.random() * 1400;
       }
@@ -311,7 +394,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     const w = this.phase * 0.002;
-    this.seek(this.homeX + Math.sin(w) * 18, this.homeY + Math.sin(w * 1.4) * this.amp * 0.7, this.speed);
+    this.seek(
+      this.homeX + forward.x * Math.sin(w) * 18 + perp.x * Math.sin(w * 1.4) * this.amp * 0.7,
+      this.homeY + forward.y * Math.sin(w) * 18 + perp.y * Math.sin(w * 1.4) * this.amp * 0.7,
+      this.speed,
+    );
     this.clamp(bounds, false);
   }
 
@@ -354,28 +441,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   private clamp(bounds: PlayBounds, allowDive: boolean) {
-    const minX = allowDive ? bounds.diveMinX : bounds.rightMinX;
-    if (this.x < minX) {
-      this.x = minX;
-    }
-    if (this.x > bounds.maxX) {
-      this.x = bounds.maxX;
-    }
-    if (this.y < bounds.top) {
-      this.y = bounds.top;
-    }
-    if (this.y > bounds.bottom) {
-      this.y = bounds.bottom;
-    }
+    const next = clampToBounds(this.x, this.y, bounds, allowDive);
+    this.x = next.x;
+    this.y = next.y;
   }
-}
-
-export interface PlayBounds {
-  top: number;
-  bottom: number;
-  rightMinX: number;
-  diveMinX: number;
-  maxX: number;
 }
 
 function aim(x: number, y: number, tx: number, ty: number, speed: number) {

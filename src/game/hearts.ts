@@ -3,8 +3,8 @@ export const HEART_MAX_COUNT = 8;
 export const HEART_PIPS = 4;
 export const HEART_START_HP = HEART_START_COUNT * HEART_PIPS;
 
-/** First wave that can drop an extra heart container. */
-export const HEART_DROP_LEVEL = 4;
+/** Extra heart containers can drop from the first waves. */
+export const HEART_DROP_LEVEL = 1;
 
 export function heartMaxHp(containers: number): number {
   return containers * HEART_PIPS;

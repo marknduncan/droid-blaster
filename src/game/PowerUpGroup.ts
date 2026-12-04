@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HEART_DROP_LEVEL } from './hearts';
+import { Heading, headingVec } from './layout';
 
 export const TIMED_POWER_UP_KINDS = ['rapid', 'shield', 'spread'] as const;
 export type TimedPowerUpKind = (typeof TIMED_POWER_UP_KINDS)[number];
@@ -17,14 +18,28 @@ export function isTimedPowerUp(kind: PowerUpKind): kind is TimedPowerUpKind {
   return kind !== 'heart';
 }
 
-const DROP_CHANCE = 0.12;
 /** Share of rare drops that become a heart container once higher levels unlock it. */
-const HEART_DROP_WEIGHT = 0.28;
+const HEART_DROP_WEIGHT = 0.22;
+const PITY_KILLS = 3;
 
 export type DropContext = {
   level: number;
   canGainHeart: boolean;
+  heading: Heading;
 };
+
+export function dropChance(level: number): number {
+  if (level <= 1) {
+    return 0.34;
+  }
+  if (level === 2) {
+    return 0.26;
+  }
+  if (level === 3) {
+    return 0.18;
+  }
+  return 0.12;
+}
 
 export class PowerUp extends Phaser.Physics.Arcade.Sprite {
   kind: PowerUpKind = 'rapid';
@@ -33,13 +48,17 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'rapid');
   }
 
-  spawn(x: number, y: number, kind: PowerUpKind) {
+  spawn(x: number, y: number, kind: PowerUpKind, heading: Heading) {
     this.kind = kind;
     this.setTexture(kind);
     this.enableBody(true, x, y, true, true);
     const radius = Math.max(12, Math.round(Math.min(this.width, this.height) * 0.42));
     this.setCircle(radius);
-    this.setVelocity(-150, Phaser.Math.Between(-36, 36));
+    const forward = headingVec(heading);
+    const perp = { x: -forward.y, y: forward.x };
+    const drift = Phaser.Math.Between(-36, 36);
+    this.setVelocity(-forward.x * 150 + perp.x * drift, -forward.y * 150 + perp.y * drift);
+    this.setAngle(Phaser.Math.RadToDeg(Math.atan2(-forward.y, -forward.x)));
     this.setDepth(5);
     if (this.scene.anims.exists(kind)) {
       this.play(kind, true);
@@ -51,13 +70,17 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     if (!this.active) {
       return;
     }
-    if (this.x < -40 || this.y < -40 || this.y > this.scene.scale.height + 40) {
+    const width = this.scene.scale.width;
+    const height = this.scene.scale.height;
+    if (this.x < -40 || this.x > width + 40 || this.y < -40 || this.y > height + 40) {
       this.disableBody(true, true);
     }
   }
 }
 
 export class PowerUpGroup extends Phaser.Physics.Arcade.Group {
+  killsSinceDrop = 0;
+
   constructor(scene: Phaser.Scene) {
     super(scene.physics.world, scene);
 
@@ -70,13 +93,24 @@ export class PowerUpGroup extends Phaser.Physics.Arcade.Group {
     });
   }
 
-  tryDrop(x: number, y: number, context: DropContext) {
-    if (this.countActive(true) > 0 || Math.random() > DROP_CHANCE) {
-      return;
+  resetPity() {
+    this.killsSinceDrop = 0;
+  }
+
+  tryDrop(x: number, y: number, context: DropContext): boolean {
+    this.killsSinceDrop += 1;
+    const pity = this.killsSinceDrop >= PITY_KILLS;
+    if (this.countActive(true) > 0 || (!pity && Math.random() > dropChance(context.level))) {
+      return false;
     }
     const kind = this.pickKind(context);
     const pickup = this.getFirstDead(false) as PowerUp | null;
-    pickup?.spawn(x, y, kind);
+    if (!pickup) {
+      return false;
+    }
+    pickup.spawn(x, y, kind, context.heading);
+    this.killsSinceDrop = 0;
+    return true;
   }
 
   private pickKind(context: DropContext): PowerUpKind {

@@ -5,12 +5,13 @@ import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { SkyDressing } from './SkyDressing';
-import { ensureTrixelTextures, rebindTrixelSprite } from './Trixels/bake';
+import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { SKY_HEX } from './Trixels/palette';
 import { spinView } from './spinView';
 import { nextFacing, prevFacing } from './Trixels/view';
 import { currentFacing, setCurrentFacing } from './viewState';
+import { HEADING_FOR, headingAngle, headingVec } from './layout';
 
 export class TitleScene extends Phaser.Scene {
   private farTile!: Phaser.GameObjects.TileSprite;
@@ -34,7 +35,7 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    ensureTrixelTextures(this, currentFacing());
+    ensureTrixelTextures(this, 'east');
     ensureGameSounds(this);
     this.cameras.main.setBackgroundColor(SKY_HEX);
     this.farTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space').setOrigin(0.5, 0.5).setDepth(0);
@@ -44,6 +45,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.ship = this.add.image(210, height / 2, 'ship').setDepth(6);
     this.thruster = this.add.sprite(this.ship.x, this.ship.y, 'thrusters').setDepth(5);
+    this.faceShip();
     this.thruster.play('thrust', true);
     this.bobTween = this.tweens.add({
       targets: this.ship,
@@ -74,15 +76,16 @@ export class TitleScene extends Phaser.Scene {
   }
 
   update() {
-    this.thruster.setPosition(
-      this.ship.x - Math.round((this.ship.width + this.thruster.width) / 2 - 16),
-      this.ship.y + Math.round(this.ship.height * 0.08),
-    );
+    const forward = headingVec(HEADING_FOR[currentFacing()]);
+    const dist = Math.round((this.ship.width + this.thruster.width) / 2 - 16);
+    this.thruster.setPosition(this.ship.x - forward.x * dist, this.ship.y - forward.y * dist);
     if (this.turning) {
       return;
     }
-    this.farTile.tilePositionX += 1;
-    this.spaceTile.tilePositionX += 5;
+    this.farTile.tilePositionX += forward.x;
+    this.farTile.tilePositionY += forward.y;
+    this.spaceTile.tilePositionX += forward.x * 5;
+    this.spaceTile.tilePositionY += forward.y * 5;
     this.sky.update(this.time.now, this.game.loop.delta);
   }
 
@@ -113,16 +116,12 @@ export class TitleScene extends Phaser.Scene {
     this.turning = true;
     this.bobTween?.pause();
     const next = direction > 0 ? nextFacing(currentFacing()) : prevFacing(currentFacing());
-    const { width, height } = this.scale;
     spinView(
       this,
       this.worldSpinTargets(),
       () => {
         setCurrentFacing(next);
-        ensureTrixelTextures(this, next);
-        this.worldSpinTargets().forEach((target) => rebindTrixelSprite(target));
-        this.farTile.setSize(width, height);
-        this.spaceTile.setSize(width, height);
+        this.faceShip();
       },
       () => {
         this.worldSpinTargets().forEach((target) => target.setScale(1, 1));
@@ -136,6 +135,12 @@ export class TitleScene extends Phaser.Scene {
     return [this.farTile, this.spaceTile, this.ship, this.thruster] as Array<
       Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
     >;
+  }
+
+  private faceShip() {
+    const angle = headingAngle(HEADING_FOR[currentFacing()]);
+    this.ship.setAngle(angle);
+    this.thruster.setAngle(angle);
   }
 
   private startPlay() {
