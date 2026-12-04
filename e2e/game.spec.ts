@@ -353,18 +353,24 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
   expect(dropped.gold?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
   expect(dropped.gold?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
   await page.waitForTimeout(500);
-  const sitting = await page.evaluate(() => {
+  const drifted = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     const gold = scene.golds.getChildren().find((child) => child.active);
     return {
       gold,
       credits: scene.loadout.credits,
+      facing: scene.viewFacing,
     };
   });
-  expect(sitting.credits).toBe(150);
-  expect(sitting.gold).toMatchObject({ active: true });
-  expect(sitting.gold?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
-  expect(sitting.gold?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
+  expect(drifted.credits).toBe(150);
+  expect(drifted.gold).toMatchObject({ active: true });
+  if (drifted.facing === 'up') {
+    expect(drifted.gold?.y ?? 0).toBeGreaterThan(dropped.kill?.y ?? 0);
+    expect(drifted.gold?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
+  } else {
+    expect(drifted.gold?.x ?? 0).toBeLessThan(dropped.kill?.x ?? 0);
+    expect(drifted.gold?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
+  }
   const collected = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     const gold = scene.golds.getChildren().find((child) => child.active);

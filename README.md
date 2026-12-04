@@ -48,12 +48,12 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 | Shield — glass ring | Turret shots are absorbed. A blue ring marks the ship | 6.5 seconds |
 | Spread — hull three-prong | Each shot becomes three shots | 7 seconds |
 | Heart — hull heart | Adds a heart container and fills health. Can drop from the first wave, and not after eight containers | Lasts the run |
-| Gold — gold nugget | Adds that ship's score as gold. Every kill drops one. Sits where it fell — fly into it or miss it | Lasts until you pick it up |
+| Gold — gold nugget | Adds that ship's score as gold. Every kill drops one. Drifts back along the shot axis — fly into it or miss it | Lasts until you pick it up or it leaves the field |
 | Data cube — glass cube | A log from Anvil. Sit, missable. Read in the hangar under DATA | Lasts the run |
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
 
-The hangar is the Tyrian-style shop, open at the start of each sector. A nav line marks the route (Keel, Heat, Glass, Core). Destroyed ships drop gold that sits where they died. Fly into it to collect it — it does not pull toward the ship unless you buy MAGNET later in the hangar. Some waves also drop a data cube. Fly into that too, then open DATA: cubes are listed by title, marked NEW until read, and can be opened again. Each cube has a speaker line (FROM REN, FROM ANVIL, and so on). That is how the story of Anvil, Ren, and Keel ore is told. Kills do not add gold by themselves. The HUD shows how much gold you are holding. Start with 150 gold. Hangar prices are high enough that you cannot buy everything in the first sector. Spend gold on a stronger front gun (four power levels), spread, a shield that soaks hits then recharges (hearts are armor), a gold magnet, or an extra heart container. FLY starts the sector.
+The hangar is the Tyrian-style shop, open at the start of each sector. A nav line marks the route (Keel, Heat, Glass, Core). Destroyed ships drop gold that drifts back along the movement axis so it can cross the ship. Fly into it to collect it — it does not pull toward the ship unless you buy MAGNET later in the hangar. Some waves also drop a data cube. Fly into that too, then open DATA: cubes are listed by title, marked NEW until read, and can be opened again. Each cube has a speaker line (FROM REN, FROM ANVIL, and so on). That is how the story of Anvil, Ren, and Keel ore is told. Kills do not add gold by themselves. The HUD shows how much gold you are holding. Start with 150 gold. Hangar prices are high enough that you cannot buy everything in the first sector. Spend gold on a stronger front gun (four power levels), spread, a shield that soaks hits then recharges (hearts are armor), a gold magnet, or an extra heart container. FLY starts the sector.
 
 ## Project layout
 
@@ -71,7 +71,7 @@ src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts
 src/game/PowerUpGroup.ts
-src/game/GoldGroup.ts   Gold nuggets that sit until collected, or magnet if fitted
+src/game/GoldGroup.ts   Gold nuggets that drift along the shot axis, or magnet if fitted
 src/game/CubeGroup.ts   Data cubes that sit until collected and are read in the hangar
 src/game/Trixels        Cube models, rasterizer, and pixel font
 public/assets           Audio, copied into the web build

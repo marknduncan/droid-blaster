@@ -580,7 +580,7 @@ export class PlayScene extends Phaser.Scene {
     this.explodeAt(x, y);
     this.score += points;
     this.scoreText.setText(String(this.score));
-    this.golds.drop(x, y, points, this.time.now);
+    this.golds.drop(x, y, points, this.time.now, this.heading());
     if (this.pendingCube) {
       const { width, height } = this.scale;
       this.cubes.drop(

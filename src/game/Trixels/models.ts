@@ -197,7 +197,7 @@ export function buildDataCube(frame: number): TrixelVolume {
     return v;
 }
 
-/** Gold nugget that sits until collected. */
+/** Gold nugget that drifts back along the shot axis. */
 export function buildGoldPickup(frame: number): TrixelVolume {
     const v = new TrixelVolume(5, 5, 3);
     v.fill(1, 1, 0, 3, 3, 1, ID.metal);
