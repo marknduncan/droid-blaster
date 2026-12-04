@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import Phaser from 'phaser';
 import { PlayScene } from './game/PlayScene';
+import { TitleScene } from './game/TitleScene';
 import { SKY_HEX } from './game/Trixels/palette';
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -24,7 +25,7 @@ const config: Phaser.Types.Core.GameConfig = {
       debug: false,
     },
   },
-  scene: [PlayScene],
+  scene: [TitleScene, PlayScene],
 };
 
 const game = new Phaser.Game(config);

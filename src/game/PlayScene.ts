@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
+import { captureMenuKeys } from './keys';
 import { Enemy, PlayBounds, waveRoster } from './Enemy';
 import {
   frameForPips,
@@ -18,6 +20,8 @@ import {
   TimedPowerUpKind,
 } from './PowerUpGroup';
 import { ensureTrixelTextures } from './Trixels/bake';
+import { PixelMenu } from './PixelMenu';
+import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
 import { TurretLaser, TurretLaserGroup } from './TurretLaserGroup';
@@ -64,20 +68,21 @@ export class PlayScene extends Phaser.Scene {
   private overReadyAt = 0;
   private acceptRestartKey = false;
   private waveEvent?: Phaser.Time.TimerEvent;
-  private music!: Phaser.Sound.BaseSound;
   private laserSound!: Phaser.Sound.BaseSound;
   private explodeSound!: Phaser.Sound.BaseSound;
   private hitSound!: Phaser.Sound.BaseSound;
+  private overlayKind: 'none' | 'pause' | 'settings' = 'none';
+  private pauseDim!: Phaser.GameObjects.Rectangle;
+  private pauseTitle!: PixelLabel;
+  private pauseMenu!: PixelMenu;
+  private settingsMenu!: PixelMenu;
 
   constructor() {
     super('play');
   }
 
   preload() {
-    this.load.audio('overview', ['assets/Space-Heroes.ogg', 'assets/Space-Heroes.m4a']);
-    this.load.audio('laser', 'assets/laser5.wav');
-    this.load.audio('explode', 'assets/explode.mp3');
-    this.load.audio('shiphit', 'assets/shiphit.wav');
+    preloadGameAudio(this);
   }
 
   create() {
@@ -148,10 +153,13 @@ export class PlayScene extends Phaser.Scene {
 
     this.createHud();
     this.createGameOver();
+    this.createPause();
     this.cursorKeys = this.input.keyboard!.createCursorKeys();
     this.enterKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
 
     this.input.on('pointerup', this.restartFromGameOver, this);
+    captureMenuKeys(this);
+    this.input.keyboard?.on('keydown', this.onMenuKey, this);
 
     this.startRun();
   }
@@ -169,6 +177,11 @@ export class PlayScene extends Phaser.Scene {
     }
     this.drawShield();
     this.updateBuffText();
+
+    if (this.overlayKind !== 'none') {
+      this.ship.setVelocity(0, 0);
+      return;
+    }
 
     if (this.mode === 'over') {
       this.ship.setVelocity(0, 0);
@@ -198,6 +211,7 @@ export class PlayScene extends Phaser.Scene {
     this.levelText.setText('1');
     this.syncHearts();
     this.hideGameOver();
+    this.closeMenus();
     this.banner.setVisible(false);
     this.ship.setPosition(150, this.scale.height / 2);
     this.ship.setVisible(true);
@@ -205,7 +219,7 @@ export class PlayScene extends Phaser.Scene {
     this.ship.setVelocity(0, 0);
     this.clearActors();
     this.spawnWave();
-    this.playMusic();
+    playMusic(this);
   }
 
   private spawnWave() {
@@ -582,19 +596,133 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private createAudio() {
-    this.music = this.sound.add('overview');
-    this.laserSound = this.sound.add('laser');
-    this.explodeSound = this.sound.add('explode');
-    this.hitSound = this.sound.add('shiphit');
-    this.input.once('pointerdown', () => this.playMusic());
-    this.input.keyboard?.once('keydown', () => this.playMusic());
+    ensureGameSounds(this);
+    this.laserSound = this.sound.get('laser')!;
+    this.explodeSound = this.sound.get('explode')!;
+    this.hitSound = this.sound.get('shiphit')!;
+    this.input.once('pointerdown', () => {
+      unlockAudio(this);
+      playMusic(this);
+    });
+    this.input.keyboard?.once('keydown', () => {
+      unlockAudio(this);
+      playMusic(this);
+    });
   }
 
-  private playMusic() {
-    if (this.sound.locked || this.music.isPlaying) {
+  private createPause() {
+    const { width, height } = this.scale;
+    this.pauseDim = this.add
+      .rectangle(width / 2, height / 2, width, height, 0x140c20, 0.72)
+      .setScrollFactor(0)
+      .setDepth(40)
+      .setVisible(false);
+    this.pauseTitle = new PixelLabel(this, width / 2, height / 2 - 120, 'PAUSED', 4);
+    this.pauseTitle.image.setOrigin(0.5).setDepth(41);
+    this.pauseTitle.setVisible(false);
+    this.pauseMenu = new PixelMenu(this, width / 2 - 90, height / 2 - 20, [
+      { id: 'resume', text: () => 'RESUME', activate: () => this.closeMenus() },
+      { id: 'settings', text: () => 'SETTINGS', activate: () => this.openSettings() },
+      { id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() },
+    ]);
+    this.pauseMenu.setVisible(false);
+    this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
+    this.settingsMenu.setVisible(false);
+  }
+
+  private onMenuKey(event: KeyboardEvent) {
+    if (event.code === 'Escape' || event.code === 'KeyP') {
+      if (this.overlayKind === 'settings') {
+        this.openPause();
+        return;
+      }
+      if (this.overlayKind === 'pause') {
+        this.closeMenus();
+        return;
+      }
+      if (this.mode === 'over') {
+        this.quitToTitle();
+        return;
+      }
+      this.openPause();
       return;
     }
-    this.music.play({ loop: true });
+    if (this.overlayKind === 'pause') {
+      this.pauseMenu.handleKey(event);
+      return;
+    }
+    if (this.overlayKind === 'settings') {
+      this.settingsMenu.handleKey(event);
+    }
+  }
+
+  private openPause() {
+    if (this.mode === 'over') {
+      return;
+    }
+    this.overlayKind = 'pause';
+    this.physics.world.pause();
+    this.pauseDim.setVisible(true);
+    this.pauseTitle.setText('PAUSED');
+    this.pauseTitle.setVisible(true);
+    this.settingsMenu.setVisible(false);
+    this.pauseMenu.setVisible(true);
+  }
+
+  private openSettings() {
+    this.overlayKind = 'settings';
+    this.pauseTitle.setText('SETTINGS');
+    this.pauseTitle.setVisible(true);
+    this.pauseDim.setVisible(true);
+    this.pauseMenu.setVisible(false);
+    this.settingsMenu.setItems(this.settingsItems());
+    this.settingsMenu.setVisible(true);
+  }
+
+  private closeMenus() {
+    this.overlayKind = 'none';
+    this.pauseDim.setVisible(false);
+    this.pauseTitle.setVisible(false);
+    this.pauseMenu.setVisible(false);
+    this.settingsMenu.setVisible(false);
+    if (this.physics.world.isPaused) {
+      this.physics.world.resume();
+    }
+  }
+
+  private quitToTitle() {
+    this.closeMenus();
+    this.scene.start('title');
+  }
+
+  private settingsItems() {
+    return [
+      {
+        id: 'music',
+        text: () => `MUSIC  ${volumeLabel(loadSettings().music)}`,
+        activate: () => this.nudgeVolume('music', 1),
+        adjust: (direction: -1 | 1) => this.nudgeVolume('music', direction),
+      },
+      {
+        id: 'sfx',
+        text: () => `SOUND  ${volumeLabel(loadSettings().sfx)}`,
+        activate: () => this.nudgeVolume('sfx', 1),
+        adjust: (direction: -1 | 1) => this.nudgeVolume('sfx', direction),
+      },
+      { id: 'back', text: () => 'BACK', activate: () => this.openPause() },
+    ];
+  }
+
+  private nudgeVolume(bus: 'music' | 'sfx', direction: -1 | 1) {
+    const current = loadSettings();
+    const next = saveSettings({
+      ...current,
+      [bus]: cycleVolume(current[bus], direction),
+    });
+    applySound(this.sound);
+    if (bus === 'sfx' && next.sfx > 0) {
+      this.laserSound.play();
+    }
   }
 
   private createHud() {

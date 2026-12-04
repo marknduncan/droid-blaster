@@ -30,7 +30,11 @@ type PlayHook = {
 declare global {
   interface Window {
     __droidBlaster?: {
-      scene: { getScene: (key: string) => PlayHook };
+      scene: {
+        getScene: (key: string) => PlayHook;
+        start: (key: string) => void;
+        isActive: (key: string) => boolean;
+      };
     };
   }
 }
@@ -39,7 +43,7 @@ function crashLines(errors: string[]): string[] {
   return errors.filter((line) => /TypeError|FILL|setTintMode/i.test(line));
 }
 
-async function gotoPlay(page: Page): Promise<string[]> {
+async function collectErrors(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -47,14 +51,69 @@ async function gotoPlay(page: Page): Promise<string[]> {
       errors.push(message.text());
     }
   });
+  return errors;
+}
+
+async function gotoTitle(page: Page): Promise<string[]> {
+  const errors = await collectErrors(page);
   await page.goto('/');
+  await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('title'));
+  await expect(page.locator('#game canvas')).toBeVisible();
+  return errors;
+}
+
+async function gotoPlay(page: Page): Promise<string[]> {
+  const errors = await gotoTitle(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');
     return Boolean(scene?.enemies?.getChildren?.().length);
   });
-  await expect(page.locator('#game canvas')).toBeVisible();
   return errors;
 }
+
+test('boots to the splash instead of a run', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  const boot = await page.evaluate(() => ({
+    title: window.__droidBlaster!.scene.isActive('title'),
+    play: window.__droidBlaster!.scene.isActive('play'),
+  }));
+  expect(boot).toEqual({ title: true, play: false });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('play from the splash starts a wave', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  await page.locator('#game canvas').click();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('play'));
+  const play = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return {
+      play: window.__droidBlaster!.scene.isActive('play'),
+      alive: scene.enemies.getChildren().some((enemy) => enemy.active),
+    };
+  });
+  expect(play.play).toBe(true);
+  expect(play.alive).toBe(true);
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('settings can mute music from the splash', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  const stored = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      showSettings: () => void;
+      nudge: (bus: 'music' | 'sfx', direction: -1 | 1) => void;
+    };
+    scene.showSettings();
+    scene.nudge('music', 1);
+    return localStorage.getItem('droid-blaster-settings');
+  });
+  expect(stored).toBeTruthy();
+  expect(JSON.parse(stored!)).toMatchObject({ music: 0 });
+  expect(crashLines(errors)).toEqual([]);
+});
 
 test('boots into play without a tint TypeError', async ({ page }) => {
   const errors = await gotoPlay(page);

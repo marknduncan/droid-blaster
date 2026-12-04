@@ -1,13 +1,18 @@
 # Droid Blaster
 
+Working title — fine as a stand-in until we pick a real name. The on-screen string lives in `src/game/brand.ts`. Package and app ids stay `droid-blaster`.
+
 Side-scrolling space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
+
+The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P pauses; from there you can open settings or return to the title.
 
 | Action | Keyboard |
 | --- | --- |
 | Move | Arrow keys, including diagonals |
 | Fire | Hold Space or Enter |
+| Pause | Esc or P |
 | Restart | Space or tap, after the game-over panel is up |
 
 On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
@@ -43,7 +48,9 @@ Timed pickups of the same kind refresh their timer. Different kinds stack. The h
 ```
 index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
-src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups
+src/game/brand.ts       On-screen title (stand-in name)
+src/game/TitleScene.ts  Splash, settings, start
+src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups, pause
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield
 src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
@@ -77,6 +84,7 @@ Needs Node 22 or newer.
 ```bash
 npm install
 npm run dev
+npm test
 ```
 
 Open the URL Vite prints (port 5173). Production check:
