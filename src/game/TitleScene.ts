@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
-import { GAME_HINT, GAME_TITLE, HOW_TO_LINES } from './brand';
+import { GAME_TITLE, HOW_TO_LINES } from './brand';
 import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
@@ -25,7 +25,6 @@ export class TitleScene extends Phaser.Scene {
   private howToMenu!: PixelMenu;
   private howToTitle!: PixelLabel;
   private gameTitle!: PixelLabel;
-  private hint!: PixelLabel;
   private turning = false;
   private bobTween?: Phaser.Tweens.Tween;
 
@@ -62,8 +61,6 @@ export class TitleScene extends Phaser.Scene {
 
     this.gameTitle = new PixelLabel(this, width / 2, 118, GAME_TITLE, 5);
     this.gameTitle.image.setOrigin(0.5, 0);
-    this.hint = new PixelLabel(this, width / 2, height - 64, GAME_HINT, 2);
-    this.hint.image.setOrigin(0.5, 0);
     this.howToTitle = new PixelLabel(this, width / 2, 118, 'HOW TO', 4);
     this.howToTitle.image.setOrigin(0.5, 0);
     this.howToTitle.setVisible(false);
@@ -173,7 +170,6 @@ export class TitleScene extends Phaser.Scene {
     this.mainMenu.setVisible(false);
     this.hideHowTo();
     this.gameTitle.setVisible(true);
-    this.hint.setVisible(true);
     this.settingsMenu.setItems(this.settingsItems());
     this.settingsMenu.setVisible(true);
   }
@@ -184,7 +180,6 @@ export class TitleScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.ship.setVisible(false);
     this.thruster.setVisible(false);
-    this.hint.setVisible(false);
     this.gameTitle.setVisible(false);
     this.howToTitle.setVisible(true);
     this.howToLabels.forEach((label) => label.setVisible(true));
@@ -201,7 +196,6 @@ export class TitleScene extends Phaser.Scene {
     this.screen = 'main';
     this.settingsMenu.setVisible(false);
     this.hideHowTo();
-    this.hint.setVisible(true);
     this.gameTitle.setVisible(true);
     this.ship.setVisible(true);
     this.thruster.setVisible(true);
