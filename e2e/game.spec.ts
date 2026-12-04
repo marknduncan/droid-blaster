@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { GAME_TAGLINE, GAME_TITLE } from '../src/game/brand';
-import { SECTORS } from '../src/game/campaign';
+import { GAME_TITLE } from '../src/game/brand';
+import { SECTORS, WIN_LINES } from '../src/game/campaign';
+import { layoutText } from '../src/game/Trixels/font';
 
 type GoldHook = {
   active: boolean;
@@ -76,7 +77,10 @@ type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
   overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' | 'data';
-  storyPhase: 'brief' | 'after' | 'win' | 'cube';
+  storyPhase: 'brief' | 'win' | 'cube';
+  storyLabels: { image: { visible: boolean; texture: { key: string } } }[];
+  pauseTitle: { image: { texture: { key: string } } };
+  overTitle: { image: { visible: boolean; texture: { key: string } } };
   unreadCubes: string[];
   collectedCubes: string[];
   shieldHp: number;
@@ -194,24 +198,37 @@ async function gotoPlay(page: Page): Promise<string[]> {
 
 test('boots to the splash instead of a run', async ({ page }) => {
   const errors = await gotoTitle(page);
+  await expect(page).toHaveTitle(GAME_TITLE);
   const boot = await page.evaluate(() => ({
-    title: window.__droidBlaster!.scene.isActive('title'),
+    title: (window.__droidBlaster!.scene.getScene('title') as unknown as {
+      gameTitle: { image: { texture: { key: string } } };
+    }).gameTitle.image.texture.key.split(':').pop(),
     play: window.__droidBlaster!.scene.isActive('play'),
   }));
-  expect(boot).toEqual({ title: true, play: false });
+  expect(boot).toEqual({ title: 'ANTARES', play: false });
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('the series name and keel line world order are defined', () => {
-  expect(GAME_TITLE).toBe('LAST KEEL');
-  expect(GAME_TAGLINE).toContain('KEEL LINE');
-  expect(SECTORS.map((sector) => sector.theme)).toEqual([
-    'WORLD I - THE SEALED YARD.',
-    'WORLD II - THE SMELT WAKE.',
-    'WORLD III - THE GLASS ROAD.',
-    'WORLD IV - THE PRINT CORE.',
-  ]);
-  expect(SECTORS[0].brief[0]).toContain('last honest hull');
+test('every transmission and archive record fits the six-line radio screen', () => {
+  const pages = [WIN_LINES, ...SECTORS.flatMap(sector => [
+    sector.brief,
+    ...sector.cubes.map(cube => [`From ${cube.from}.`, ...cube.lines]),
+  ])];
+  const chars = new Set<string>();
+  for (const lines of pages) {
+    expect(lines.length).toBeLessThanOrEqual(6);
+    for (const line of lines) {
+      expect(layoutText(line).width, line).toBeLessThanOrEqual(1200 - 64);
+      for (const char of line.toUpperCase()) if (char !== ' ') chars.add(char);
+    }
+  }
+  for (const char of chars) expect(layoutText(char).pixels.some(Boolean), char).toBe(true);
+  expect(new Set(SECTORS.flatMap(s => s.cubes.map(c => c.id))).size).toBe(8);
+  for (const sector of SECTORS) {
+    expect(sector.waves).toHaveLength(6);
+    expect(sector.cubes).toHaveLength(2);
+    for (const cube of sector.cubes) expect(cube.wave).toBeLessThan(sector.waves.length - 1);
+  }
 });
 
 test('play from the splash starts a wave', async ({ page }) => {
@@ -822,12 +839,42 @@ test('each sector cues its own music', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('a briefing opens before the hangar', async ({ page }) => {
+test('all four rescue handoffs reach the ending without collecting any cubes', async ({ page }) => {
   const errors = await gotoTitle(page);
   await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
-  const briefing = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').overlayKind);
-  expect(briefing).toBe('story');
+  for (const sector of SECTORS) {
+    const handoff = await page.evaluate(() => {
+      const scene = window.__droidBlaster!.scene.getScene('play');
+      return {
+        title: scene.pauseTitle.image.texture.key.split(':').pop(),
+        lines: scene.storyLabels.filter(l => l.image.visible).map(l => l.image.texture.key.split(':').pop()),
+        paused: scene.physics.world.isPaused, overlay: scene.overlayKind, phase: scene.storyPhase,
+        sector: scene.sector, wave: scene.waveIndex,
+      };
+    });
+    expect(handoff).toEqual({ title: sector.name, lines: sector.brief, paused: true,
+      overlay: 'story', phase: 'brief', sector: sector.id, wave: 0 });
+    const launch = await page.evaluate(() => {
+      const scene = window.__droidBlaster!.scene.getScene('play');
+      scene.continueStory();
+      const hangar = scene.overlayKind;
+      scene.flyFromHangar();
+      scene.startWave(5);
+      const boss = scene.enemies.getChildren().find(e => e.active)!;
+      scene.defeatEnemy(boss);
+      return { hangar, boss: boss.kind, cubes: scene.collectedCubes };
+    });
+    expect(launch).toEqual({ hangar: 'shop', boss: sector.waves[5].ships[0], cubes: [] });
+  }
+  const ending = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const lines = scene.storyLabels.filter(l => l.image.visible).map(l => l.image.texture.key.split(':').pop());
+    const title = scene.pauseTitle.image.texture.key.split(':').pop();
+    scene.continueStory();
+    return { title, lines, victory: scene.overTitle.image.visible && scene.overTitle.image.texture.key.endsWith(':YOU WIN') };
+  });
+  expect(ending).toEqual({ title: GAME_TITLE, lines: WIN_LINES, victory: true });
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -880,6 +927,7 @@ test('a data cube drifts along the shot axis and is read in the hangar', async (
       list,
       overlay: scene.overlayKind,
       phase: scene.storyPhase,
+      lines: scene.storyLabels.filter(l => l.image.visible).map(l => l.image.texture.key.split(':').pop()),
       unread: [...scene.unreadCubes],
       collected: [...scene.collectedCubes],
       sfx: scene.lastSfx,
@@ -890,6 +938,7 @@ test('a data cube drifts along the shot axis and is read in the hangar', async (
     list: 'data',
     overlay: 'story',
     phase: 'cube',
+    lines: ['From PORT ARCHIVE.', ...SECTORS[0].cubes[0].lines],
     unread: ['keel-yard'],
     collected: ['keel-yard'],
     sfx: 'pickup-cube',
@@ -915,6 +964,41 @@ test('a fitted hangar shield soaks a hit before hearts', async ({ page }) => {
   });
   expect(result.afterHp).toBe(result.hp);
   expect(result.shieldHp).toBe(3);
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('the last rescued record can be read at port without reopening a combat hangar', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const result = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.sector = 4;
+    scene.startWave(4);
+    scene.defeatEnemy(scene.enemies.getChildren().find(e => e.active)!);
+    scene.collectCube(scene.cubes.getChildren().find(c => c.active)!);
+    scene.startWave(5);
+    scene.defeatEnemy(scene.enemies.getChildren().find(e => e.active)!);
+    return { phase: scene.storyPhase, unread: scene.unreadCubes };
+  });
+  expect(result).toEqual({ phase: 'win', unread: ['core-last'] });
+  const ready = () => page.waitForFunction(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { storyReadyAt: number };
+    return scene.time.now >= scene.storyReadyAt;
+  });
+  await ready();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__droidBlaster!.scene.getScene('play').overlayKind === 'data');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__droidBlaster!.scene.getScene('play').storyPhase === 'cube');
+  await ready();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const returned = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { overlay: scene.overlayKind, phase: scene.storyPhase, unread: scene.unreadCubes };
+  });
+  expect(returned).toEqual({ overlay: 'story', phase: 'win', unread: [] });
   expect(crashLines(errors)).toEqual([]);
 });
 

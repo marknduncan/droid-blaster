@@ -3,7 +3,7 @@ import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy, IncomingShot, threatRank } from './Enemy';
-import { HOW_TO_TITLE } from './brand';
+import { GAME_TITLE, HOW_TO_TITLE } from './brand';
 import { HangarTab, HangarView, hangarPreviewFromLoadout } from './HangarView';
 import { HowToView } from './HowToView';
 import {
@@ -119,7 +119,8 @@ export class PlayScene extends Phaser.Scene {
   overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' | 'data' = 'none';
   private shopReadyAt = 0;
   private storyReadyAt = 0;
-  storyPhase: 'brief' | 'after' | 'win' | 'cube' = 'brief';
+  storyPhase: 'brief' | 'win' | 'cube' = 'brief';
+  private archiveFrom: 'hangar' | 'win' = 'hangar';
   unreadCubes: string[] = [];
   collectedCubes: string[] = [];
   private pendingCube: DataCubeDef | undefined;
@@ -316,6 +317,7 @@ export class PlayScene extends Phaser.Scene {
     this.collectedCubes = [];
     this.pendingCube = undefined;
     this.readingCube = undefined;
+    this.archiveFrom = 'hangar';
     this.shieldHp = 0;
     this.shieldRechargeAt = 0;
     this.syncGoldHud();
@@ -706,11 +708,18 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private completeSector() {
+    this.banner.setVisible(false);
     if (isLastSector(this.sector)) {
       this.openStory('win');
       return;
     }
-    this.openStory('after');
+    this.sector += 1;
+    this.level = this.sector;
+    this.waveIndex = 0;
+    this.applySky();
+    this.cueMusic();
+    this.syncStageHud();
+    this.openStory('brief');
   }
 
   private endRun() {
@@ -728,6 +737,7 @@ export class PlayScene extends Phaser.Scene {
     this.shieldGfx.clear();
     this.banner.setVisible(false);
     this.overlay.setVisible(true);
+    this.overTitle.setText('GAME OVER');
     this.overTitle.setVisible(true);
     this.overScore.setText(`SCORE ${this.score}`);
     this.overScore.setVisible(true);
@@ -887,9 +897,7 @@ export class PlayScene extends Phaser.Scene {
       label.setVisible(false);
       this.storyLabels.push(label);
     }
-    this.storyMenu = new PixelMenu(this, width / 2 - 70, height - 88, [
-      { id: 'go', text: () => 'CONTINUE', activate: () => this.continueStory() },
-    ]);
+    this.storyMenu = new PixelMenu(this, width / 2 - 70, height - 88, []);
     this.storyMenu.setVisible(false);
   }
 
@@ -1025,24 +1033,14 @@ export class PlayScene extends Phaser.Scene {
       const id = this.readingCube?.id;
       this.unreadCubes = this.unreadCubes.filter((item) => item !== id);
       this.readingCube = undefined;
-      this.openDataMenu();
+      this.openDataMenu(this.archiveFrom);
       return;
     }
     if (this.storyPhase === 'brief') {
       this.openShop(sectorById(this.sector).name);
       return;
     }
-    if (this.storyPhase === 'win') {
-      this.openVictory();
-      return;
-    }
-    this.sector += 1;
-    this.waveIndex = 0;
-    this.level = this.sector;
-    this.applySky();
-    this.cueMusic();
-    this.syncStageHud();
-    this.openShop(sectorById(this.sector).name);
+    this.openVictory();
   }
 
   private tryFlyFromHangar() {
@@ -1052,7 +1050,7 @@ export class PlayScene extends Phaser.Scene {
     this.flyFromHangar();
   }
 
-  private openStory(phase: 'brief' | 'after' | 'win' | 'cube') {
+  private openStory(phase: 'brief' | 'win' | 'cube') {
     this.storyPhase = phase;
     this.overlayKind = 'story';
     this.mode = 'wave';
@@ -1061,16 +1059,9 @@ export class PlayScene extends Phaser.Scene {
     this.pauseDim.setVisible(true);
     const sector = sectorById(this.sector);
     const cube = this.readingCube;
-    const cubeLines = cube ? [`From ${cube.from}.`, ...cube.lines.slice(0, 4)] : [];
-    const lines =
-      phase === 'win'
-        ? WIN_LINES
-        : phase === 'after'
-          ? sector.after
-          : phase === 'cube'
-            ? cubeLines
-            : [sector.theme, ...sector.brief];
-    const title = phase === 'win' ? 'LAST KEEL' : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
+    const cubeLines = cube ? [`From ${cube.from}.`, ...cube.lines] : [];
+    const lines = phase === 'win' ? WIN_LINES : phase === 'cube' ? cubeLines : sector.brief;
+    const title = phase === 'win' ? GAME_TITLE : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
     this.pauseTitle.setText(title);
     this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
     this.pauseTitle.setVisible(true);
@@ -1089,6 +1080,11 @@ export class PlayScene extends Phaser.Scene {
       label.setText(line);
       label.setVisible(true);
     });
+    const items = [{ id: 'go', text: () => 'CONTINUE', activate: () => this.continueStory() }];
+    if (phase === 'win' && this.collectedCubes.length) {
+      items.push({ id: 'data', text: () => 'DATA', activate: () => this.openDataMenu('win') });
+    }
+    this.storyMenu.setItems(items);
     this.storyMenu.setVisible(true);
   }
 
@@ -1369,10 +1365,11 @@ export class PlayScene extends Phaser.Scene {
     this.fitShipBody();
   }
 
-  openDataMenu() {
+  openDataMenu(from: 'hangar' | 'win' = 'hangar') {
     if (this.collectedCubes.length === 0) {
       return;
     }
+    this.archiveFrom = from;
     this.hideStory();
     this.overlayKind = 'data';
     this.mode = 'wave';
@@ -1407,7 +1404,11 @@ export class PlayScene extends Phaser.Scene {
           activate: () => this.readCube(id),
         };
       }),
-      { id: 'back', text: () => 'BACK', activate: () => this.openShop(sectorById(this.sector).name) },
+      {
+        id: 'back',
+        text: () => 'BACK',
+        activate: () => this.archiveFrom === 'win' ? this.openStory('win') : this.openShop(sectorById(this.sector).name),
+      },
     ];
   }
 

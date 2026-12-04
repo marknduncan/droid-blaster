@@ -1,6 +1,6 @@
-# Last Keel
+# ANTARES
 
-Series name on screen is **LAST KEEL**. Package and app ids stay `droid-blaster`. Change the title in `src/game/brand.ts`.
+You fly rescue watch near the red star Antares. An old distress call comes over the radio in your copilot’s voice. Ren is sitting next to you. The recording is bait, but someone is tapping over it.
 
 Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds and haze are painted into the wallpaper, not cube sprites, so they cannot be mistaken for targets. Soft space dust drifts in two speeds, under and just in front of the stars. Stars drift at mixed speeds. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
 
@@ -29,16 +29,14 @@ Clearing a wave keeps you in the sector. Health, active buffs, and pickups on th
 
 ## Story and world progression
 
-**Last Keel** is a four-sector run down the keel line: the route Anvil Corp uses to turn keel ore into printed hulls. You are the last honest ship at Keel Yard. Insurgent dockhand Ren is dead; his data cubes and briefings carry the rest of the plot. Each sector briefing opens with a world theme line, then four sentences. Boss victories add an after beat before the hangar. Beating the Print Core ends the run.
+The yard can sell an abandoned ship, not an occupied one. The tug *Linnet* picked up survivors from ships already sold as empty. Before its skipper could bring them to port, the yard seized the tug. Now the yard plays old distress calls to draw the search crews into the same trap. You and Ren follow a live reply underneath the recording.
 
-| World | Sector | Visual / music | Boss | Story beat |
-| --- | --- | --- | --- | --- |
-| I | Keel Ring | Cold keel ring, overview track | Warden | Escape the sealed yard |
-| II | Foundry Wake | Heat and slag, foundry track | Smelter | Follow the ore into the smelt wake |
-| III | Glass Run | Bent light, glass track | Mirror Knight | Pierce the glass road to the core |
-| IV | Core Gate | Red print spine, core track | The Core | Shut down Anvil's last fleet printer |
+1. **Breakwater Yard:** Get past the Warden and identify the tug that answered.
+2. **The Foundry:** Find the *Linnet* on the scrap belt and stop the Hull Cutter while the crew is still aboard.
+3. **Glass Relay:** Silence the recorded call. In the quiet, other captive crews answer.
+4. **Tow Dispatch:** Destroy the Lock Controller, not the carrier. The crews can fly themselves home.
 
-Eight data cubes (two per sector) fill in Ren, Anvil, and machine voices. Read them under **DATA** in the hangar.
+The briefings tell the whole rescue. Eight optional data cubes supply the evidence: the recording that reached the insurance desk, the altered crew count, twelve blankets delivered without a slip, and a mechanic’s note about making clicks without a microphone. Two cubes drop before each sector boss. Read collected cubes in **DATA** at the hangar or after the rescue.
 
 | Ship | Role | Hits | Score |
 | --- | --- | --- | --- |
@@ -46,12 +44,12 @@ Eight data cubes (two per sector) fill in Ren, Anvil, and machine voices. Read t
 | Gunner | Cream-and-metal turret. Later strafes off your line, hull then glass shots | 2, then more | 100 |
 | Raider | Glass-blue fighter. Dives when you line up, aims then spreads | 3, then more | 150 |
 | Tank | Heavy metal block. Tracks you, spread then burst, glass shots | 5, then more | 300 |
-| Warden | Keel Ring boss. Tracks, spread, glass shots, shield | 22 | 800 |
-| Smelter | Foundry Wake boss. Five-way burst, glass shots, shield | 32 | 1200 |
-| Mirror Knight | Glass Run boss. Orbits, aims, glass shots, shield | 38 | 1600 |
-| The Core | Final boss. Tracks, burst, glass shots, heavy shield | 48 | 2400 |
+| Yard Warden | Breakwater Yard boss. Tracks, spread, glass shots, shield | 22 | 800 |
+| Hull Cutter | Foundry boss. Five-way burst, glass shots, shield | 32 | 1200 |
+| Relay Guard | Glass Relay boss. Orbits, aims, glass shots, shield | 38 | 1600 |
+| Lock Controller | Tow Dispatch boss. Tracks, burst, glass shots, heavy shield | 48 | 2400 |
 
-Keel Ring is scouts and gunners, then the Warden. Foundry Wake brings raiders and tanks, then the Smelter. Glass Run is fast and heavy, then the Mirror Knight. Core Gate is the full mix, then The Core. Guns get meaner as the sector and wave go on: gold bolts are light, hull-red bolts are hotter, glass bolts hit twice as hard. Later ships also wear a glass ring that soaks hits before hull, and they sidestep your firing line and incoming shots. Gunners, raiders, tanks, and bosses show a hull-red bar for remaining hull after they take hull damage. Full hull and shields stay off that bar. Raiders can cross the left half and hurt on contact.
+Guns get meaner as the sector and wave go on: gold bolts are light, hull-red bolts are hotter, glass bolts hit twice as hard. Later ships also wear a glass ring that soaks hits before hull, and they sidestep your firing line and incoming shots. Gunners, raiders, tanks, and bosses show a hull-red bar for remaining hull after they take hull damage. Full hull and shields stay off that bar. Raiders can cross the left half and hurt on contact.
 
 Destroyed enemies drop a pickup more often on early waves, and only one can be on the field at a time. It drifts toward the rear of the field. Fly into it to collect it. Gold, timed pickups, hearts, and data cubes each play a chime. Active pickups and their remaining seconds are shown at the top. A pickup that is still out when the wave clears stays for the next level.
 
@@ -62,18 +60,18 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 | Spread — hull three-prong | Each shot becomes three shots | 7 seconds |
 | Heart — hull heart | Adds a heart container and fills health. Can drop from the first wave, and not after eight containers | Lasts the run |
 | Gold — gold nugget | Adds that ship's score as gold. Every kill drops one. Drifts back along the shot axis — fly into it or miss it | Lasts until you pick it up or it leaves the field |
-| Data cube — glass cube | A log from Anvil. Drifts along the shot axis, missable. Read in the hangar under DATA | Lasts the run |
+| Data cube — glass cube | A record of the rescue or cover-up. Drifts along the shot axis, missable. Read under DATA | Lasts the run |
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. A powerup only drops if it would upgrade the current hull, gun, shield, hearts, or wings. Gold and data cubes still drop on every kill that should grant them.
 
-The hangar is the Tyrian-style shop, open at the start of each sector. Where you fly next stays a surprise until the briefing and data cubes tell it. Destroyed ships drop gold that drifts back along the movement axis so it can cross the ship. Fly into it to collect it — it does not pull toward the ship unless you buy MAGNET later in the hangar. Some waves also drop a data cube. It drifts back along the shot axis the same way gold does. Fly into that too, then open DATA: cubes are listed by title, marked NEW until read, and can be opened again. Each cube has a speaker line (From Ren., From Anvil., and so on). That is how the story of Anvil, Ren, and Keel ore is told. Kills do not add gold by themselves. The HUD shows how much gold you are holding. Start with 150 gold. Hangar prices are high enough that you cannot buy everything in the first sector. Spend gold on a stronger front gun (four power levels), spread, a shield that soaks hits then recharges (hearts are armor), a gold magnet, or an extra heart container. FLY starts the sector.
+The hangar is the Tyrian-style shop at the start of each sector. Kills do not add gold by themselves: fly into the drops or buy a magnet to draw them in. The HUD shows your balance, starting at 150 gold. Spend it on a hull, a stronger front gun (four power levels), wing drones, spread, a regenerating shield, a magnet, or an extra heart container. **FLY** starts the sector. **DATA** lists collected records by title, marked NEW until read; each can be opened again.
 
 ## Project layout
 
 ```
 index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
-src/game/brand.ts       On-screen title (stand-in name)
+src/game/brand.ts       On-screen series name and menu copy
 src/game/TitleScene.ts  Splash, HOW TO PLAY, credits, settings, start
 src/game/HowToView.ts   Controls, drop icons, and hangar notes
 src/game/PlayScene.ts   Play field, HUD, sectors, hangar, damage, pickups, pause

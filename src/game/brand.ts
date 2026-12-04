@@ -1,11 +1,5 @@
-/**
- * On-screen series title for Last Keel.
- * Package and app ids stay droid-blaster.
- */
-export const GAME_TITLE = 'LAST KEEL';
-
-/** One line under the splash title. Pixel font allows A-Z 0-9 . - ! */
-export const GAME_TAGLINE = 'ONE RUN DOWN THE KEEL LINE.';
+/** Display name only. Keep the existing app and storage identifiers. */
+export const GAME_TITLE = 'ANTARES';
 
 export const HOW_TO_TITLE = 'HOW TO PLAY';
 
@@ -29,7 +23,6 @@ export const HOW_TO_DROPS = [
 export const HOW_TO_SHOP = [
   'HANGAR OPENS BETWEEN WORLDS.',
   'SPEND GOLD ON HULLS GUNS AND WINGS.',
-  'READ DATA FOR THE KEEL LINE STORY.',
 ];
 
 /** Pixel font is A-Z 0-9 . - ! so keep lines in that set. */
