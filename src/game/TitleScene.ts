@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
-import { CREDITS_LINES, GAME_TITLE, HOW_TO_TITLE } from './brand';
+import { CREDITS_LINES, GAME_TAGLINE, GAME_TITLE, HOW_TO_TITLE } from './brand';
 import { HowToView } from './HowToView';
 import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
@@ -31,6 +31,7 @@ export class TitleScene extends Phaser.Scene {
   private creditsMenu!: PixelMenu;
   private overlayTitle!: PixelLabel;
   private gameTitle!: PixelLabel;
+  private tagline!: PixelLabel;
   private turning = false;
   private bobTween?: Phaser.Tweens.Tween;
 
@@ -68,6 +69,8 @@ export class TitleScene extends Phaser.Scene {
 
     this.gameTitle = new PixelLabel(this, width / 2, 118, GAME_TITLE, 5);
     this.gameTitle.image.setOrigin(0.5, 0);
+    this.tagline = new PixelLabel(this, width / 2, 200, GAME_TAGLINE, 2);
+    this.tagline.image.setOrigin(0.5, 0);
     this.overlayTitle = new PixelLabel(this, width / 2, 56, HOW_TO_TITLE, 4);
     this.overlayTitle.image.setOrigin(0.5, 0);
     this.overlayTitle.setVisible(false);
@@ -193,6 +196,7 @@ export class TitleScene extends Phaser.Scene {
     this.mainMenu.setVisible(false);
     this.hidePages();
     this.gameTitle.setVisible(true);
+    this.tagline.setVisible(false);
     this.settingsMenu.setItems(this.settingsItems());
     this.settingsMenu.setVisible(true);
   }
@@ -217,6 +221,7 @@ export class TitleScene extends Phaser.Scene {
     this.ship.setVisible(false);
     this.thruster.setVisible(false);
     this.gameTitle.setVisible(false);
+    this.tagline.setVisible(false);
     this.overlayTitle.setText(title);
     this.overlayTitle.setVisible(true);
   }
@@ -234,6 +239,7 @@ export class TitleScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.hidePages();
     this.gameTitle.setVisible(true);
+    this.tagline.setVisible(true);
     this.ship.setVisible(true);
     this.thruster.setVisible(true);
     this.mainMenu.setVisible(true);

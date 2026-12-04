@@ -19,6 +19,8 @@ export type DataCubeDef = {
 export type Sector = {
   id: number;
   name: string;
+  /** One-line mood shown atop each sector briefing. */
+  theme: string;
   music: 'overview' | 'foundry' | 'glass' | 'core';
   spaceKey: string;
   tint: number;
@@ -28,24 +30,35 @@ export type Sector = {
   cubes: DataCubeDef[];
 };
 
-export type Slot = { across: number; depth: number };
+export const WIN_LINES = [
+  'The print core dies cold.',
+  'Anvil stops here.',
+  'The keel line is free.',
+];
 
-export const WIN_LINES = ['The print is cold.', 'Anvil goes quiet.', 'Keel goes free.'];
-
+/**
+ * World order: yard ring, smelt wake, glass road, print core.
+ * Visuals shift from cold keel blue to foundry heat, glass haze, then core red.
+ */
 export const SECTORS: Sector[] = [
   {
     id: 1,
     name: 'KEEL RING',
+    theme: 'WORLD I - THE SEALED YARD.',
     music: 'overview',
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: [
-      'Anvil locked the keel ring.',
-      'They shot Ren at the yard.',
-      'You take the last honest ship.',
-      'Break the warden and get out.',
+      'You are the last honest hull at Keel Yard.',
+      'Anvil Corp sealed the ring after they shot Ren.',
+      'Take this ship and break the Warden block.',
+      'Get out before the ore trains vanish.',
     ],
-    after: ['The ring goes quiet.', 'Ren was right.', 'Heat waits down the wake.'],
+    after: [
+      'The ring is open.',
+      'Ren was right about the wake.',
+      'Heat and ore wait down the line.',
+    ],
     waves: [
       { name: 'RING MICE', formation: 'line', ships: ['scout', 'scout', 'scout', 'scout'] },
       { name: 'LOOSE BOLTS', formation: 'stagger', ships: ['scout', 'scout', 'scout', 'scout', 'scout'] },
@@ -60,29 +73,42 @@ export const SECTORS: Sector[] = [
         wave: 1,
         title: 'YARD LOG',
         from: 'REN',
-        lines: ['Anvil wants the ore.', 'Keep the haulers in.', 'No ships leave.'],
+        lines: [
+          'Anvil owns the ore trains now.',
+          'No honest ship leaves the ring.',
+          'If you fly take the wake.',
+        ],
       },
       {
         id: 'keel-warden',
         wave: 5,
         title: 'WARDEN ORDER',
-        from: 'WARDEN',
-        lines: ['Print more hulls.', 'The core is hungry.', 'Burn the honest ship.'],
+        from: 'ANVIL',
+        lines: [
+          'Print more hulls at the wake.',
+          'Feed the core until keel ends.',
+          'Burn the last free ship.',
+        ],
       },
     ],
   },
   {
     id: 2,
     name: 'FOUNDRY WAKE',
+    theme: 'WORLD II - THE SMELT WAKE.',
     music: 'foundry',
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
     brief: [
-      'Anvil cooks keel ore here.',
-      'Hulls walk off the line and hunt.',
-      'Cut the smelter before it prints more.',
+      'Foundry Wake melts keel ore into hulls.',
+      'Fresh ships walk off the belt and hunt.',
+      'Kill the Smelter before Anvil prints a fleet.',
     ],
-    after: ['The smelter goes dark.', 'A glass road hides the rest.'],
+    after: [
+      'The smelter falls silent.',
+      'Slag cools behind you.',
+      'A glass road hides the print core.',
+    ],
     waves: [
       { name: 'SPARKS', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
       { name: 'HOT WING', formation: 'stagger', ships: ['raider', 'raider', 'raider'] },
@@ -97,29 +123,42 @@ export const SECTORS: Sector[] = [
         wave: 2,
         title: 'HEAT LOG',
         from: 'SMELTER',
-        lines: ['Ore becomes hulls.', 'Then the hulls hunt.', 'Anvil wants it all.'],
+        lines: [
+          'Ore in. Hulls out.',
+          'Every hull hunts for Anvil.',
+          'The wake never sleeps.',
+        ],
       },
       {
         id: 'foundry-smelter',
         wave: 5,
-        title: 'SMELT MEMO',
+        title: 'REN TRACE',
         from: 'REN',
-        lines: ['A glass road hides the core.', 'Do not slow down.', 'Finish the line.'],
+        lines: [
+          'Follow the glass road.',
+          'Mirrors guard the core gate.',
+          'Do not slow down.',
+        ],
       },
     ],
   },
   {
     id: 3,
     name: 'GLASS RUN',
+    theme: 'WORLD III - THE GLASS ROAD.',
     music: 'glass',
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
     brief: [
-      'This corridor bends shots.',
-      'Anvil hid the core behind glass.',
-      'Break the knight and take the gate.',
+      'Glass Run bends every shot you fire.',
+      'Anvil hid the print core behind mirrors.',
+      'Break the Knight and take the gate.',
     ],
-    after: ['The knight cracks.', 'The print core is open.'],
+    after: [
+      'The knight shatters.',
+      'Mirrors go dark.',
+      'The print core waits ahead.',
+    ],
     waves: [
       { name: 'SHARDS', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
       { name: 'MIRROR LINE', formation: 'pincer', ships: ['raider', 'gunner', 'gunner', 'raider'] },
@@ -132,29 +171,38 @@ export const SECTORS: Sector[] = [
       {
         id: 'glass-memo',
         wave: 1,
-        title: 'MIRROR MEMO',
+        title: 'ANVIL MEMO',
         from: 'ANVIL',
-        lines: ['Shots bend back.', 'The core prints fleets.', 'End the line there.'],
+        lines: [
+          'Reflect every rebel shot.',
+          'The core prints the last fleet.',
+          'End the keel line here.',
+        ],
       },
       {
         id: 'glass-knight',
         wave: 5,
         title: 'KNIGHT LOG',
         from: 'KNIGHT',
-        lines: ['The gate is open.', 'Anvil ends keel.', 'You fly into it.'],
+        lines: [
+          'Gate sealed until Anvil calls.',
+          'Keel dies when the print starts.',
+          'You still fly toward it.',
+        ],
       },
     ],
   },
   {
     id: 4,
     name: 'CORE GATE',
+    theme: 'WORLD IV - THE PRINT CORE.',
     music: 'core',
     spaceKey: 'space-core',
     tint: 0xe07070,
     brief: [
-      'The core prints the last fleet.',
-      'Anvil means to end keel.',
-      'Cut the print.',
+      'The Print Core spawns Anvil last fleet.',
+      'Every world you crossed feeds this gate.',
+      'Cut the core or keel ends tonight.',
     ],
     after: WIN_LINES,
     waves: [
@@ -171,14 +219,22 @@ export const SECTORS: Sector[] = [
         wave: 3,
         title: 'CORE LOG',
         from: 'CORE',
-        lines: ['Anvil ends keel.', 'The fleet is ready.', 'Cut the print.'],
+        lines: [
+          'Fleet ready in one more cycle.',
+          'Anvil ends the keel line here.',
+          'Shut the print or lose the yards.',
+        ],
       },
       {
         id: 'core-last',
         wave: 5,
-        title: 'LAST CUBE',
+        title: 'REN LAST',
         from: 'REN',
-        lines: ['Ren said fly.', 'You did.', 'Now finish it.'],
+        lines: [
+          'Ren said fly the whole line.',
+          'You made it to the gate.',
+          'Finish it for every yard.',
+        ],
       },
     ],
   },
@@ -239,3 +295,5 @@ export function slotsFor(count: number, formation: Formation): Slot[] {
     depth: 0.62,
   }));
 }
+
+export type Slot = { across: number; depth: number };

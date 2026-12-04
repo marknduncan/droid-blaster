@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { GAME_TAGLINE, GAME_TITLE } from '../src/game/brand';
+import { SECTORS } from '../src/game/campaign';
 
 type GoldHook = {
   active: boolean;
@@ -198,6 +200,18 @@ test('boots to the splash instead of a run', async ({ page }) => {
   }));
   expect(boot).toEqual({ title: true, play: false });
   expect(crashLines(errors)).toEqual([]);
+});
+
+test('the series name and keel line world order are defined', () => {
+  expect(GAME_TITLE).toBe('LAST KEEL');
+  expect(GAME_TAGLINE).toContain('KEEL LINE');
+  expect(SECTORS.map((sector) => sector.theme)).toEqual([
+    'WORLD I - THE SEALED YARD.',
+    'WORLD II - THE SMELT WAKE.',
+    'WORLD III - THE GLASS ROAD.',
+    'WORLD IV - THE PRINT CORE.',
+  ]);
+  expect(SECTORS[0].brief[0]).toContain('last honest hull');
 });
 
 test('play from the splash starts a wave', async ({ page }) => {

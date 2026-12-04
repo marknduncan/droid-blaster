@@ -27,6 +27,19 @@ Pickups can drop from the first wave. Early waves drop more often, and a pity dr
 
 Clearing a wave keeps you in the sector. Health, active buffs, and pickups on the field carry forward. After the boss you get a story beat and the hangar for the next sector.
 
+## Story and world progression
+
+**Last Keel** is a four-sector run down the keel line: the route Anvil Corp uses to turn keel ore into printed hulls. You are the last honest ship at Keel Yard. Insurgent dockhand Ren is dead; his data cubes and briefings carry the rest of the plot. Each sector briefing opens with a world theme line, then four sentences. Boss victories add an after beat before the hangar. Beating the Print Core ends the run.
+
+| World | Sector | Visual / music | Boss | Story beat |
+| --- | --- | --- | --- | --- |
+| I | Keel Ring | Cold keel ring, overview track | Warden | Escape the sealed yard |
+| II | Foundry Wake | Heat and slag, foundry track | Smelter | Follow the ore into the smelt wake |
+| III | Glass Run | Bent light, glass track | Mirror Knight | Pierce the glass road to the core |
+| IV | Core Gate | Red print spine, core track | The Core | Shut down Anvil's last fleet printer |
+
+Eight data cubes (two per sector) fill in Ren, Anvil, and machine voices. Read them under **DATA** in the hangar.
+
 | Ship | Role | Hits | Score |
 | --- | --- | --- | --- |
 | Scout | Small gold dart. Weaves later, gold shots then hull | 1 | 50 |
