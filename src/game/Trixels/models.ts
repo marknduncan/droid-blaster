@@ -273,12 +273,15 @@ export function buildFarField(theme: FieldTheme = 'keel'): TrixelSprite {
     return field;
 }
 
-/** Huge flat discs in the wallpaper. They are scenery, not cube actors you can shoot. */
+/** Planets, haze, and distant land. Mixed toward sky so they stay behind the fight. */
 function paintWorld(field: TrixelSprite, theme: FieldTheme): void {
+    paintHaze(field, theme);
+    paintLandmasses(field, theme);
     if (theme === 'foundry') {
         paintDisc(field, 520, 470, 150, mix(COLOR.hull, COLOR.sky, 0.55));
         paintDisc(field, 440, 410, 150, mix(COLOR.gold, COLOR.sky, 0.72));
         paintDisc(field, 1100, 160, 48, mix(COLOR.gold, COLOR.sky, 0.5));
+        paintStacks(field, 700, 520, mix(COLOR.metal, COLOR.sky, 0.62));
         return;
     }
     if (theme === 'glass') {
@@ -286,21 +289,140 @@ function paintWorld(field: TrixelSprite, theme: FieldTheme): void {
         paintDisc(field, 320, 370, 110, mix(COLOR.ink, COLOR.sky, 0.35));
         paintDisc(field, 980, 180, 90, mix(COLOR.glass, COLOR.sky, 0.58));
         paintDisc(field, 1020, 150, 70, COLOR.sky);
+        paintEllipse(field, 1240, 430, 70, 28, mix(COLOR.glass, COLOR.sky, 0.78));
+        paintEllipse(field, 1320, 470, 54, 22, mix(COLOR.ink, COLOR.sky, 0.55));
         return;
     }
     if (theme === 'core') {
         paintDisc(field, 800, 300, 90, mix(COLOR.hull, COLOR.sky, 0.4));
         paintDisc(field, 760, 270, 70, mix(COLOR.ink, COLOR.sky, 0.2));
         paintDisc(field, 200, 500, 160, mix(COLOR.metal, COLOR.sky, 0.5));
+        paintEllipse(field, 980, 520, 180, 22, mix(COLOR.metal, COLOR.sky, 0.62));
+        paintEllipse(field, 1040, 500, 120, 16, mix(COLOR.hull, COLOR.sky, 0.78));
         return;
     }
     const planet = mix(COLOR.glass, COLOR.sky, 0.62);
     const shade = mix(COLOR.ink, COLOR.sky, 0.28);
     paintDisc(field, 430, 490, 130, planet);
     paintDisc(field, 360, 440, 130, shade);
+    paintRing(field, 430, 490, 168, 158, mix(COLOR.metal, COLOR.sky, 0.74));
     const moon = mix(COLOR.cream, COLOR.sky, 0.68);
     paintDisc(field, 1180, 128, 70, moon);
     paintDisc(field, 1224, 112, 58, COLOR.sky);
+}
+
+function paintHaze(field: TrixelSprite, theme: FieldTheme): void {
+    const rand = mulberry32(theme === 'foundry' ? 19 : theme === 'glass' ? 41 : theme === 'core' ? 67 : 7);
+    const wash =
+        theme === 'foundry' ? COLOR.hull : theme === 'glass' ? COLOR.glass : theme === 'core' ? COLOR.hull : COLOR.glass;
+    const corners = [
+        [180, 90],
+        [1420, 80],
+        [240, 520],
+        [1360, 540],
+    ] as const;
+    corners.forEach(([x, y], index) => {
+        const radius = 70 + Math.floor(rand() * 50);
+        paintDisc(field, x, y, radius, mix(wash, COLOR.sky, 0.93 + rand() * 0.04));
+        if (index === 0) {
+            paintDisc(field, x + 60, y + 30, 40, mix(COLOR.metal, COLOR.sky, 0.94));
+        }
+    });
+}
+
+function paintLandmasses(field: TrixelSprite, theme: FieldTheme): void {
+    const rand = mulberry32(theme === 'foundry' ? 23 : theme === 'glass' ? 53 : theme === 'core' ? 79 : 13);
+    const rock = mix(COLOR.metal, COLOR.sky, 0.68);
+    const shade = mix(COLOR.ink, COLOR.sky, 0.5);
+    for (let i = 0; i < 14; i += 1) {
+        const x = Math.floor(rand() * FIELD_WIDTH);
+        const y = Math.floor(FIELD_HEIGHT * (0.52 + rand() * 0.44));
+        const rx = 36 + Math.floor(rand() * 90);
+        const ry = 16 + Math.floor(rand() * 28);
+        paintWrappedEllipse(field, x, y, rx, ry, i % 2 === 0 ? rock : shade);
+    }
+    const beltY = theme === 'core' ? 240 : theme === 'foundry' ? 210 : 190;
+    for (let i = 0; i < 10; i += 1) {
+        const x = Math.floor(rand() * FIELD_WIDTH);
+        const y = beltY + Math.floor((rand() - 0.5) * 50);
+        paintWrappedDisc(field, x, y, 16 + Math.floor(rand() * 22), mix(COLOR.metal, COLOR.sky, 0.78));
+    }
+}
+
+function paintStacks(field: TrixelSprite, cx: number, cy: number, color: ReturnType<typeof mix>): void {
+    paintEllipse(field, cx - 40, cy - 30, 12, 48, color);
+    paintEllipse(field, cx - 8, cy - 44, 14, 62, color);
+    paintEllipse(field, cx + 28, cy - 22, 11, 40, color);
+}
+
+function paintWrappedDisc(field: TrixelSprite, cx: number, cy: number, radius: number, color: ReturnType<typeof mix>): void {
+    for (const ox of [-FIELD_WIDTH, 0, FIELD_WIDTH]) {
+        paintDisc(field, cx + ox, cy, radius, color);
+    }
+}
+
+function paintWrappedEllipse(
+    field: TrixelSprite,
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    color: ReturnType<typeof mix>,
+): void {
+    for (const ox of [-FIELD_WIDTH, 0, FIELD_WIDTH]) {
+        paintEllipse(field, cx + ox, cy, rx, ry, color);
+    }
+}
+
+function paintRing(
+    field: TrixelSprite,
+    cx: number,
+    cy: number,
+    outer: number,
+    inner: number,
+    color: ReturnType<typeof mix>,
+): void {
+    const outer2 = outer * outer;
+    const inner2 = inner * inner;
+    const minX = Math.max(0, Math.floor(cx - outer));
+    const maxX = Math.min(field.width - 1, Math.ceil(cx + outer));
+    const minY = Math.max(0, Math.floor(cy - outer));
+    const maxY = Math.min(field.height - 1, Math.ceil(cy + outer));
+    for (let y = minY; y <= maxY; y += 1) {
+        for (let x = minX; x <= maxX; x += 1) {
+            const dx = x - cx;
+            const dy = y - cy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= outer2 && d2 >= inner2) {
+                fillRect(field.pixels, field.width, field.height, x, y, 1, 1, color);
+            }
+        }
+    }
+}
+
+function paintEllipse(
+    field: TrixelSprite,
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    color: ReturnType<typeof mix>,
+): void {
+    const minX = Math.max(0, Math.floor(cx - rx));
+    const maxX = Math.min(field.width - 1, Math.ceil(cx + rx));
+    const minY = Math.max(0, Math.floor(cy - ry));
+    const maxY = Math.min(field.height - 1, Math.ceil(cy + ry));
+    const rx2 = rx * rx || 1;
+    const ry2 = ry * ry || 1;
+    for (let y = minY; y <= maxY; y += 1) {
+        for (let x = minX; x <= maxX; x += 1) {
+            const dx = x - cx;
+            const dy = y - cy;
+            if (dx * dx / rx2 + dy * dy / ry2 <= 1) {
+                fillRect(field.pixels, field.width, field.height, x, y, 1, 1, color);
+            }
+        }
+    }
 }
 
 function paintDisc(field: TrixelSprite, cx: number, cy: number, radius: number, color: ReturnType<typeof mix>): void {
