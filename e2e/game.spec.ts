@@ -41,9 +41,10 @@ type EnemyHook = {
 type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
-  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story';
+  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' | 'data';
   storyPhase: 'brief' | 'after' | 'win' | 'cube';
   unreadCubes: string[];
+  collectedCubes: string[];
   shieldHp: number;
   hp: number;
   golds: { getChildren: () => GoldHook[] };
@@ -51,7 +52,8 @@ type PlayHook = {
   defeatEnemy: (enemy: EnemyHook) => void;
   collectGold: (nugget: GoldHook) => void;
   collectCube: (cube: CubeHook) => void;
-  readNextCube: () => void;
+  openDataMenu: () => void;
+  readCube: (id: string) => void;
   hurtShip: () => void;
   continueStory: () => void;
   startWave: (index: number) => void;
@@ -453,16 +455,32 @@ test('a data cube sits until collected and is read in the hangar', async ({ page
       return { ok: false };
     }
     scene.collectCube(cube);
-    scene.overlayKind = 'shop';
-    scene.readNextCube();
+    scene.openDataMenu();
+    const list = scene.overlayKind;
+    scene.readCube('keel-yard');
     return {
       ok: true,
+      list,
       overlay: scene.overlayKind,
       phase: scene.storyPhase,
       unread: [...scene.unreadCubes],
+      collected: [...scene.collectedCubes],
     };
   });
-  expect(read).toMatchObject({ ok: true, overlay: 'story', phase: 'cube', unread: ['keel-yard'] });
+  expect(read).toMatchObject({
+    ok: true,
+    list: 'data',
+    overlay: 'story',
+    phase: 'cube',
+    unread: ['keel-yard'],
+    collected: ['keel-yard'],
+  });
+  const archive = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.continueStory();
+    return scene.overlayKind;
+  });
+  expect(archive).toBe('data');
   expect(crashLines(errors)).toEqual([]);
 });
 

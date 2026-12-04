@@ -12,12 +12,14 @@ export type DataCubeDef = {
   id: string;
   wave: number;
   title: string;
+  from: string;
   lines: string[];
 };
 
 export type Sector = {
   id: number;
   name: string;
+  nav: string;
   spaceKey: string;
   tint: number;
   brief: string[];
@@ -34,6 +36,7 @@ export const SECTORS: Sector[] = [
   {
     id: 1,
     name: 'KEEL RING',
+    nav: 'KEEL',
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: ['ANVIL PRINTS DROIDS', 'FROM KEEL RING JUNK', 'THEY SHOT REN', 'YOU FLY THE LAST', 'HONEST SHIP'],
@@ -51,12 +54,14 @@ export const SECTORS: Sector[] = [
         id: 'keel-yard',
         wave: 1,
         title: 'YARD LOG',
+        from: 'REN',
         lines: ['ANVIL WANTS THE ORE', 'KEEP HAULERS IN', 'NO SHIPS LEAVE'],
       },
       {
         id: 'keel-warden',
         wave: 5,
         title: 'WARDEN ORDER',
+        from: 'WARDEN',
         lines: ['PRINT MORE HULLS', 'THE CORE IS HUNGRY', 'BURN THE HONEST SHIP'],
       },
     ],
@@ -64,6 +69,7 @@ export const SECTORS: Sector[] = [
   {
     id: 2,
     name: 'FOUNDRY WAKE',
+    nav: 'HEAT',
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
     brief: ['THE SMELTER WAKES', 'ANVIL COOKS KEEL ORE', 'CUT THROUGH THE LINE'],
@@ -81,12 +87,14 @@ export const SECTORS: Sector[] = [
         id: 'foundry-heat',
         wave: 2,
         title: 'HEAT LOG',
+        from: 'SMELTER',
         lines: ['ORE BECOMES HULLS', 'THEN THE HULLS HUNT', 'ANVIL WANTS IT ALL'],
       },
       {
         id: 'foundry-smelter',
         wave: 5,
         title: 'SMELT MEMO',
+        from: 'REN',
         lines: ['THE GLASS RUN HIDES', 'A MIRROR TO THE CORE', 'DO NOT SLOW DOWN'],
       },
     ],
@@ -94,6 +102,7 @@ export const SECTORS: Sector[] = [
   {
     id: 3,
     name: 'GLASS RUN',
+    nav: 'GLASS',
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
     brief: ['A MIRROR CORRIDOR', 'ANVIL HIDES THE CORE', 'SHOTS BEND BACK'],
@@ -111,12 +120,14 @@ export const SECTORS: Sector[] = [
         id: 'glass-memo',
         wave: 1,
         title: 'MIRROR MEMO',
+        from: 'ANVIL',
         lines: ['SHOTS BEND BACK', 'THE CORE PRINTS FLEETS', 'END THE LINE THERE'],
       },
       {
         id: 'glass-knight',
         wave: 5,
         title: 'KNIGHT LOG',
+        from: 'KNIGHT',
         lines: ['THE GATE IS OPEN', 'ANVIL ENDS KEEL', 'UNLESS YOU DO'],
       },
     ],
@@ -124,6 +135,7 @@ export const SECTORS: Sector[] = [
   {
     id: 4,
     name: 'CORE GATE',
+    nav: 'CORE',
     spaceKey: 'space-core',
     tint: 0xe07070,
     brief: ['THE CORE PRINTS', 'THE LAST FLEET', 'END THE LINE'],
@@ -141,12 +153,14 @@ export const SECTORS: Sector[] = [
         id: 'core-log',
         wave: 3,
         title: 'CORE LOG',
+        from: 'CORE',
         lines: ['ANVIL ENDS KEEL', 'THE FLEET IS READY', 'CUT THE PRINT'],
       },
       {
         id: 'core-last',
         wave: 5,
         title: 'LAST CUBE',
+        from: 'REN',
         lines: ['REN SAID FLY', 'YOU DID', 'NOW FINISH IT'],
       },
     ],
@@ -163,6 +177,10 @@ export function isLastSector(id: number): boolean {
 
 export function cubeForWave(sectorId: number, waveIndex: number): DataCubeDef | undefined {
   return sectorById(sectorId).cubes.find((cube) => cube.wave === waveIndex);
+}
+
+export function navLine(sectorId: number): string {
+  return SECTORS.map((sector) => (sector.id === sectorId ? `>${sector.nav}` : sector.nav)).join('  ');
 }
 
 export function cubeById(id: string): DataCubeDef | undefined {

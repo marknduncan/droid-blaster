@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
-import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
+import { cubeById, cubeForWave, DataCubeDef, isLastSector, navLine, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
 import { HOW_TO_LINES } from './brand';
 import {
@@ -100,12 +100,12 @@ export class PlayScene extends Phaser.Scene {
   private laserSound!: Phaser.Sound.BaseSound;
   private explodeSound!: Phaser.Sound.BaseSound;
   private hitSound!: Phaser.Sound.BaseSound;
-  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' = 'none';
+  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' | 'data' = 'none';
   private shopReadyAt = 0;
   private storyReadyAt = 0;
   storyPhase: 'brief' | 'after' | 'win' | 'cube' = 'brief';
   unreadCubes: string[] = [];
-  private collectedCubes: string[] = [];
+  collectedCubes: string[] = [];
   private pendingCube: DataCubeDef | undefined;
   private readingCube: DataCubeDef | undefined;
   shieldHp = 0;
@@ -119,6 +119,9 @@ export class PlayScene extends Phaser.Scene {
   private settingsMenu!: PixelMenu;
   private shopMenu!: PixelMenu;
   private shopCredits!: PixelLabel;
+  private shopNav!: PixelLabel;
+  private dataMenu!: PixelMenu;
+  private cubeIcons: Phaser.GameObjects.Sprite[] = [];
   private overMenu!: PixelMenu;
   private howToLabels: PixelLabel[] = [];
   private howToBack!: PixelMenu;
@@ -779,11 +782,20 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
     this.settingsMenu.setVisible(false);
-    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 108, 'GOLD 0', 2);
+    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 96, 'GOLD 0', 2);
     this.shopCredits.image.setOrigin(0.5).setDepth(202);
     this.shopCredits.setVisible(false);
-    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 72, this.shopItems(), 2, 30);
+    this.shopNav = new PixelLabel(this, width / 2, height / 2 - 128, navLine(1), 2);
+    this.shopNav.image.setOrigin(0.5).setDepth(202);
+    this.shopNav.setVisible(false);
+    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 64, this.shopItems(), 2, 30);
     this.shopMenu.setVisible(false);
+    this.dataMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 64, [], 2, 30);
+    this.dataMenu.setVisible(false);
+    for (let index = 0; index < 8; index += 1) {
+      const icon = this.add.sprite(width / 2 + 210 + index * 28, height / 2 - 128, 'cube').setScrollFactor(0).setDepth(202).setVisible(false);
+      this.cubeIcons.push(icon);
+    }
     this.howToBack = new PixelMenu(this, width / 2 - 40, height - 88, [
       { id: 'back', text: () => 'BACK', activate: () => this.closeHowTo() },
     ]);
@@ -827,6 +839,10 @@ export class PlayScene extends Phaser.Scene {
       }
       return;
     }
+    if (this.overlayKind === 'data') {
+      this.dataMenu.handleKey(event);
+      return;
+    }
     if (this.isPauseKey(event)) {
       if (this.overlayKind === 'settings') {
         this.openPause();
@@ -861,7 +877,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private openPause() {
-    if (this.mode === 'over' || this.overlayKind === 'shop' || this.overlayKind === 'story') {
+    if (this.mode === 'over' || this.overlayKind === 'shop' || this.overlayKind === 'story' || this.overlayKind === 'data') {
       return;
     }
     this.overlayKind = 'pause';
@@ -892,6 +908,9 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
+    this.shopNav.setVisible(false);
+    this.dataMenu.setVisible(false);
+    this.hideCubeIcons();
     this.hideHowTo();
     this.hideStory();
     if (!this.turning && this.physics.world.isPaused) {
@@ -918,9 +937,10 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     if (this.storyPhase === 'cube') {
-      this.unreadCubes = this.unreadCubes.slice(1);
+      const id = this.readingCube?.id;
+      this.unreadCubes = this.unreadCubes.filter((item) => item !== id);
       this.readingCube = undefined;
-      this.openShop(sectorById(this.sector).name);
+      this.openDataMenu();
       return;
     }
     if (this.storyPhase === 'brief') {
@@ -955,7 +975,8 @@ export class PlayScene extends Phaser.Scene {
     this.pauseDim.setVisible(true);
     const sector = sectorById(this.sector);
     const cube = this.readingCube;
-    const lines = phase === 'win' ? WIN_LINES : phase === 'after' ? sector.after : phase === 'cube' ? cube?.lines ?? [] : sector.brief;
+    const cubeLines = cube ? [`FROM ${cube.from}`, ...cube.lines] : [];
+    const lines = phase === 'win' ? WIN_LINES : phase === 'after' ? sector.after : phase === 'cube' ? cubeLines : sector.brief;
     const title = phase === 'win' ? 'THE CORE' : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
     this.pauseTitle.setText(title);
     this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
@@ -964,7 +985,10 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
+    this.shopNav.setVisible(false);
+    this.dataMenu.setVisible(false);
     this.hideHowTo();
+    this.syncCubeIcons(phase === 'cube');
     this.storyLabels.forEach((label, index) => {
       const line = lines[index];
       if (!line) {
@@ -1020,15 +1044,19 @@ export class PlayScene extends Phaser.Scene {
     this.shopReadyAt = this.time.now + 500;
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
-    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 152);
+    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 164);
     this.pauseTitle.setText(title);
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
+    this.dataMenu.setVisible(false);
     this.syncGoldHud();
+    this.shopNav.setText(navLine(this.sector));
+    this.shopNav.setVisible(true);
     this.shopCredits.setVisible(true);
     this.shopMenu.setItems(this.shopItems());
     this.shopMenu.setVisible(true);
+    this.syncCubeIcons(true);
   }
 
   private shopItems() {
@@ -1041,7 +1069,7 @@ export class PlayScene extends Phaser.Scene {
       {
         id: 'data',
         text: () => (this.unreadCubes.length ? `DATA  ${this.unreadCubes.length} NEW` : this.collectedCubes.length ? 'DATA' : 'DATA  NONE'),
-        activate: () => this.readNextCube(),
+        activate: () => this.openDataMenu(),
       },
       {
         id: 'gun',
@@ -1122,16 +1150,59 @@ export class PlayScene extends Phaser.Scene {
     this.refreshShop();
   }
 
-  readNextCube() {
-    if (this.overlayKind !== 'shop' || this.unreadCubes.length === 0) {
+  openDataMenu() {
+    if (this.collectedCubes.length === 0) {
       return;
     }
-    this.readingCube = cubeById(this.unreadCubes[0]);
+    this.hideStory();
+    this.overlayKind = 'data';
+    this.mode = 'wave';
+    this.physics.world.pause();
+    this.pauseDim.setVisible(true);
+    this.pauseTitle.setText('DATA');
+    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 164);
+    this.pauseTitle.setVisible(true);
+    this.shopMenu.setVisible(false);
+    this.shopCredits.setVisible(false);
+    this.shopNav.setVisible(false);
+    this.dataMenu.setItems(this.dataItems());
+    this.dataMenu.setVisible(true);
+    this.syncCubeIcons(true);
+  }
+
+  readCube(id: string) {
+    this.readingCube = cubeById(id);
     if (!this.readingCube) {
-      this.unreadCubes = this.unreadCubes.slice(1);
       return;
     }
     this.openStory('cube');
+  }
+
+  private dataItems() {
+    return [
+      ...this.collectedCubes.map((id) => {
+        const cube = cubeById(id);
+        const unread = this.unreadCubes.includes(id);
+        const title = cube?.title ?? 'CUBE';
+        return {
+          id,
+          text: () => (unread ? `${title}  NEW` : title),
+          activate: () => this.readCube(id),
+        };
+      }),
+      { id: 'back', text: () => 'BACK', activate: () => this.openShop(sectorById(this.sector).name) },
+    ];
+  }
+
+  private syncCubeIcons(show: boolean) {
+    this.cubeIcons.forEach((icon, index) => {
+      const id = this.collectedCubes[index];
+      icon.setVisible(Boolean(show && id));
+    });
+  }
+
+  private hideCubeIcons() {
+    this.cubeIcons.forEach((icon) => icon.setVisible(false));
   }
 
   private buyHeart() {
@@ -1153,6 +1224,9 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
+    this.shopNav.setVisible(false);
+    this.dataMenu.setVisible(false);
+    this.hideCubeIcons();
     this.overTitle.setVisible(false);
     this.overScore.setVisible(false);
     this.overMenu.setVisible(false);
