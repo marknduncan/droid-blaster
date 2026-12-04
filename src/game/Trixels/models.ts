@@ -278,34 +278,34 @@ function paintWorld(field: TrixelSprite, theme: FieldTheme): void {
     paintHaze(field, theme);
     paintLandmasses(field, theme);
     if (theme === 'foundry') {
-        paintDisc(field, 520, 470, 150, mix(COLOR.hull, COLOR.sky, 0.55));
-        paintDisc(field, 440, 410, 150, mix(COLOR.gold, COLOR.sky, 0.72));
+        paintDisc(field, 520, 420, 150, mix(COLOR.hull, COLOR.sky, 0.55));
+        paintDisc(field, 440, 360, 150, mix(COLOR.gold, COLOR.sky, 0.72));
         paintDisc(field, 1100, 160, 48, mix(COLOR.gold, COLOR.sky, 0.5));
-        paintStacks(field, 700, 520, mix(COLOR.metal, COLOR.sky, 0.62));
+        paintStacks(field, 700, 500, mix(COLOR.metal, COLOR.sky, 0.62));
         return;
     }
     if (theme === 'glass') {
-        paintDisc(field, 380, 420, 110, mix(COLOR.glass, COLOR.sky, 0.45));
-        paintDisc(field, 320, 370, 110, mix(COLOR.ink, COLOR.sky, 0.35));
+        paintDisc(field, 380, 400, 110, mix(COLOR.glass, COLOR.sky, 0.45));
+        paintDisc(field, 320, 350, 110, mix(COLOR.ink, COLOR.sky, 0.35));
         paintDisc(field, 980, 180, 90, mix(COLOR.glass, COLOR.sky, 0.58));
         paintDisc(field, 1020, 150, 70, COLOR.sky);
         paintEllipse(field, 1240, 430, 70, 28, mix(COLOR.glass, COLOR.sky, 0.78));
-        paintEllipse(field, 1320, 470, 54, 22, mix(COLOR.ink, COLOR.sky, 0.55));
+        paintEllipse(field, 1320, 460, 54, 22, mix(COLOR.ink, COLOR.sky, 0.55));
         return;
     }
     if (theme === 'core') {
         paintDisc(field, 800, 300, 90, mix(COLOR.hull, COLOR.sky, 0.4));
         paintDisc(field, 760, 270, 70, mix(COLOR.ink, COLOR.sky, 0.2));
-        paintDisc(field, 200, 500, 160, mix(COLOR.metal, COLOR.sky, 0.5));
-        paintEllipse(field, 980, 520, 180, 22, mix(COLOR.metal, COLOR.sky, 0.62));
-        paintEllipse(field, 1040, 500, 120, 16, mix(COLOR.hull, COLOR.sky, 0.78));
+        paintDisc(field, 220, 420, 160, mix(COLOR.metal, COLOR.sky, 0.5));
+        paintEllipse(field, 980, 500, 180, 22, mix(COLOR.metal, COLOR.sky, 0.62));
+        paintEllipse(field, 1040, 478, 120, 16, mix(COLOR.hull, COLOR.sky, 0.78));
         return;
     }
     const planet = mix(COLOR.glass, COLOR.sky, 0.62);
     const shade = mix(COLOR.ink, COLOR.sky, 0.28);
-    paintDisc(field, 430, 490, 130, planet);
-    paintDisc(field, 360, 440, 130, shade);
-    paintRing(field, 430, 490, 168, 158, mix(COLOR.metal, COLOR.sky, 0.74));
+    paintDisc(field, 430, 392, 130, planet);
+    paintDisc(field, 360, 342, 130, shade);
+    paintRing(field, 430, 392, 168, 158, mix(COLOR.metal, COLOR.sky, 0.74));
     const moon = mix(COLOR.cream, COLOR.sky, 0.68);
     paintDisc(field, 1180, 128, 70, moon);
     paintDisc(field, 1224, 112, 58, COLOR.sky);
@@ -318,11 +318,11 @@ function paintHaze(field: TrixelSprite, theme: FieldTheme): void {
     const corners = [
         [180, 90],
         [1420, 80],
-        [240, 520],
-        [1360, 540],
+        [240, 470],
+        [1360, 470],
     ] as const;
     corners.forEach(([x, y], index) => {
-        const radius = 70 + Math.floor(rand() * 50);
+        const radius = Math.min(70 + Math.floor(rand() * 50), x - 2, y - 2, FIELD_WIDTH - x - 2, FIELD_HEIGHT - y - 2);
         paintDisc(field, x, y, radius, mix(wash, COLOR.sky, 0.93 + rand() * 0.04));
         if (index === 0) {
             paintDisc(field, x + 60, y + 30, 40, mix(COLOR.metal, COLOR.sky, 0.94));
@@ -336,9 +336,9 @@ function paintLandmasses(field: TrixelSprite, theme: FieldTheme): void {
     const shade = mix(COLOR.ink, COLOR.sky, 0.5);
     for (let i = 0; i < 14; i += 1) {
         const x = Math.floor(rand() * FIELD_WIDTH);
-        const y = Math.floor(FIELD_HEIGHT * (0.52 + rand() * 0.44));
         const rx = 36 + Math.floor(rand() * 90);
         const ry = 16 + Math.floor(rand() * 28);
+        const y = clamp(Math.floor(FIELD_HEIGHT * (0.52 + rand() * 0.28)), ry + 2, FIELD_HEIGHT - ry - 2);
         paintWrappedEllipse(field, x, y, rx, ry, i % 2 === 0 ? rock : shade);
     }
     const beltY = theme === 'core' ? 240 : theme === 'foundry' ? 210 : 190;

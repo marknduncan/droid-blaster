@@ -319,6 +319,45 @@ test('the hangar opens before the first wave', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('the keel moon sits fully on the wallpaper', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const clip = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as unknown as {
+      textures: { get: (key: string) => { getSourceImage: () => CanvasImageSource } };
+    };
+    const image = scene.textures.get('space').getSourceImage() as HTMLCanvasElement;
+    const ctx = image.getContext('2d');
+    if (!ctx) {
+      return { ok: false, reason: 'no ctx' };
+    }
+    const { width, height } = image;
+    const sky = [16, 12, 28];
+    const rowHasPaint = (y: number) => {
+      const data = ctx.getImageData(0, y, width, 1).data;
+      for (let i = 0; i < data.length; i += 4) {
+        if (
+          Math.abs(data[i] - sky[0]) > 10 ||
+          Math.abs(data[i + 1] - sky[1]) > 10 ||
+          Math.abs(data[i + 2] - sky[2]) > 10
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    return {
+      ok: true,
+      width,
+      height,
+      topCut: rowHasPaint(0),
+      bottomCut: rowHasPaint(height - 1),
+    };
+  });
+  expect(clip).toMatchObject({ ok: true, bottomCut: false, topCut: false });
+  await page.locator('#game canvas').screenshot({ path: '/tmp/moon-keel.png' });
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('credits is on the splash', async ({ page }) => {
   const errors = await gotoTitle(page);
   const shown = await page.evaluate(() => {
