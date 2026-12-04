@@ -7,11 +7,61 @@ const FIELD_WIDTH = 1600;
 const FIELD_HEIGHT = 600;
 
 export function buildShip(): TrixelVolume {
+    return buildKeelShip();
+}
+
+/** Starter cigar hull. */
+export function buildKeelShip(): TrixelVolume {
     const v = new TrixelVolume(20, 10, 6);
     v.fill(2, 3, 1, 14, 4, 4, ID.hull);
     v.fill(16, 4, 2, 3, 2, 2, ID.hull);
     v.fill(0, 3, 1, 3, 4, 4, ID.metal);
     v.fill(7, 7, 2, 6, 2, 2, ID.glass);
+    return v;
+}
+
+/** Long dart. Faster to read as a needle than the keel. */
+export function buildRakeShip(): TrixelVolume {
+    const v = new TrixelVolume(26, 7, 5);
+    v.fill(5, 2, 1, 16, 3, 3, ID.hull);
+    v.fill(21, 3, 2, 5, 1, 1, ID.glass);
+    v.fill(0, 1, 1, 5, 5, 3, ID.metal);
+    v.fill(8, 1, 2, 10, 1, 1, ID.gold);
+    v.fill(10, 5, 2, 6, 1, 1, ID.glass);
+    return v;
+}
+
+/** Short brick. Extra mass in y and z. */
+export function buildBulkShip(): TrixelVolume {
+    const v = new TrixelVolume(16, 12, 8);
+    v.fill(3, 2, 1, 12, 8, 6, ID.metal);
+    v.fill(0, 3, 1, 4, 6, 6, ID.hull);
+    v.fill(5, 10, 2, 8, 2, 4, ID.hull);
+    v.fill(6, 4, 6, 4, 3, 2, ID.glass);
+    v.fill(5, 1, 3, 6, 1, 2, ID.cream);
+    return v;
+}
+
+/** Glass-bodied interceptor with hull winglets. */
+export function buildGlassShip(): TrixelVolume {
+    const v = new TrixelVolume(20, 9, 6);
+    v.fill(3, 2, 1, 12, 5, 4, ID.glass);
+    v.fill(15, 3, 2, 5, 3, 2, ID.glass);
+    v.fill(0, 2, 1, 4, 5, 4, ID.metal);
+    v.fill(5, 1, 2, 10, 1, 2, ID.cream);
+    v.fill(5, 7, 1, 4, 2, 3, ID.hull);
+    v.fill(12, 7, 1, 4, 2, 3, ID.hull);
+    return v;
+}
+
+/** Small flank drone. Gold nose is the gun. */
+export function buildWing(frame: number): TrixelVolume {
+    const v = new TrixelVolume(10, 6, 4);
+    v.fill(2, 1, 1, 6, 4, 2, ID.metal);
+    v.fill(8, 2, 1, 2, 2, 2, frame === 1 ? ID.cream : ID.gold);
+    v.fill(0, 2, 1, 2, 2, 2, ID.metal);
+    v.fill(4, 0, 1, 3, 1, 2, ID.glass);
+    v.fill(4, 5, 1, 3, 1, 2, ID.glass);
     return v;
 }
 

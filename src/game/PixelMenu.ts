@@ -29,10 +29,15 @@ export class PixelMenu {
     this.rebuild();
   }
 
-  setItems(items: MenuItem[]): void {
+  setItems(items: MenuItem[], keepIndex = false): void {
+    const prev = this.index;
     this.items = items;
-    this.index = 0;
+    this.index = keepIndex ? Math.min(prev, Math.max(0, items.length - 1)) : 0;
     this.rebuild();
+  }
+
+  selectedId(): string {
+    return this.items[this.index]?.id ?? '';
   }
 
   setVisible(visible: boolean): void {

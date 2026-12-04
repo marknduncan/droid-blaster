@@ -1,0 +1,215 @@
+import Phaser from 'phaser';
+import { HULL_IDS, HullId, hullSpec, Loadout } from './loadout';
+import { MenuItem, PixelMenu } from './PixelMenu';
+import { PixelLabel } from './Trixels/label';
+import { COLOR } from './Trixels/palette';
+
+export const HANGAR_TABS = ['fly', 'hull', 'gear', 'wing'] as const;
+export type HangarTab = (typeof HANGAR_TABS)[number];
+
+const TAB_LABEL: Record<HangarTab, string> = {
+  fly: 'FLY',
+  hull: 'HULL',
+  gear: 'GEAR',
+  wing: 'WING',
+};
+
+const TAB_X = [220, 420, 620, 820];
+const TAB_Y = 168;
+
+export type HangarPreview = {
+  hull: HullId;
+  wings: boolean[];
+};
+
+type HangarSource = {
+  itemsFor: (tab: HangarTab) => MenuItem[];
+  gold: () => number;
+  preview: (tab: HangarTab, itemId: string) => HangarPreview;
+  blurb: (tab: HangarTab, itemId: string) => string;
+};
+
+export class HangarView {
+  tab: HangarTab = 'fly';
+  private readonly gold: PixelLabel;
+  private readonly hint: PixelLabel;
+  private readonly blurb: PixelLabel;
+  private readonly bay: PixelLabel;
+  private readonly tabLabels: PixelLabel[] = [];
+  private readonly tabHits: Phaser.GameObjects.Zone[] = [];
+  private readonly menu: PixelMenu;
+  private readonly previewShip: Phaser.GameObjects.Image;
+  private readonly previewThruster: Phaser.GameObjects.Sprite;
+  private readonly previewWings: Phaser.GameObjects.Sprite[];
+  private visible = false;
+
+  constructor(scene: Phaser.Scene, private readonly source: HangarSource) {
+    const { width } = scene.scale;
+    this.gold = new PixelLabel(scene, width / 2, 108, 'GOLD 0', 2, COLOR.gold);
+    this.gold.image.setOrigin(0.5).setDepth(202);
+    this.hint = new PixelLabel(scene, width / 2, 452, 'LEFT RIGHT PICKS A BAY.', 2);
+    this.hint.image.setOrigin(0.5).setDepth(202);
+    this.blurb = new PixelLabel(scene, 160, 412, 'LAUNCH THIS WORLD.', 2);
+    this.blurb.image.setOrigin(0, 0.5).setDepth(202);
+    this.bay = new PixelLabel(scene, 960, 250, 'KEEL', 2, COLOR.gold);
+    this.bay.image.setOrigin(0.5).setDepth(202);
+
+    HANGAR_TABS.forEach((tab, index) => {
+      const label = new PixelLabel(scene, TAB_X[index], TAB_Y, TAB_LABEL[tab], 3);
+      label.image.setOrigin(0.5).setDepth(202);
+      this.tabLabels.push(label);
+      const hit = scene.add.zone(TAB_X[index], TAB_Y, 160, 40).setDepth(203);
+      hit.setInteractive();
+      hit.on('pointerup', () => {
+        if (!this.visible) {
+          return;
+        }
+        this.setTab(tab);
+      });
+      this.tabHits.push(hit);
+    });
+
+    this.menu = new PixelMenu(scene, 160, 220, source.itemsFor('fly'), 2, 32);
+    this.previewShip = scene.add.image(960, 340, 'ship-keel').setDepth(204).setScrollFactor(0);
+    this.previewThruster = scene.add.sprite(880, 340, 'thrusters').setDepth(203).setScrollFactor(0);
+    this.previewWings = [0, 1].map((slot) => {
+      const side = slot === 0 ? -56 : 56;
+      return scene.add.sprite(960, 340 + side, 'wing').setDepth(204).setScrollFactor(0).setVisible(false);
+    });
+    this.setVisible(false);
+  }
+
+  setVisible(visible: boolean): void {
+    this.visible = visible;
+    this.gold.setVisible(visible);
+    this.hint.setVisible(visible);
+    this.blurb.setVisible(visible);
+    this.bay.setVisible(visible);
+    this.tabLabels.forEach((label) => label.setVisible(visible));
+    this.tabHits.forEach((hit) => {
+      hit.setVisible(visible);
+      hit.setActive(visible);
+      if (visible) {
+        hit.setInteractive();
+      } else {
+        hit.disableInteractive();
+      }
+    });
+    this.menu.setVisible(visible);
+    this.previewShip.setVisible(visible);
+    this.previewThruster.setVisible(visible);
+    if (visible) {
+      this.previewThruster.play('thrust', true);
+      this.refresh();
+    } else {
+      this.previewWings.forEach((wing) => wing.setVisible(false));
+    }
+  }
+
+  isVisible(): boolean {
+    return this.visible;
+  }
+
+  setTab(tab: HangarTab): void {
+    this.tab = tab;
+    this.menu.setItems(this.source.itemsFor(tab));
+    this.refresh();
+  }
+
+  refresh(): void {
+    if (!this.visible) {
+      return;
+    }
+    this.gold.setText(`GOLD ${this.source.gold()}`);
+    this.menu.setItems(this.source.itemsFor(this.tab), true);
+    this.paintTabs();
+    this.syncPreview();
+    this.syncBlurb();
+  }
+
+  handleKey(event: KeyboardEvent): boolean {
+    if (!this.visible) {
+      return false;
+    }
+    const action = actionFromEvent(event);
+    if (!action) {
+      return false;
+    }
+    if (action === 'left' || action === 'right') {
+      const delta = action === 'right' ? 1 : -1;
+      const index = (HANGAR_TABS.indexOf(this.tab) + delta + HANGAR_TABS.length) % HANGAR_TABS.length;
+      this.setTab(HANGAR_TABS[index]);
+      return true;
+    }
+    const handled = this.menu.handleAction(action);
+    this.syncPreview();
+    this.syncBlurb();
+    return handled;
+  }
+
+  private paintTabs(): void {
+    this.tabLabels.forEach((label, index) => {
+      const tab = HANGAR_TABS[index];
+      const on = tab === this.tab;
+      label.image.setAlpha(on ? 1 : 0.45);
+    });
+  }
+
+  private syncPreview(): void {
+    const preview = this.source.preview(this.tab, this.menu.selectedId());
+    const spec = hullSpec(preview.hull);
+    this.previewShip.setTexture(spec.texture);
+    this.bay.setText(spec.name);
+    const nose = Math.round(this.previewShip.width * 0.42);
+    this.previewThruster.setPosition(this.previewShip.x - nose - 10, this.previewShip.y);
+    this.previewWings.forEach((wing, slot) => {
+      const owned = preview.wings[slot] ?? false;
+      wing.setVisible(owned);
+      wing.setPosition(this.previewShip.x - 12, this.previewShip.y + (slot === 0 ? -56 : 56));
+      if (owned) {
+        wing.play('wing', true);
+      }
+    });
+  }
+
+  private syncBlurb(): void {
+    this.blurb.setText(this.source.blurb(this.tab, this.menu.selectedId()));
+  }
+}
+
+export function hangarPreviewFromLoadout(loadout: Loadout, tab: HangarTab, itemId: string): HangarPreview {
+  let hull = loadout.hull;
+  if (itemId.startsWith('hull-')) {
+    const id = itemId.slice(5) as HullId;
+    if ((HULL_IDS as readonly string[]).includes(id)) {
+      hull = id;
+    }
+  }
+  const wings = loadout.wings.map((wing, slot) => {
+    if (wing.owned) {
+      return true;
+    }
+    return tab === 'wing' && itemId === `wing-${slot}`;
+  });
+  return { hull, wings };
+}
+
+function actionFromEvent(event: KeyboardEvent): 'up' | 'down' | 'left' | 'right' | 'ok' | null {
+  const code = event.code || event.key;
+  if (code === 'ArrowUp' || code === 'Up' || code === 'KeyW' || event.keyCode === 38) {
+    return 'up';
+  }
+  if (code === 'ArrowDown' || code === 'Down' || code === 'KeyS' || event.keyCode === 40) {
+    return 'down';
+  }
+  if (code === 'ArrowLeft' || code === 'Left' || code === 'KeyA' || event.keyCode === 37) {
+    return 'left';
+  }
+  if (code === 'ArrowRight' || code === 'Right' || code === 'KeyD' || event.keyCode === 39) {
+    return 'right';
+  }
+  if (code === 'Enter' || code === 'Space' || code === ' ' || event.keyCode === 13 || event.keyCode === 32) {
+    return 'ok';
+  }
+  return null;
+}

@@ -64,8 +64,10 @@ src/game/brand.ts       On-screen title (stand-in name)
 src/game/TitleScene.ts  Splash, HOW TO PLAY, credits, settings, start
 src/game/HowToView.ts   Controls, drop icons, and hangar notes
 src/game/PlayScene.ts   Play field, HUD, sectors, hangar, damage, pickups, pause
+src/game/HangarView.ts  Hangar bays for hulls, gear, wings, and launch
+src/game/WingBay.ts     Companion drones that follow and fire
 src/game/campaign.ts    Sectors, waves, bosses, data cubes, and briefing lines
-src/game/loadout.ts     Hangar gun, spread, shield, magnet, and gold costs
+src/game/loadout.ts     Hull classes, gun, wings, shield, magnet, and gold costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far wallpaper
 src/game/StarField.ts   Live stars at mixed drift speeds

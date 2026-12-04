@@ -4,10 +4,12 @@ import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy, IncomingShot, threatRank } from './Enemy';
 import { HOW_TO_TITLE } from './brand';
+import { HangarTab, HangarView, hangarPreviewFromLoadout } from './HangarView';
 import { HowToView } from './HowToView';
 import {
   frameForPips,
   HEART_MAX_COUNT,
+  HEART_PIPS,
   HEART_START_COUNT,
   HEART_START_HP,
   heartMaxHp,
@@ -17,13 +19,19 @@ import {
   freshLoadout,
   GUN_COOLDOWN_MS,
   HEART_COST,
+  HULLS,
+  HullId,
+  hullSpec,
   Loadout,
   MAGNET_COST,
   nextGunCost,
+  nextWingGunCost,
+  ownsHull,
   SHIELD_COST,
   SHIELD_MAX,
   SHIELD_RECHARGE_MS,
   SPREAD_COST,
+  WING_SLOT_COST,
 } from './loadout';
 import { DataCube, CubeGroup } from './CubeGroup';
 import { Gold, GoldGroup } from './GoldGroup';
@@ -56,10 +64,10 @@ import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
 import { TurretLaser, TurretLaserGroup } from './TurretLaserGroup';
+import { WingBay } from './WingBay';
 
 type Mode = 'play' | 'wave' | 'over';
 
-const MOVE_SPEED = 420;
 const RAPID_COOLDOWN_MS = 90;
 const SHOT_SPEED = 640;
 
@@ -78,10 +86,11 @@ export class PlayScene extends Phaser.Scene {
   private sky!: SkyDressing;
   dust!: SpaceDust;
   private ship!: Phaser.Physics.Arcade.Image;
+  wings!: WingBay;
   private thruster!: Phaser.GameObjects.Sprite;
   private wall!: Phaser.GameObjects.Rectangle;
   private enemies!: Phaser.Physics.Arcade.Group;
-  private lasers!: LaserGroup;
+  lasers!: LaserGroup;
   private turretLasers!: TurretLaserGroup;
   private powerUps!: PowerUpGroup;
   private golds!: GoldGroup;
@@ -124,8 +133,7 @@ export class PlayScene extends Phaser.Scene {
   private pauseTitle!: PixelLabel;
   private pauseMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
-  private shopMenu!: PixelMenu;
-  private shopCredits!: PixelLabel;
+  hangar!: HangarView;
   private dataMenu!: PixelMenu;
   private cubeIcons: Phaser.GameObjects.Sprite[] = [];
   private overMenu!: PixelMenu;
@@ -134,7 +142,7 @@ export class PlayScene extends Phaser.Scene {
   private howToFrom: 'over' | 'pause' = 'over';
   private storyLabels: PixelLabel[] = [];
   private storyMenu!: PixelMenu;
-  private loadout: Loadout = freshLoadout();
+  loadout: Loadout = freshLoadout();
   private turning = false;
   private playHeading: PlayHeading = currentHeading();
   viewFacing: 'right' | 'up' = currentHeading();
@@ -162,12 +170,13 @@ export class PlayScene extends Phaser.Scene {
     this.wall = this.add.rectangle(width * 0.38, height / 2, 28, height, 0x000000, 0);
     this.physics.add.existing(this.wall, true);
 
-    this.ship = this.physics.add.image(150, height / 2, 'ship');
+    this.ship = this.physics.add.image(150, height / 2, 'ship-keel');
     this.ship.setCollideWorldBounds(true);
     this.ship.setDepth(6);
     const shipBody = this.ship.body as Phaser.Physics.Arcade.Body;
     shipBody.setSize(this.ship.width * 0.7, this.ship.height * 0.55, true);
     this.thruster = this.add.sprite(this.ship.x, this.ship.y, 'thrusters').setDepth(5);
+    this.wings = new WingBay(this);
     this.shieldGfx = this.add.graphics().setDepth(7);
 
     this.lasers = new LaserGroup(this);
@@ -241,6 +250,7 @@ export class PlayScene extends Phaser.Scene {
 
   update() {
     this.placeThruster();
+    this.wings.sync(this.loadout, this.heading(), this.ship.x, this.ship.y, this.ship.visible && this.overlayKind === 'none');
     if (this.turning || this.overlayKind !== 'none') {
       this.ship.setVelocity(0, 0);
       return;
@@ -268,6 +278,7 @@ export class PlayScene extends Phaser.Scene {
     this.rechargeShield();
     if (this.mode === 'play') {
       this.tryFire();
+      this.wings.tryFire(this.loadout, this.heading(), this.time.now, this.lasers);
       this.updateEnemies();
       if (this.loadout.magnet) {
         this.golds.pullToward(this.ship.x, this.ship.y, this.time.now);
@@ -296,6 +307,8 @@ export class PlayScene extends Phaser.Scene {
     this.banner.setVisible(false);
     this.powerUps.resetPity();
     this.loadout = freshLoadout();
+    this.applyShipArt();
+    this.wings.hide();
     this.unreadCubes = [];
     this.collectedCubes = [];
     this.pendingCube = undefined;
@@ -417,14 +430,18 @@ export class PlayScene extends Phaser.Scene {
       vx *= scale;
       vy *= scale;
     }
-    this.ship.setVelocity(vx * MOVE_SPEED, vy * MOVE_SPEED);
+    const speed = hullSpec(this.loadout.hull).speed;
+    this.ship.setVelocity(vx * speed, vy * speed);
   }
 
   private tryFire() {
     if (!this.wantsFire() || this.time.now < this.nextFireAt) {
       return;
     }
-    const cooldown = this.hasBuff('rapid') ? RAPID_COOLDOWN_MS : GUN_COOLDOWN_MS[this.loadout.gun];
+    const spec = hullSpec(this.loadout.hull);
+    const cooldown = this.hasBuff('rapid')
+      ? RAPID_COOLDOWN_MS
+      : Math.round(GUN_COOLDOWN_MS[this.loadout.gun] * spec.fireScale);
     this.nextFireAt = this.time.now + cooldown;
     this.shoot();
   }
@@ -439,7 +456,7 @@ export class PlayScene extends Phaser.Scene {
     const x = this.ship.x + forward.x * this.ship.width * 0.46;
     const y = this.ship.y + forward.y * this.ship.height * 0.46;
     this.lasers.fire(x, y, forward.x * SHOT_SPEED, forward.y * SHOT_SPEED);
-    if (this.hasBuff('spread') || this.loadout.spread) {
+    if (this.hasBuff('spread') || this.loadout.spread || hullSpec(this.loadout.hull).spread) {
       this.lasers.fire(
         x,
         y,
@@ -681,6 +698,7 @@ export class PlayScene extends Phaser.Scene {
     this.ship.setVelocity(0, 0);
     this.ship.setVisible(false);
     this.thruster.setVisible(false);
+    this.wings.hide();
     this.shieldGfx.clear();
     this.banner.setVisible(false);
     this.overlay.setVisible(true);
@@ -817,15 +835,16 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
     this.settingsMenu.setVisible(false);
-    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 96, 'GOLD 0', 2);
-    this.shopCredits.image.setOrigin(0.5).setDepth(202);
-    this.shopCredits.setVisible(false);
-    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 64, this.shopItems(), 2, 30);
-    this.shopMenu.setVisible(false);
+    this.hangar = new HangarView(this, {
+      itemsFor: (tab) => this.hangarItems(tab),
+      gold: () => this.loadout.credits,
+      preview: (tab, itemId) => hangarPreviewFromLoadout(this.loadout, tab, itemId),
+      blurb: (tab, itemId) => this.hangarBlurb(tab, itemId),
+    });
     this.dataMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 64, [], 2, 30);
     this.dataMenu.setVisible(false);
     for (let index = 0; index < 8; index += 1) {
-      const icon = this.add.sprite(width / 2 + 210 + index * 28, height / 2 - 128, 'cube').setScrollFactor(0).setDepth(202).setVisible(false);
+      const icon = this.add.sprite(48 + index * 28, 88, 'cube').setScrollFactor(0).setDepth(202).setVisible(false);
       this.cubeIcons.push(icon);
     }
     this.howToBack = new PixelMenu(this, width / 2 - 40, height - 88, [
@@ -862,7 +881,7 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.overlayKind === 'shop') {
       if (this.time.now >= this.shopReadyAt) {
-        this.shopMenu.handleKey(event);
+        this.hangar.handleKey(event);
       }
       return;
     }
@@ -941,8 +960,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(false);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
-    this.shopMenu.setVisible(false);
-    this.shopCredits.setVisible(false);
+    this.hangar.setVisible(false);
     this.dataMenu.setVisible(false);
     this.hideCubeIcons();
     this.hideHowTo();
@@ -958,6 +976,10 @@ export class PlayScene extends Phaser.Scene {
     }
     this.closeMenus();
     this.nextFireAt = this.time.now + 280;
+    this.applyShipArt();
+    this.ship.setVisible(true);
+    this.thruster.setVisible(true);
+    this.wings.snap(this.loadout, this.heading(), this.ship.x, this.ship.y);
     if (this.loadout.shield) {
       this.shieldHp = SHIELD_MAX;
       this.shieldRechargeAt = this.time.now + SHIELD_RECHARGE_MS;
@@ -1018,8 +1040,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
-    this.shopMenu.setVisible(false);
-    this.shopCredits.setVisible(false);
+    this.hangar.setVisible(false);
     this.dataMenu.setVisible(false);
     this.hideHowTo();
     this.syncCubeIcons(phase === 'cube');
@@ -1089,24 +1110,56 @@ export class PlayScene extends Phaser.Scene {
     this.shopReadyAt = this.time.now + 500;
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
-    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 164);
+    this.pauseTitle.image.setPosition(this.scale.width / 2, 56);
     this.pauseTitle.setText(title);
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
     this.dataMenu.setVisible(false);
     this.syncGoldHud();
-    this.shopCredits.setVisible(true);
-    this.shopMenu.setItems(this.shopItems());
-    this.shopMenu.setVisible(true);
+    this.ship.setVisible(false);
+    this.thruster.setVisible(false);
+    this.wings.hide();
+    this.hangar.setTab('fly');
+    this.hangar.setVisible(true);
     this.syncCubeIcons(true);
   }
 
-  private shopItems() {
-    const gunCost = nextGunCost(this.loadout.gun);
-    const gunText =
-      gunCost === null ? `GUN  LV${this.loadout.gun + 1}  MAX` : `GUN  LV${this.loadout.gun + 1}  ${gunCost}`;
-    const heartText = this.heartCount >= HEART_MAX_COUNT ? 'HEART  MAX' : `HEART  +1  ${HEART_COST}`;
+  private hangarItems(tab: HangarTab) {
+    if (tab === 'hull') {
+      return [
+        ...HULLS.map((spec) => ({
+          id: `hull-${spec.id}`,
+          text: () => this.hullLine(spec.id),
+          activate: () => this.buyHull(spec.id),
+        })),
+      ];
+    }
+    if (tab === 'gear') {
+      const gunCost = nextGunCost(this.loadout.gun);
+      const gunText =
+        gunCost === null ? `GUN  LV${this.loadout.gun + 1}  MAX` : `GUN  LV${this.loadout.gun + 1}  ${gunCost}`;
+      const heartText = this.heartCount >= HEART_MAX_COUNT ? 'HEART  MAX' : `HEART  SLOT  ${HEART_COST}`;
+      return [
+        { id: 'gun', text: () => gunText, activate: () => this.buyGun() },
+        { id: 'spread', text: () => (this.loadout.spread ? 'SPREAD  FITTED' : `SPREAD  ${SPREAD_COST}`), activate: () => this.buySpread() },
+        { id: 'shield', text: () => (this.loadout.shield ? 'SHIELD  FITTED' : `SHIELD  ${SHIELD_COST}`), activate: () => this.buyShield() },
+        { id: 'magnet', text: () => (this.loadout.magnet ? 'MAGNET  FITTED' : `MAGNET  ${MAGNET_COST}`), activate: () => this.buyMagnet() },
+        { id: 'heart', text: () => heartText, activate: () => this.buyHeart() },
+      ];
+    }
+    if (tab === 'wing') {
+      return [0, 1].flatMap((slot) => {
+        const wing = this.loadout.wings[slot];
+        const name = `WING ${slot + 1}`;
+        if (!wing.owned) {
+          return [{ id: `wing-${slot}`, text: () => `${name}  ${WING_SLOT_COST[slot]}`, activate: () => this.buyWing(slot) }];
+        }
+        const gunCost = nextWingGunCost(wing.gun);
+        const gunText = gunCost === null ? `${name} GUN  MAX` : `${name} GUN LV${wing.gun + 1}  ${gunCost}`;
+        return [{ id: `wing-${slot}-gun`, text: () => gunText, activate: () => this.buyWingGun(slot) }];
+      });
+    }
     return [
       { id: 'fly', text: () => 'FLY', activate: () => this.tryFlyFromHangar() },
       {
@@ -1114,42 +1167,71 @@ export class PlayScene extends Phaser.Scene {
         text: () => (this.unreadCubes.length ? `DATA  ${this.unreadCubes.length} NEW` : this.collectedCubes.length ? 'DATA' : 'DATA  NONE'),
         activate: () => this.openDataMenu(),
       },
-      {
-        id: 'gun',
-        text: () => gunText,
-        activate: () => this.buyGun(),
-      },
-      {
-        id: 'spread',
-        text: () => (this.loadout.spread ? 'SPREAD  FITTED' : `SPREAD  ${SPREAD_COST}`),
-        activate: () => this.buySpread(),
-      },
-      {
-        id: 'shield',
-        text: () => (this.loadout.shield ? 'SHIELD  FITTED' : `SHIELD  ${SHIELD_COST}`),
-        activate: () => this.buyShield(),
-      },
-      {
-        id: 'magnet',
-        text: () => (this.loadout.magnet ? 'MAGNET  FITTED' : `MAGNET  ${MAGNET_COST}`),
-        activate: () => this.buyMagnet(),
-      },
-      {
-        id: 'heart',
-        text: () => heartText,
-        activate: () => this.buyHeart(),
-      },
     ];
+  }
+
+  private hangarBlurb(tab: HangarTab, itemId: string): string {
+    if (itemId.startsWith('hull-')) {
+      return hullSpec(itemId.slice(5) as HullId).blurb;
+    }
+    if (itemId === 'fly') {
+      return 'LAUNCH THIS WORLD.';
+    }
+    if (itemId === 'data') {
+      if (this.unreadCubes.length) {
+        return 'NEW STORY LOGS.';
+      }
+      return this.collectedCubes.length ? 'STORY LOGS YOU FOUND.' : 'NO LOGS YET.';
+    }
+    if (itemId === 'gun') {
+      return 'FASTER SHOTS.';
+    }
+    if (itemId === 'spread') {
+      return 'THREE SHOTS.';
+    }
+    if (itemId === 'shield') {
+      return 'SOAKS ENEMY FIRE.';
+    }
+    if (itemId === 'magnet') {
+      return 'PULLS IN GOLD.';
+    }
+    if (itemId === 'heart') {
+      return 'EXTRA HEART SLOT.';
+    }
+    if (itemId === 'wing-0') {
+      return 'A DRONE ON YOUR FLANK.';
+    }
+    if (itemId === 'wing-1') {
+      return 'A SECOND GUN DRONE.';
+    }
+    if (itemId.endsWith('-gun')) {
+      return 'FASTER DRONE SHOTS.';
+    }
+    if (tab === 'hull') {
+      return hullSpec(this.loadout.hull).blurb;
+    }
+    return 'SPEND GOLD ON UPGRADES.';
+  }
+
+  private hullLine(id: HullId): string {
+    const spec = hullSpec(id);
+    if (this.loadout.hull === id) {
+      return `${spec.name}  FITTED`;
+    }
+    if (ownsHull(this.loadout, id)) {
+      return `${spec.name}  OWNED`;
+    }
+    return `${spec.name}  ${spec.cost}`;
   }
 
   private refreshShop() {
     this.syncGoldHud();
-    this.shopMenu.setItems(this.shopItems());
+    this.applyShipArt();
+    this.hangar.refresh();
   }
 
   private syncGoldHud() {
     this.goldText.setText(String(this.loadout.credits));
-    this.shopCredits.setText(`GOLD ${this.loadout.credits}`);
   }
 
   private spend(cost: number): boolean {
@@ -1193,6 +1275,64 @@ export class PlayScene extends Phaser.Scene {
     this.refreshShop();
   }
 
+  buyHull(id: HullId) {
+    if (this.loadout.hull === id) {
+      return;
+    }
+    if (!ownsHull(this.loadout, id)) {
+      if (!this.spend(hullSpec(id).cost)) {
+        return;
+      }
+      this.loadout.ownedHulls.push(id);
+    }
+    this.fitHull(id);
+    this.refreshShop();
+  }
+
+  buyWing(slot: number) {
+    const wing = this.loadout.wings[slot];
+    if (!wing || wing.owned) {
+      return;
+    }
+    if (!this.spend(WING_SLOT_COST[slot] ?? WING_SLOT_COST[0])) {
+      return;
+    }
+    wing.owned = true;
+    this.refreshShop();
+  }
+
+  buyWingGun(slot: number) {
+    const wing = this.loadout.wings[slot];
+    if (!wing?.owned) {
+      return;
+    }
+    const cost = nextWingGunCost(wing.gun);
+    if (cost === null || !this.spend(cost)) {
+      return;
+    }
+    wing.gun += 1;
+    this.refreshShop();
+  }
+
+  private fitHull(id: HullId) {
+    const before = hullSpec(this.loadout.hull).hearts;
+    this.loadout.hull = id;
+    const after = hullSpec(id).hearts;
+    const nextHearts = Math.min(HEART_MAX_COUNT, Math.max(HEART_START_COUNT, this.heartCount + (after - before)));
+    if (nextHearts > this.heartCount) {
+      this.hp += (nextHearts - this.heartCount) * HEART_PIPS;
+    }
+    this.heartCount = nextHearts;
+    this.hp = Math.min(this.hp, heartMaxHp(this.heartCount));
+    this.applyShipArt();
+    this.syncHearts();
+  }
+
+  private applyShipArt() {
+    this.ship.setTexture(hullSpec(this.loadout.hull).texture);
+    this.fitShipBody();
+  }
+
   openDataMenu() {
     if (this.collectedCubes.length === 0) {
       return;
@@ -1205,8 +1345,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setText('DATA');
     this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 164);
     this.pauseTitle.setVisible(true);
-    this.shopMenu.setVisible(false);
-    this.shopCredits.setVisible(false);
+    this.hangar.setVisible(false);
     this.dataMenu.setItems(this.dataItems());
     this.dataMenu.setVisible(true);
     this.syncCubeIcons(true);
@@ -1264,8 +1403,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
-    this.shopMenu.setVisible(false);
-    this.shopCredits.setVisible(false);
+    this.hangar.setVisible(false);
     this.dataMenu.setVisible(false);
     this.hideCubeIcons();
     this.overTitle.setVisible(false);
@@ -1355,6 +1493,7 @@ export class PlayScene extends Phaser.Scene {
       this.dust.near,
       this.ship,
       this.thruster,
+      ...this.wings.sprites,
       ...this.enemies.getChildren(),
       ...this.lasers.getChildren(),
       ...this.turretLasers.getChildren(),
@@ -1380,6 +1519,7 @@ export class PlayScene extends Phaser.Scene {
     const angle = headingAngle(to);
     this.ship.setAngle(angle);
     this.thruster.setAngle(angle);
+    this.wings.sprites.forEach((sprite) => sprite.setAngle(angle));
     this.fitShipBody();
     this.syncFacingHud();
   }
@@ -1408,6 +1548,7 @@ export class PlayScene extends Phaser.Scene {
     };
     shift(this.ship);
     this.thruster && shift(this.thruster);
+    this.wings.remap(from, to, width, height);
     this.stars.remap(from, to);
     this.dust.remap(from, to);
     this.enemies.getChildren().forEach((child) => {

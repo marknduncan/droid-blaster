@@ -94,10 +94,23 @@ type PlayHook = {
   physics: { world: { isPaused: boolean } };
   turning: boolean;
   viewFacing: 'right' | 'up';
-  ship: { x: number; y: number; angle: number; depth: number };
+  ship: { x: number; y: number; angle: number; depth: number; texture: { key: string }; width: number; height: number };
   dust: { theme: string; moteCount: number; far: { depth: number }; near: { depth: number } };
   banner: { image: { visible: boolean } };
-  loadout: { credits: number; gun: number; spread: boolean; shield: boolean; magnet: boolean };
+  hangar: { tab: 'fly' | 'hull' | 'gear' | 'wing' };
+  wings: { sprites: { visible: boolean; x: number; y: number }[]; liveCount: () => number };
+  buyHull: (id: 'keel' | 'rake' | 'bulk' | 'glass') => void;
+  buyWing: (slot: number) => void;
+  lasers: { getChildren: () => { active: boolean; x: number; y: number }[] };
+  loadout: {
+    credits: number;
+    gun: number;
+    spread: boolean;
+    shield: boolean;
+    magnet: boolean;
+    hull: 'keel' | 'rake' | 'bulk' | 'glass';
+    wings: { owned: boolean; gun: number }[];
+  };
 };
 
 declare global {
@@ -316,6 +329,86 @@ test('the hangar opens before the first wave', async ({ page }) => {
     };
   });
   expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 150, music: 'overview' });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('the hangar splits fly hull gear and wing bays', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await reachHangar(page);
+  const start = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').hangar.tab);
+  expect(start).toBe('fly');
+  await page.waitForTimeout(550);
+  await page.keyboard.press('ArrowRight');
+  const hull = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').hangar.tab);
+  expect(hull).toBe('hull');
+  await page.locator('#game canvas').screenshot({ path: '/tmp/hangar-hull.png' });
+  await page.keyboard.press('ArrowRight');
+  const gear = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').hangar.tab);
+  expect(gear).toBe('gear');
+  await page.keyboard.press('ArrowRight');
+  const wing = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').hangar.tab);
+  expect(wing).toBe('wing');
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a bought hull changes the ship silhouette', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await reachHangar(page);
+  const before = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { hull: scene.loadout.hull, key: scene.ship.texture.key, w: scene.ship.width, h: scene.ship.height };
+  });
+  expect(before.hull).toBe('keel');
+  expect(before.key).toBe('ship-keel');
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.loadout.credits = 5000;
+    scene.buyHull('rake');
+    scene.flyFromHangar();
+  });
+  const after = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { hull: scene.loadout.hull, key: scene.ship.texture.key, w: scene.ship.width, h: scene.ship.height };
+  });
+  expect(after.hull).toBe('rake');
+  expect(after.key).toBe('ship-rake');
+  expect(after.w).not.toBe(before.w);
+  await page.locator('#game canvas').screenshot({ path: '/tmp/ship-rake.png' });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a wing drone flies beside the ship and fires', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await reachHangar(page);
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.loadout.credits = 5000;
+    scene.buyWing(0);
+    scene.flyFromHangar();
+  });
+  const parked = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const wing = scene.wings.sprites[0];
+    return {
+      count: scene.wings.liveCount(),
+      visible: wing.visible,
+      dx: Math.abs(wing.x - scene.ship.x),
+      dy: Math.abs(wing.y - scene.ship.y),
+    };
+  });
+  expect(parked.count).toBe(1);
+  expect(parked.visible).toBe(true);
+  expect(parked.dy).toBeGreaterThan(20);
+  await page.waitForTimeout(700);
+  const shots = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return scene.lasers.getChildren().filter((laser) => laser.active).length;
+  });
+  expect(shots).toBeGreaterThan(0);
+  await page.locator('#game canvas').screenshot({ path: '/tmp/wing-drone.png' });
   expect(crashLines(errors)).toEqual([]);
 });
 

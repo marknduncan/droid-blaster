@@ -21,7 +21,7 @@ export const HOW_TO_DROPS = [
 
 export const HOW_TO_SHOP = [
   'HANGAR OPENS BETWEEN WORLDS.',
-  'SPEND GOLD ON UPGRADES.',
+  'SPEND GOLD ON HULLS GUNS AND WINGS.',
 ];
 
 /** Pixel font is A-Z 0-9 . - ! so keep lines in that set. */

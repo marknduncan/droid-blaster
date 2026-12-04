@@ -13,6 +13,11 @@ import {
     buildScout,
     buildShieldPickup,
     buildShip,
+    buildKeelShip,
+    buildRakeShip,
+    buildBulkShip,
+    buildGlassShip,
+    buildWing,
     buildSmelter,
     buildSpreadPickup,
     buildTank,
@@ -28,6 +33,11 @@ const HUD_KEYS = ['hearts'] as const;
 
 const TEXTURE_KEYS = [
     'ship',
+    'ship-keel',
+    'ship-rake',
+    'ship-bulk',
+    'ship-glass',
+    'wing',
     'thrusters',
     'fturret',
     'enemy-scout',
@@ -59,6 +69,7 @@ let bakedFacing: TrixelFacing | null = null;
 
 const TRIXEL_ANIMS = [
     { key: 'thrust', texture: 'thrusters', start: 0, end: 3, frameRate: 10, repeat: -1 },
+    { key: 'wing', texture: 'wing', start: 0, end: 1, frameRate: 6, repeat: -1 },
     { key: 'laser', texture: 'laser', start: 0, end: 3, frameRate: 8, repeat: -1 },
     { key: 'turretLaser', texture: 'turretLaser', start: 0, end: 3, frameRate: 10, repeat: -1 },
     { key: 'turretLaserHot', texture: 'turretLaserHot', start: 0, end: 3, frameRate: 10, repeat: -1 },
@@ -96,6 +107,11 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
         }
     }
     addImage(scene, 'ship', rasterize(buildShip(), facing));
+    addImage(scene, 'ship-keel', rasterize(buildKeelShip(), facing));
+    addImage(scene, 'ship-rake', rasterize(buildRakeShip(), facing));
+    addImage(scene, 'ship-bulk', rasterize(buildBulkShip(), facing));
+    addImage(scene, 'ship-glass', rasterize(buildGlassShip(), facing));
+    addSheet(scene, 'wing', [0, 1].map((frame) => rasterize(buildWing(frame), facing)));
     addSheet(scene, 'thrusters', [0, 1, 2, 3].map((frame) => rasterize(buildThruster(frame), facing)));
     addSheet(scene, 'fturret', [0, 1, 2].map((frame) => rasterize(buildTurret(frame), facing)));
     addSheet(scene, 'enemy-scout', [0, 1].map((frame) => rasterize(buildScout(frame), facing)));

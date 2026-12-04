@@ -10,16 +10,111 @@ export const MAGNET_COST = 1200;
 export const SHIELD_MAX = 4;
 export const SHIELD_RECHARGE_MS = 2800;
 
+export const HULL_IDS = ['keel', 'rake', 'bulk', 'glass'] as const;
+export type HullId = (typeof HULL_IDS)[number];
+
+export type HullSpec = {
+  id: HullId;
+  name: string;
+  cost: number;
+  speed: number;
+  fireScale: number;
+  hearts: number;
+  spread: boolean;
+  texture: string;
+  blurb: string;
+};
+
+export const HULLS: HullSpec[] = [
+  {
+    id: 'keel',
+    name: 'KEEL',
+    cost: 0,
+    speed: 420,
+    fireScale: 1,
+    hearts: 0,
+    spread: false,
+    texture: 'ship-keel',
+    blurb: 'YOUR FIRST HULL.',
+  },
+  {
+    id: 'rake',
+    name: 'RAKE',
+    cost: 700,
+    speed: 520,
+    fireScale: 0.82,
+    hearts: 0,
+    spread: false,
+    texture: 'ship-rake',
+    blurb: 'FAST AND THIN.',
+  },
+  {
+    id: 'bulk',
+    name: 'BULK',
+    cost: 950,
+    speed: 330,
+    fireScale: 1.12,
+    hearts: 1,
+    spread: false,
+    texture: 'ship-bulk',
+    blurb: 'TOUGH AND SLOW.',
+  },
+  {
+    id: 'glass',
+    name: 'GLASS',
+    cost: 1200,
+    speed: 450,
+    fireScale: 1,
+    hearts: 0,
+    spread: true,
+    texture: 'ship-glass',
+    blurb: 'BUILT IN SPREAD.',
+  },
+];
+
+export const HULL_BY_ID: Record<HullId, HullSpec> = {
+  keel: HULLS[0],
+  rake: HULLS[1],
+  bulk: HULLS[2],
+  glass: HULLS[3],
+};
+
+export const WING_MAX = 2;
+export const WING_GUN_MAX = 2;
+export const WING_SLOT_COST = [550, 900];
+export const WING_GUN_COST = [0, 400, 750];
+export const WING_COOLDOWN_MS = [520, 360, 240];
+
+export type WingFit = {
+  owned: boolean;
+  gun: number;
+};
+
 export type Loadout = {
   credits: number;
+  hull: HullId;
+  ownedHulls: HullId[];
   gun: number;
   spread: boolean;
   shield: boolean;
   magnet: boolean;
+  wings: WingFit[];
 };
 
 export function freshLoadout(): Loadout {
-  return { credits: START_CREDITS, gun: 0, spread: false, shield: false, magnet: false };
+  return {
+    credits: START_CREDITS,
+    hull: 'keel',
+    ownedHulls: ['keel'],
+    gun: 0,
+    spread: false,
+    shield: false,
+    magnet: false,
+    wings: [
+      { owned: false, gun: 0 },
+      { owned: false, gun: 0 },
+    ],
+  };
 }
 
 export function nextGunCost(gun: number): number | null {
@@ -27,4 +122,19 @@ export function nextGunCost(gun: number): number | null {
     return null;
   }
   return GUN_COST[gun + 1] ?? null;
+}
+
+export function nextWingGunCost(gun: number): number | null {
+  if (gun >= WING_GUN_MAX) {
+    return null;
+  }
+  return WING_GUN_COST[gun + 1] ?? null;
+}
+
+export function hullSpec(id: HullId): HullSpec {
+  return HULL_BY_ID[id];
+}
+
+export function ownsHull(loadout: Loadout, id: HullId): boolean {
+  return loadout.ownedHulls.includes(id);
 }
