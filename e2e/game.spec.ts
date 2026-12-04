@@ -49,7 +49,7 @@ type PlayHook = {
   turning: boolean;
   viewFacing: 'right' | 'up';
   ship: { x: number; y: number; angle: number };
-  loadout: { credits: number; gun: number; spread: boolean; shield: boolean };
+  loadout: { credits: number; gun: number; spread: boolean; shield: boolean; magnet: boolean };
 };
 
 declare global {
@@ -323,33 +323,78 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
       mid: scene.loadout.credits,
       gold,
       kill,
-      spawnDist: gold ? Math.hypot(gold.x - scene.ship.x, gold.y - scene.ship.y) : 0,
+      magnet: scene.loadout.magnet,
     };
   });
   expect(dropped).toMatchObject({
     ok: true,
     before: 150,
     mid: 150,
+    magnet: false,
   });
   expect(dropped.gold).toMatchObject({ active: true, value: dropped.kill?.score });
   expect(dropped.gold?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
   expect(dropped.gold?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
   await page.waitForTimeout(500);
+  const sitting = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const gold = scene.golds.getChildren().find((child) => child.active);
+    return {
+      gold,
+      credits: scene.loadout.credits,
+    };
+  });
+  expect(sitting.credits).toBe(150);
+  expect(sitting.gold).toMatchObject({ active: true });
+  expect(sitting.gold?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
+  expect(sitting.gold?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
+  const collected = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const gold = scene.golds.getChildren().find((child) => child.active);
+    if (!gold) {
+      return { ok: false, credits: scene.loadout.credits };
+    }
+    scene.collectGold(gold);
+    return { ok: true, credits: scene.loadout.credits };
+  });
+  expect(collected).toEqual({ ok: true, credits: 150 + (dropped.kill?.score ?? 0) });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a hangar magnet pulls gold toward the ship', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const dropped = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.loadout.magnet = true;
+    const enemy = scene.enemies.getChildren().find((child) => child.active);
+    if (!enemy) {
+      return { ok: false, reason: 'no enemy' };
+    }
+    const kill = { x: enemy.x, y: enemy.y };
+    scene.defeatEnemy(enemy);
+    const gold = scene.golds.getChildren().find((child) => child.active);
+    return {
+      ok: true,
+      kill,
+      spawnDist: gold ? Math.hypot(gold.x - scene.ship.x, gold.y - scene.ship.y) : 0,
+    };
+  });
+  expect(dropped.ok).toBe(true);
+  await page.waitForTimeout(500);
   const pulled = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     const gold = scene.golds.getChildren().find((child) => child.active);
     if (!gold) {
-      return { ok: true, collected: true, dist: 0, credits: scene.loadout.credits };
+      return { collected: true, dist: 0 };
     }
-    const dist = Math.hypot(gold.x - scene.ship.x, gold.y - scene.ship.y);
-    scene.collectGold(gold);
-    return { ok: true, collected: false, dist, credits: scene.loadout.credits };
+    return {
+      collected: false,
+      dist: Math.hypot(gold.x - scene.ship.x, gold.y - scene.ship.y),
+    };
   });
-  expect(pulled.ok).toBe(true);
   if (!pulled.collected) {
     expect(pulled.dist).toBeLessThan(dropped.spawnDist ?? Number.POSITIVE_INFINITY);
   }
-  expect(pulled.credits).toBe(150 + (dropped.kill?.score ?? 0));
   expect(crashLines(errors)).toEqual([]);
 });
 

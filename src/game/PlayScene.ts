@@ -17,6 +17,7 @@ import {
   GUN_COOLDOWN_MS,
   HEART_COST,
   Loadout,
+  MAGNET_COST,
   nextGunCost,
   SHIELD_COST,
   SPREAD_COST,
@@ -240,7 +241,9 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'play') {
       this.tryFire();
       this.updateEnemies();
-      this.golds.pullToward(this.ship.x, this.ship.y, this.time.now);
+      if (this.loadout.magnet) {
+        this.golds.pullToward(this.ship.x, this.ship.y, this.time.now);
+      }
     }
   }
 
@@ -699,10 +702,10 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
     this.settingsMenu.setVisible(false);
-    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 64, 'GOLD 0', 2);
+    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 88, 'GOLD 0', 2);
     this.shopCredits.image.setOrigin(0.5).setDepth(202);
     this.shopCredits.setVisible(false);
-    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.shopItems());
+    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 44, this.shopItems());
     this.shopMenu.setVisible(false);
     this.howToBack = new PixelMenu(this, width / 2 - 40, height - 88, [
       { id: 'back', text: () => 'BACK', activate: () => this.closeHowTo() },
@@ -966,6 +969,11 @@ export class PlayScene extends Phaser.Scene {
         activate: () => this.buyShield(),
       },
       {
+        id: 'magnet',
+        text: () => (this.loadout.magnet ? 'MAGNET  FITTED' : `MAGNET  ${MAGNET_COST}`),
+        activate: () => this.buyMagnet(),
+      },
+      {
         id: 'heart',
         text: () => heartText,
         activate: () => this.buyHeart(),
@@ -1013,6 +1021,14 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.loadout.shield = true;
+    this.refreshShop();
+  }
+
+  private buyMagnet() {
+    if (this.loadout.magnet || !this.spend(MAGNET_COST)) {
+      return;
+    }
+    this.loadout.magnet = true;
     this.refreshShop();
   }
 
