@@ -138,3 +138,21 @@ export function hullSpec(id: HullId): HullSpec {
 export function ownsHull(loadout: Loadout, id: HullId): boolean {
   return loadout.ownedHulls.includes(id);
 }
+
+export function canFitWing(loadout: Loadout): boolean {
+  return loadout.wings.some((wing) => !wing.owned || wing.gun < WING_GUN_MAX);
+}
+
+export function grantWing(loadout: Loadout): boolean {
+  const empty = loadout.wings.find((wing) => !wing.owned);
+  if (empty) {
+    empty.owned = true;
+    return true;
+  }
+  const upgradable = loadout.wings.find((wing) => wing.owned && wing.gun < WING_GUN_MAX);
+  if (upgradable) {
+    upgradable.gun += 1;
+    return true;
+  }
+  return false;
+}

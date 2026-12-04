@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
-import { Heading, headingVec, leftTheRear } from './layout';
+import { applyPickupDrift, Heading, leftTheRear } from './layout';
 
-const DRIFT = 140;
 const MAGNET_START = 70;
 const MAGNET_MAX = 520;
 const MAGNET_ACCEL = 0.55;
@@ -21,8 +20,7 @@ export class Gold extends Phaser.Physics.Arcade.Sprite {
     this.enableBody(true, x, y, true, true);
     const radius = Math.max(10, Math.round(Math.min(this.width, this.height) * 0.42));
     this.setCircle(radius);
-    const forward = headingVec(heading);
-    this.setVelocity(-forward.x * DRIFT, -forward.y * DRIFT);
+    applyPickupDrift(this, heading);
     this.setAngle(0);
     this.setDepth(5);
     if (this.scene.anims.exists('gold')) {

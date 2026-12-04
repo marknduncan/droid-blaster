@@ -15,6 +15,7 @@ export const HOW_TO_DROPS = [
   { icon: 'shield', line: 'SHIELD. SOAKS ENEMY FIRE.' },
   { icon: 'spread', line: 'SPREAD. THREE SHOTS.' },
   { icon: 'heart', line: 'HEART. EXTRA HEART SLOT.' },
+  { icon: 'wing', line: 'WING. A GUN DRONE.' },
   { icon: 'gold', line: 'GOLD. SPEND IT IN HANGAR.' },
   { icon: 'cube', line: 'CUBE. STORY LOGS IN DATA.' },
 ] as const;

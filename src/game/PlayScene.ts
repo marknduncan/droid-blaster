@@ -16,7 +16,9 @@ import {
   pipsForHeart,
 } from './hearts';
 import {
+  canFitWing,
   freshLoadout,
+  grantWing,
   GUN_COOLDOWN_MS,
   HEART_COST,
   HULLS,
@@ -575,7 +577,7 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private collectPowerUp(pickup: PowerUp) {
+  collectPowerUp(pickup: PowerUp) {
     if (!pickup.active || this.mode === 'over') {
       return;
     }
@@ -585,6 +587,12 @@ export class PlayScene extends Phaser.Scene {
     playSfx(this, PICKUP_SFX.power);
     if (kind === 'heart') {
       this.addHeartContainer();
+      this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
+      return;
+    }
+    if (kind === 'wing') {
+      grantWing(this.loadout);
+      this.wings.snap(this.loadout, this.heading(), this.ship.x, this.ship.y);
       this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
       return;
     }
@@ -644,6 +652,7 @@ export class PlayScene extends Phaser.Scene {
     this.powerUps.tryDrop(x, y, {
       level: this.level,
       canGainHeart: this.heartCount < HEART_MAX_COUNT,
+      canGainWing: canFitWing(this.loadout),
       heading: this.heading(),
     });
     if (this.enemies.countActive(true) === 0) {
@@ -665,7 +674,6 @@ export class PlayScene extends Phaser.Scene {
     }
     this.mode = 'wave';
     this.waveEvent?.remove(false);
-    this.keepPickupsOnField();
     const sector = sectorById(this.sector);
     if (this.waveIndex >= sector.waves.length - 1) {
       this.completeSector();
@@ -767,6 +775,9 @@ export class PlayScene extends Phaser.Scene {
     if (kind === 'heart') {
       return 'HEART';
     }
+    if (kind === 'wing') {
+      return 'WING';
+    }
     return 'SPREAD';
   }
 
@@ -774,7 +785,7 @@ export class PlayScene extends Phaser.Scene {
     if (kind === 'rapid') {
       return hex(COLOR.gold);
     }
-    if (kind === 'shield') {
+    if (kind === 'shield' || kind === 'wing') {
       return hex(COLOR.glass);
     }
     return hex(COLOR.hull);
@@ -1576,20 +1587,6 @@ export class PlayScene extends Phaser.Scene {
     const forward = headingVec(this.heading());
     const dist = Math.round((this.ship.width + this.thruster.width) / 2 - 16);
     this.thruster.setPosition(this.ship.x - forward.x * dist, this.ship.y - forward.y * dist);
-  }
-
-  private keepPickupsOnField() {
-    const { width, height } = this.scale;
-    const clampPickup = (sprite: Phaser.Physics.Arcade.Sprite) => {
-      if (!sprite.active) {
-        return;
-      }
-      sprite.x = Phaser.Math.Clamp(sprite.x, 48, width - 48);
-      sprite.y = Phaser.Math.Clamp(sprite.y, 96, height - 96);
-    };
-    this.powerUps.getChildren().forEach((child) => clampPickup(child as PowerUp));
-    this.golds.getChildren().forEach((child) => clampPickup(child as Gold));
-    this.cubes.getChildren().forEach((child) => clampPickup(child as DataCube));
   }
 
   private fitShipBody() {

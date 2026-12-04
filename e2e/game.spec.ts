@@ -14,6 +14,13 @@ type CubeHook = {
   cubeId: string;
 };
 
+type PowerHook = {
+  active: boolean;
+  x: number;
+  y: number;
+  kind: string;
+};
+
 type EnemyHook = {
   active: boolean;
   kind: string;
@@ -74,9 +81,14 @@ type PlayHook = {
   hp: number;
   golds: { getChildren: () => GoldHook[] };
   cubes: { getChildren: () => CubeHook[] };
+  powerUps: {
+    drop: (x: number, y: number, kind: string, heading: 'right' | 'up') => PowerHook | null;
+    getChildren: () => PowerHook[];
+  };
   defeatEnemy: (enemy: EnemyHook) => void;
   collectGold: (nugget: GoldHook) => void;
   collectCube: (cube: CubeHook) => void;
+  collectPowerUp: (pickup: PowerHook) => void;
   openDataMenu: () => void;
   readCube: (id: string) => void;
   hurtShip: () => void;
@@ -584,6 +596,104 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
     credits: 150 + (dropped.kill?.score ?? 0),
     sfx: 'pickup-gold',
   });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a wing drop drifts along the shot axis and fits a companion', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const dropped = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.powerUps.getChildren().forEach((child) => {
+      const sprite = child as unknown as { active: boolean; disableBody: (a: boolean, b: boolean) => void };
+      if (sprite.active) {
+        sprite.disableBody(true, true);
+      }
+    });
+    const spawn = { x: 960, y: 300 };
+    const pickup = scene.powerUps.drop(spawn.x, spawn.y, 'wing', scene.viewFacing);
+    return {
+      ok: Boolean(pickup?.active),
+      spawn,
+      pickup,
+      facing: scene.viewFacing,
+      owned: scene.loadout.wings.filter((wing) => wing.owned).length,
+      size: pickup ? { w: (pickup as unknown as { width: number; height: number }).width, h: (pickup as unknown as { width: number; height: number }).height } : null,
+    };
+  });
+  expect(dropped).toMatchObject({ ok: true, owned: 0 });
+  expect(dropped.pickup?.kind).toBe('wing');
+  await page.waitForTimeout(500);
+  const drifted = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const pickup = scene.powerUps.getChildren().find((child) => child.active && child.kind === 'wing');
+    return {
+      pickup,
+      facing: scene.viewFacing,
+      owned: scene.loadout.wings.filter((wing) => wing.owned).length,
+    };
+  });
+  expect(drifted.pickup).toMatchObject({ active: true, kind: 'wing' });
+  if (drifted.facing === 'up') {
+    expect(drifted.pickup?.y ?? 0).toBeGreaterThan(dropped.spawn?.y ?? 0);
+    expect(drifted.pickup?.x).toBeCloseTo(dropped.spawn?.x ?? 0, 0);
+  } else {
+    expect(drifted.pickup?.x ?? 0).toBeLessThan(dropped.spawn?.x ?? 0);
+    expect(drifted.pickup?.y).toBeCloseTo(dropped.spawn?.y ?? 0, 0);
+  }
+  const collected = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const pickup = scene.powerUps.getChildren().find((child) => child.active && child.kind === 'wing');
+    if (!pickup) {
+      return { ok: false, owned: 0, drones: 0 };
+    }
+    scene.collectPowerUp(pickup);
+    return {
+      ok: true,
+      owned: scene.loadout.wings.filter((wing) => wing.owned).length,
+      drones: scene.wings.liveCount(),
+    };
+  });
+  expect(collected).toEqual({ ok: true, owned: 1, drones: 1 });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('rapid heart and cube drops all drift along the shot axis', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const dropped = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.powerUps.getChildren().forEach((child) => {
+      const sprite = child as unknown as { active: boolean; disableBody: (a: boolean, b: boolean) => void };
+      if (sprite.active) {
+        sprite.disableBody(true, true);
+      }
+    });
+    const heading = scene.viewFacing;
+    const x = scene.ship.x + 220;
+    const y = scene.ship.y;
+    scene.powerUps.drop(x, y - 40, 'rapid', heading);
+    scene.powerUps.drop(x, y + 40, 'heart', heading);
+    scene.cubes.drop(x, y, 'keel-yard', heading);
+    return { x, y, heading };
+  });
+  await page.waitForTimeout(500);
+  const drifted = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const rapid = scene.powerUps.getChildren().find((child) => child.active && child.kind === 'rapid');
+    const heart = scene.powerUps.getChildren().find((child) => child.active && child.kind === 'heart');
+    const cube = scene.cubes.getChildren().find((child) => child.active);
+    return { rapid, heart, cube, heading: scene.viewFacing };
+  });
+  const axis = drifted.heading === 'up' ? 'y' : 'x';
+  const along = (sprite: { x: number; y: number } | undefined) => (axis === 'y' ? sprite?.y ?? 0 : sprite?.x ?? 0);
+  if (axis === 'y') {
+    expect(along(drifted.rapid)).toBeGreaterThan(dropped.y - 40);
+    expect(along(drifted.heart)).toBeGreaterThan(dropped.y + 40);
+    expect(along(drifted.cube)).toBeGreaterThan(dropped.y);
+  } else {
+    expect(along(drifted.rapid)).toBeLessThan(dropped.x);
+    expect(along(drifted.heart)).toBeLessThan(dropped.x);
+    expect(along(drifted.cube)).toBeLessThan(dropped.x);
+  }
   expect(crashLines(errors)).toEqual([]);
 });
 

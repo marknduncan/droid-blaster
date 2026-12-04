@@ -150,6 +150,18 @@ export function enemyBounds(heading: Heading, width: number, height: number): Pl
   };
 }
 
+/** Speed every pickup uses so gold, cubes, powerups, and wings drift the same way. */
+export const PICKUP_DRIFT = 140;
+
+export function applyPickupDrift(
+  sprite: { setVelocity: (x: number, y: number) => unknown },
+  heading: Heading,
+  speed = PICKUP_DRIFT,
+): void {
+  const forward = headingVec(heading);
+  sprite.setVelocity(-forward.x * speed, -forward.y * speed);
+}
+
 /** True once a drifting pickup has left the rear of the field. Incoming off-screen drops stay. */
 export function leftTheRear(sprite: { x: number; y: number; body?: { velocity?: { x: number; y: number } } | null; scene: { scale: { width: number; height: number } } }): boolean {
   const vx = sprite.body?.velocity?.x ?? 0;

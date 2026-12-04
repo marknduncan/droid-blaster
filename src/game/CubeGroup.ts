@@ -1,7 +1,5 @@
 import Phaser from 'phaser';
-import { Heading, headingVec, leftTheRear } from './layout';
-
-const DRIFT = 140;
+import { applyPickupDrift, Heading, leftTheRear } from './layout';
 
 export class DataCube extends Phaser.Physics.Arcade.Sprite {
   cubeId = '';
@@ -16,8 +14,7 @@ export class DataCube extends Phaser.Physics.Arcade.Sprite {
     this.enableBody(true, x, y, true, true);
     const radius = Math.max(10, Math.round(Math.min(this.width, this.height) * 0.42));
     this.setCircle(radius);
-    const forward = headingVec(heading);
-    this.setVelocity(-forward.x * DRIFT, -forward.y * DRIFT);
+    applyPickupDrift(this, heading);
     this.setAngle(0);
     this.setDepth(5);
     if (this.scene.anims.exists('cube')) {

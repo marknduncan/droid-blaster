@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { HEART_DROP_LEVEL } from './hearts';
-import { Heading, headingVec } from './layout';
+import { applyPickupDrift, Heading, leftTheRear } from './layout';
 
 export const TIMED_POWER_UP_KINDS = ['rapid', 'shield', 'spread'] as const;
 export type TimedPowerUpKind = (typeof TIMED_POWER_UP_KINDS)[number];
 
-export const POWER_UP_KINDS = [...TIMED_POWER_UP_KINDS, 'heart'] as const;
+export const POWER_UP_KINDS = [...TIMED_POWER_UP_KINDS, 'heart', 'wing'] as const;
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 
 export const POWER_UP_DURATION_MS: Record<TimedPowerUpKind, number> = {
@@ -15,16 +15,18 @@ export const POWER_UP_DURATION_MS: Record<TimedPowerUpKind, number> = {
 };
 
 export function isTimedPowerUp(kind: PowerUpKind): kind is TimedPowerUpKind {
-  return kind !== 'heart';
+  return kind === 'rapid' || kind === 'shield' || kind === 'spread';
 }
 
 /** Share of rare drops that become a heart container once higher levels unlock it. */
 const HEART_DROP_WEIGHT = 0.22;
+const WING_DROP_WEIGHT = 0.2;
 const PITY_KILLS = 3;
 
 export type DropContext = {
   level: number;
   canGainHeart: boolean;
+  canGainWing: boolean;
   heading: Heading;
 };
 
@@ -51,14 +53,14 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
   spawn(x: number, y: number, kind: PowerUpKind, heading: Heading) {
     this.kind = kind;
     this.setTexture(kind);
+    if (typeof this.setFrame === 'function' && this.frame) {
+      this.setFrame(0);
+    }
     this.enableBody(true, x, y, true, true);
-    const radius = Math.max(12, Math.round(Math.min(this.width, this.height) * 0.42));
+    const radius = Math.max(10, Math.round(Math.min(this.width, this.height, 48) * 0.42));
     this.setCircle(radius);
-    const forward = headingVec(heading);
-    const perp = { x: -forward.y, y: forward.x };
-    const drift = Phaser.Math.Between(-36, 36);
-    this.setVelocity(-forward.x * 150 + perp.x * drift, -forward.y * 150 + perp.y * drift);
-    this.setAngle(Phaser.Math.RadToDeg(Math.atan2(-forward.y, -forward.x)));
+    applyPickupDrift(this, heading);
+    this.setAngle(0);
     this.setDepth(5);
     if (this.scene.anims.exists(kind)) {
       this.play(kind, true);
@@ -70,9 +72,7 @@ export class PowerUp extends Phaser.Physics.Arcade.Sprite {
     if (!this.active) {
       return;
     }
-    const width = this.scene.scale.width;
-    const height = this.scene.scale.height;
-    if (this.x < -40 || this.x > width + 40 || this.y < -40 || this.y > height + 40) {
+    if (leftTheRear(this)) {
       this.disableBody(true, true);
     }
   }
@@ -113,10 +113,22 @@ export class PowerUpGroup extends Phaser.Physics.Arcade.Group {
     return true;
   }
 
+  drop(x: number, y: number, kind: PowerUpKind, heading: Heading): PowerUp | null {
+    const pickup = this.getFirstDead(false) as PowerUp | null;
+    if (!pickup) {
+      return null;
+    }
+    pickup.spawn(x, y, kind, heading);
+    return pickup;
+  }
+
   private pickKind(context: DropContext): PowerUpKind {
     const heartUnlocked = context.canGainHeart && context.level >= HEART_DROP_LEVEL;
     if (heartUnlocked && Math.random() < HEART_DROP_WEIGHT) {
       return 'heart';
+    }
+    if (context.canGainWing && Math.random() < WING_DROP_WEIGHT) {
+      return 'wing';
     }
     return TIMED_POWER_UP_KINDS[Phaser.Math.Between(0, TIMED_POWER_UP_KINDS.length - 1)];
   }
