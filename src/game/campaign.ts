@@ -1,4 +1,5 @@
 import { EnemyKind } from './Enemy';
+import type { StoryPage } from './story';
 
 export type Formation = 'line' | 'stagger' | 'pincer' | 'wall' | 'swarm' | 'boss';
 
@@ -12,8 +13,7 @@ export type DataCubeDef = {
   id: string;
   wave: number;
   title: string;
-  from: string;
-  lines: string[];
+  entry: StoryPage;
 };
 
 export type Sector = {
@@ -22,17 +22,16 @@ export type Sector = {
   music: 'overview' | 'foundry' | 'glass' | 'core';
   spaceKey: string;
   tint: number;
-  brief: string[];
+  brief: StoryPage[];
   waves: WaveDef[];
   cubes: DataCubeDef[];
 };
 
-export const WIN_LINES = [
-  'The controller goes dark. The tow locks spring open.',
-  'The Linnet flies on your wing all the way home.',
-  'Port - Returning tug. How many aboard?',
-  'Linnet - Twelve.',
-  'Port - Give me their names.',
+export const RETURN_TO_PORT: StoryPage[] = [
+  { source: 'log', text: 'When the controller goes dark, the tow locks spring open. The Linnet flies on your wing all the way home.' },
+  { source: 'port', text: 'Returning tug, how many aboard?' },
+  { source: 'skipper', text: 'Twelve.' },
+  { source: 'port', text: 'Give me their names.' },
 ];
 
 // Each briefing after the first picks up at the previous boss's defeat.
@@ -45,12 +44,12 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: [
-      'On rescue watch near Antares your copilot wakes to her own voice.',
-      'Radio - My canopy is gone. I can see the yard lights.',
-      'Ren - Hear that cough? My call. Six years ago. You came for me.',
-      'You - Key twice if you can hear us.',
-      'Two clicks cut across the recording.',
-      'Ren - Inside the yard. Get us past the Warden.',
+      { source: 'log', text: 'On rescue watch, you hear a distress call from Breakwater Yard. Beside you, Ren wakes to the sound of her own voice.' },
+      { source: 'recording', text: 'My canopy is gone. I can see the yard lights.' },
+      { source: 'ren', text: "Hear that cough? That's me, six years ago. You came for me." },
+      { source: 'pilot', text: 'If you can hear us, key your radio twice.' },
+      { source: 'log', text: 'Two clicks cut across the recording.' },
+      { source: 'ren', text: "They're inside the yard. Get us past the Warden." },
     ],
     waves: [
       { name: 'RING MICE', formation: 'line', ships: ['scout', 'scout', 'scout', 'scout'] },
@@ -65,23 +64,13 @@ export const SECTORS: Sector[] = [
         id: 'keel-yard',
         wave: 1,
         title: 'CALL 86',
-        from: 'PORT ARCHIVE',
-        lines: [
-          'Pilot recovered. One cracked rib.',
-          'Ren asked for a copy so her sister could hear the rescue.',
-          'A second copy went to the yard for the insurance claim.',
-        ],
+        entry: { source: 'archive', text: 'Pilot recovered, one cracked rib. Ren asked for a copy of the call for her sister. The yard took a second copy for the insurance claim.' },
       },
       {
         id: 'keel-warden',
         wave: 4,
         title: 'BERTH NINE',
-        from: 'NIGHT DISPATCHER',
-        lines: [
-          'The Linnet missed her berth again.',
-          'They told me to put her down as out on a call.',
-          'I left her light on.',
-        ],
+        entry: { source: 'dispatcher', text: 'The Linnet missed her berth again. They told me to mark her out on a call, so I did. I left her light on.' },
       },
     ],
   },
@@ -92,12 +81,10 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
     brief: [
-      'With the Warden down you trace the clicks to the tug Linnet.',
-      'Ren - Salvage can only sell a ship if nobody is aboard.',
-      'The Linnet picked up survivors from ships the yard sold as empty.',
-      'Her last report said twelve aboard. The yard seized her.',
-      'Ren - There she is on the scrap belt. Still marked empty.',
-      'Stop the cutter before it opens her cabin.',
+      { source: 'log', text: 'With the Warden down, you trace the clicks to a missing rescue tug, the Linnet.' },
+      { source: 'ren', text: "The yard can sell an empty ship, but not an occupied one. The Linnet found survivors on ships they'd already sold." },
+      { source: 'log', text: 'Her last report listed twelve aboard. Before she could reach port, the yard seized her.' },
+      { source: 'ren', text: 'There, on the scrap belt. Still marked empty. Stop that cutter before it opens her cabin.' },
     ],
     waves: [
       { name: 'SPARKS', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
@@ -112,23 +99,13 @@ export const SECTORS: Sector[] = [
         id: 'foundry-heat',
         wave: 2,
         title: 'CREW MANIFEST',
-        from: 'SALES DESK',
-        lines: [
-          'We can sell an empty ship. Not an occupied one.',
-          'Strike the twelve from the port copy.',
-          'Use my stamp.',
-        ],
+        entry: { source: 'sales', text: 'The tug copy says twelve aboard. Before you send the port copy, strike those names. Use my stamp.' },
       },
       {
         id: 'foundry-smelter',
         wave: 4,
         title: 'NIGHT DELIVERY',
-        from: 'LINNET STEWARD',
-        lines: [
-          'Someone put twelve blankets through the stores hatch.',
-          'No delivery slip. Just a note.',
-          'Please send them back when you get home.',
-        ],
+        entry: { source: 'steward', text: 'Someone put twelve blankets through the stores hatch. No delivery slip, just a note: "Please send them back when you get home."' },
       },
     ],
   },
@@ -139,11 +116,9 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
     brief: [
-      'The cutter stops. A hand wipes the frost off a cabin window.',
-      'The crew is alive but the tow locks still hold.',
-      'On the radio Ren hears the same cough start over.',
-      'Ren - The yard loops my call to bring more rescuers here.',
-      'Silence Glass Relay. Listen for anyone else.',
+      { source: 'log', text: 'As the cutter stops, a hand wipes frost off a cabin window. The crew is alive, but the tow locks still hold.' },
+      { source: 'ren', text: "There it is again, the same cough. They're playing my call on a loop to bring more rescuers here." },
+      { source: 'pilot', text: "Let's silence Glass Relay. If anyone else is out here, I want to hear them." },
     ],
     waves: [
       { name: 'SHARDS', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
@@ -158,22 +133,13 @@ export const SECTORS: Sector[] = [
         id: 'glass-memo',
         wave: 1,
         title: 'BEACON REPAIR',
-        from: 'LINNET MECHANIC',
-        lines: [
-          'They took our microphone but left the tow beacon.',
-          'I can reach its test key with a spoon handle.',
-          'Whoever hears us needs to know this is a trap.',
-        ],
+        entry: { source: 'mechanic', text: "They took our microphone, but left the tow beacon. I can reach its test key with a spoon handle. If another pilot answers, I'll tap over the call." },
       },
       {
         id: 'glass-knight',
         wave: 4,
         title: 'PLAYBACK SLIP',
-        from: 'RELAY OPERATOR',
-        lines: [
-          'The clean recording brought in no ships.',
-          'Put the one with the cough back on.',
-        ],
+        entry: { source: 'operator', text: 'The clean recording brought in no ships. Put the one with the cough back on.' },
       },
     ],
   },
@@ -184,10 +150,9 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space-core',
     tint: 0xe07070,
     brief: [
-      'The relay goes quiet. A click. Then another farther out.',
-      'Ren - Different beacons. The other rescue crews are alive.',
-      'Every cradle leads back to one dispatch carrier.',
-      'Break the lock controller. Leave the carrier whole.',
+      { source: 'log', text: 'In the quiet after the relay goes down, you hear a click. Then another, farther out.' },
+      { source: 'ren', text: "Different beacons. The other crews are alive, and every tow cable leads back to that carrier." },
+      { source: 'pilot', text: 'Just the lock controller, then. Leave the carrier whole.' },
     ],
     waves: [
       { name: 'OPENERS', formation: 'stagger', ships: ['gunner', 'raider', 'tank', 'raider', 'gunner'] },
@@ -202,22 +167,13 @@ export const SECTORS: Sector[] = [
         id: 'core-log',
         wave: 3,
         title: 'TOW RECEIPTS',
-        from: 'DISPATCH CLERK',
-        lines: [
-          'Eight rescue ships answered call 86 this month.',
-          'Eight towing fees. Not one return ticket.',
-        ],
+        entry: { source: 'clerk', text: 'This month, eight rescue ships answered call 86. Eight towing fees, not one return ticket.' },
       },
       {
         id: 'core-last',
         wave: 4,
         title: 'ROLL CALL',
-        from: 'LINNET SKIPPER',
-        lines: [
-          'I wrote all twelve names inside the cabin hatch.',
-          'My own is last.',
-          'If the paper copy goes missing we still have that door.',
-        ],
+        entry: { source: 'skipper', text: 'I wrote all twelve names inside the cabin hatch. Mine is last. If the paper copy goes missing, we still have that door.' },
       },
     ],
   },

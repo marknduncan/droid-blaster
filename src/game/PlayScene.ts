@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
-import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
+import { cubeById, cubeForWave, DataCubeDef, isLastSector, RETURN_TO_PORT, sectorById, slotsFor } from './campaign';
 import { Enemy, IncomingShot, threatRank } from './Enemy';
 import { GAME_TITLE, HOW_TO_TITLE } from './brand';
 import { HangarTab, HangarView, hangarPreviewFromLoadout } from './HangarView';
 import { HowToView } from './HowToView';
+import { StoryView } from './StoryView';
+import type { StoryPage } from './story';
 import {
   frameForPips,
   HEART_MAX_COUNT,
@@ -118,6 +120,7 @@ export class PlayScene extends Phaser.Scene {
   private hitSound!: Phaser.Sound.BaseSound;
   overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' | 'data' = 'none';
   private shopReadyAt = 0;
+  private readonly menuEvents = new WeakSet<KeyboardEvent>();
   private storyReadyAt = 0;
   storyPhase: 'brief' | 'win' | 'cube' = 'brief';
   private archiveFrom: 'hangar' | 'win' = 'hangar';
@@ -144,8 +147,10 @@ export class PlayScene extends Phaser.Scene {
   private howTo!: HowToView;
   private howToBack!: PixelMenu;
   private howToFrom: 'over' | 'pause' = 'over';
-  private storyLabels: PixelLabel[] = [];
-  private storyMenu!: PixelMenu;
+  private story!: StoryView;
+  private storyPages: StoryPage[] = [];
+  private storyIndex = 0;
+  private storyTitle = '';
   loadout: Loadout = freshLoadout();
   private turning = false;
   private playHeading: PlayHeading = currentHeading();
@@ -891,17 +896,19 @@ export class PlayScene extends Phaser.Scene {
     ]);
     this.howToBack.setVisible(false);
     this.howTo = new HowToView(this);
-    for (let index = 0; index < 6; index += 1) {
-      const label = new PixelLabel(this, width / 2, 168 + index * 40, ' ', 2);
-      label.image.setOrigin(0.5).setDepth(202);
-      label.setVisible(false);
-      this.storyLabels.push(label);
-    }
-    this.storyMenu = new PixelMenu(this, width / 2 - 70, height - 88, []);
-    this.storyMenu.setVisible(false);
+    this.story = new StoryView(this, () => {
+      if (this.overlayKind === 'story' && this.storyIndex > 0) {
+        this.storyIndex--;
+        this.showStoryPage();
+      }
+    });
   }
 
   private onMenuKey(event: KeyboardEvent) {
+    // Phaser replays its queue when another key arrives in the same frame.
+    // Never let one physical press act on two pages (or on the next menu).
+    if (this.menuEvents.has(event)) return;
+    this.menuEvents.add(event);
     if (this.overlayKind === 'howto') {
       if (this.isPauseKey(event)) {
         this.closeHowTo();
@@ -911,8 +918,8 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     if (this.overlayKind === 'story') {
-      if (this.time.now >= this.storyReadyAt) {
-        this.storyMenu.handleKey(event);
+      if (!event.repeat && this.time.now >= this.storyReadyAt) {
+        this.story.handleKey(event);
       }
       return;
     }
@@ -923,7 +930,7 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     if (this.overlayKind === 'data') {
-      this.dataMenu.handleKey(event);
+      if (!event.repeat) this.dataMenu.handleKey(event);
       return;
     }
     if (this.isPauseKey(event)) {
@@ -1001,7 +1008,7 @@ export class PlayScene extends Phaser.Scene {
     this.dataMenu.setVisible(false);
     this.hideCubeIcons();
     this.hideHowTo();
-    this.hideStory();
+    this.story.hide();
     if (!this.turning && this.physics.world.isPaused) {
       this.physics.world.resume();
     }
@@ -1029,6 +1036,11 @@ export class PlayScene extends Phaser.Scene {
     if (this.overlayKind !== 'story') {
       return;
     }
+    if (this.storyIndex + 1 < this.storyPages.length) {
+      this.storyIndex++;
+      this.showStoryPage();
+      return;
+    }
     if (this.storyPhase === 'cube') {
       const id = this.readingCube?.id;
       this.unreadCubes = this.unreadCubes.filter((item) => item !== id);
@@ -1050,47 +1062,38 @@ export class PlayScene extends Phaser.Scene {
     this.flyFromHangar();
   }
 
-  private openStory(phase: 'brief' | 'win' | 'cube') {
+  private openStory(phase: 'brief' | 'win' | 'cube', index = 0) {
+    const sector = sectorById(this.sector);
+    if (phase === 'cube') {
+      if (!this.readingCube) return;
+      this.storyTitle = this.readingCube.title;
+      this.storyPages = [this.readingCube.entry];
+    } else {
+      this.storyTitle = phase === 'win' ? GAME_TITLE : sector.name;
+      this.storyPages = phase === 'win' ? RETURN_TO_PORT : sector.brief;
+    }
+    this.storyIndex = index;
     this.storyPhase = phase;
     this.overlayKind = 'story';
     this.mode = 'wave';
     this.storyReadyAt = this.time.now + 400;
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
-    const sector = sectorById(this.sector);
-    const cube = this.readingCube;
-    const cubeLines = cube ? [`From ${cube.from}.`, ...cube.lines] : [];
-    const lines = phase === 'win' ? WIN_LINES : phase === 'cube' ? cubeLines : sector.brief;
-    const title = phase === 'win' ? GAME_TITLE : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
-    this.pauseTitle.setText(title);
-    this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
-    this.pauseTitle.setVisible(true);
+    this.pauseTitle.setVisible(false);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
     this.hangar.setVisible(false);
     this.dataMenu.setVisible(false);
     this.hideHowTo();
-    this.syncCubeIcons(phase === 'cube');
-    this.storyLabels.forEach((label, index) => {
-      const line = lines[index];
-      if (!line) {
-        label.setVisible(false);
-        return;
-      }
-      label.setText(line);
-      label.setVisible(true);
-    });
-    const items = [{ id: 'go', text: () => 'CONTINUE', activate: () => this.continueStory() }];
-    if (phase === 'win' && this.collectedCubes.length) {
-      items.push({ id: 'data', text: () => 'DATA', activate: () => this.openDataMenu('win') });
-    }
-    this.storyMenu.setItems(items);
-    this.storyMenu.setVisible(true);
+    this.hideCubeIcons();
+    this.showStoryPage();
   }
 
-  private hideStory() {
-    this.storyLabels.forEach((label) => label.setVisible(false));
-    this.storyMenu.setVisible(false);
+  private showStoryPage() {
+    const atPort = this.storyPhase === 'win' && this.storyIndex === this.storyPages.length - 1;
+    this.story.show(this.storyTitle, this.storyPages, this.storyIndex,
+      this.storyPhase === 'brief' ? 'ENTER HANGAR' : this.storyPhase === 'cube' ? 'BACK TO DATA' : 'FINISH',
+      () => this.continueStory(), atPort && this.collectedCubes.length ? () => this.openDataMenu('win') : undefined);
   }
 
   cueMusic() {
@@ -1136,7 +1139,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private openShop(title: string) {
-    this.hideStory();
+    this.story.hide();
     this.overlayKind = 'shop';
     this.mode = 'wave';
     this.shopReadyAt = this.time.now + 500;
@@ -1370,7 +1373,7 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.archiveFrom = from;
-    this.hideStory();
+    this.story.hide();
     this.overlayKind = 'data';
     this.mode = 'wave';
     this.physics.world.pause();
@@ -1407,7 +1410,9 @@ export class PlayScene extends Phaser.Scene {
       {
         id: 'back',
         text: () => 'BACK',
-        activate: () => this.archiveFrom === 'win' ? this.openStory('win') : this.openShop(sectorById(this.sector).name),
+        activate: () => this.archiveFrom === 'win'
+          ? this.openStory('win', RETURN_TO_PORT.length - 1)
+          : this.openShop(sectorById(this.sector).name),
       },
     ];
   }

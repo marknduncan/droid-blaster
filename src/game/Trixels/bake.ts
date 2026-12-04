@@ -26,6 +26,7 @@ import {
     buildTurret,
 } from './models';
 import { COLOR, mix } from './palette';
+import { buildPortrait, PORTRAIT_IDS } from './portraits';
 import { rasterize, TrixelSprite } from './rasterizer';
 import { TrixelFacing } from './view';
 
@@ -91,8 +92,16 @@ const TRIXEL_ANIMS = [
     { key: 'explode', texture: 'explosion', start: 0, end: 7, frameRate: 16, repeat: 0 },
 ] as const;
 
-/** Build the trixel textures for one facing. A view turn rebakes the world; HUD hearts stay east. */
+/** Build the trixel textures for one facing. A view turn never rotates HUD art. */
 export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing): void {
+    // Not world texture keys: keep these images (and their live HUD bindings)
+    // intact across turns. Check this manager even if the facing is unchanged.
+    for (const id of PORTRAIT_IDS) {
+        const key = `portrait-${id}`;
+        if (!scene.textures.exists(key)) {
+            addImage(scene, key, buildPortrait(id));
+        }
+    }
     if (bakedFacing === facing && scene.textures.exists('ship')) {
         return;
     }

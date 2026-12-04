@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GAME_TITLE } from '../src/game/brand';
-import { SECTORS, WIN_LINES } from '../src/game/campaign';
+import { RETURN_TO_PORT, SECTORS } from '../src/game/campaign';
+import { SOURCES, type StoryPage, wrapStory } from '../src/game/story';
 import { layoutText } from '../src/game/Trixels/font';
 
 type GoldHook = {
@@ -73,12 +74,18 @@ type EnemyHook = {
   ) => void;
 };
 
+type LabelHook = { image: { visible: boolean; texture: { key: string } } };
 type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
   overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' | 'data';
   storyPhase: 'brief' | 'win' | 'cube';
-  storyLabels: { image: { visible: boolean; texture: { key: string } } }[];
+  story: {
+    title: LabelHook; speaker: LabelHook; count: LabelHook; rows: LabelHook[];
+    portrait: { visible: boolean; texture: { key: string } };
+  };
+  storyIndex: number;
+  storyReadyAt: number;
   pauseTitle: { image: { texture: { key: string } } };
   overTitle: { image: { visible: boolean; texture: { key: string } } };
   unreadCubes: string[];
@@ -177,17 +184,22 @@ async function reachHangar(page: Page): Promise<void> {
   });
   await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
-    if (scene.overlayKind === 'story') {
+    for (let i = 0; scene.overlayKind === 'story' && i < 10; i++) {
       scene.continueStory();
     }
   });
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
 }
 
-async function gotoPlay(page: Page): Promise<string[]> {
+async function gotoHangar(page: Page): Promise<string[]> {
   const errors = await gotoTitle(page);
-  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await page.keyboard.press('Enter'); // PLAY also stops the title scene from handling further keys.
   await reachHangar(page);
+  return errors;
+}
+
+async function gotoPlay(page: Page): Promise<string[]> {
+  const errors = await gotoHangar(page);
   await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').flyFromHangar());
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');
@@ -209,19 +221,25 @@ test('boots to the splash instead of a run', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('every transmission and archive record fits the six-line radio screen', () => {
-  const pages = [WIN_LINES, ...SECTORS.flatMap(sector => [
-    sector.brief,
-    ...sector.cubes.map(cube => [`From ${cube.from}.`, ...cube.lines]),
+test('every line and punctuation mark fits the reader beside the portrait', () => {
+  const pages = [...RETURN_TO_PORT, ...SECTORS.flatMap(sector => [
+    ...sector.brief,
+    ...sector.cubes.map(cube => cube.entry),
   ])];
   const chars = new Set<string>();
-  for (const lines of pages) {
-    expect(lines.length).toBeLessThanOrEqual(6);
+  for (const page of pages) {
+    const lines = wrapStory(page);
+    expect(lines.length).toBeLessThanOrEqual(5);
+    expect(lines.join(' ')).toBe(page.text);
     for (const line of lines) {
-      expect(layoutText(line).width, line).toBeLessThanOrEqual(1200 - 64);
+      expect(layoutText(line, 3).width, line).toBeLessThanOrEqual(1088 - (page.source === 'log' ? 112 : 350));
       for (const char of line.toUpperCase()) if (char !== ' ') chars.add(char);
     }
   }
+  for (const { name } of Object.values(SOURCES)) {
+    for (const char of name.toUpperCase()) if (char !== ' ') chars.add(char);
+  }
+  expect(Array.from(chars)).toEqual(expect.arrayContaining([',', "'", ':', '"']));
   for (const char of chars) expect(layoutText(char).pixels.some(Boolean), char).toBe(true);
   expect(new Set(SECTORS.flatMap(s => s.cubes.map(c => c.id))).size).toBe(8);
   for (const sector of SECTORS) {
@@ -231,14 +249,49 @@ test('every transmission and archive record fits the six-line radio screen', () 
   }
 });
 
+async function checkPage(page: Page, title: string, pages: StoryPage[], index: number) {
+  const card = await page.evaluate(() => {
+    const { story } = window.__droidBlaster!.scene.getScene('play');
+    const text = (label: LabelHook) => label.image.visible ? label.image.texture.key.replace(/^px:[^:]+:[^:]+:/, '') : null;
+    return {
+      title: text(story.title), speaker: text(story.speaker), count: text(story.count),
+      message: story.rows.map(text).filter(Boolean).join(' '),
+      portrait: story.portrait.visible ? story.portrait.texture.key : null,
+    };
+  });
+  const source = SOURCES[pages[index].source];
+  expect(card).toEqual({ title, speaker: source.name, count: `${index + 1} OF ${pages.length}`,
+    message: pages[index].text, portrait: source.portrait ? `portrait-${source.portrait}` : null });
+}
+
 test('play from the splash starts a wave', async ({ page }) => {
   const errors = await gotoTitle(page);
   await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('play'));
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
-  await page.waitForTimeout(450);
-  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return scene.time.now >= scene.storyReadyAt;
+  });
+  const { name, brief } = SECTORS[0];
+  const canvas = page.locator('#game canvas');
+  const box = (await canvas.boundingBox())!;
+  for (let i = 0; i < brief.length; i++) {
+    await checkPage(page, name, brief, i);
+    if (i === 0) {
+      await canvas.click({ position: { x: 829 * box.width / 1200, y: 460 * box.height / 600 } });
+    } else if (i === 1) {
+      await page.keyboard.press('ArrowLeft');
+      await checkPage(page, name, brief, 0);
+      await page.keyboard.press('Enter');
+      await page.keyboard.down('Space');
+      await page.keyboard.down('Space'); // Held keys must not skip the following speaker.
+      await page.keyboard.up('Space');
+    } else {
+      await page.keyboard.press('Enter');
+    }
+  }
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
   await page.waitForTimeout(550);
   await page.keyboard.press('Enter');
@@ -363,9 +416,7 @@ test('A toggles between side-scroller and vertical shmup', async ({ page }) => {
 });
 
 test('the hangar opens before the first wave', async ({ page }) => {
-  const errors = await gotoTitle(page);
-  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
-  await reachHangar(page);
+  const errors = await gotoHangar(page);
   const hangar = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     return {
@@ -380,9 +431,7 @@ test('the hangar opens before the first wave', async ({ page }) => {
 });
 
 test('the hangar splits fly hull gear and wing bays', async ({ page }) => {
-  const errors = await gotoTitle(page);
-  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
-  await reachHangar(page);
+  const errors = await gotoHangar(page);
   const start = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').hangar.tab);
   expect(start).toBe('fly');
   await page.waitForTimeout(550);
@@ -400,9 +449,7 @@ test('the hangar splits fly hull gear and wing bays', async ({ page }) => {
 });
 
 test('a bought hull changes the ship silhouette', async ({ page }) => {
-  const errors = await gotoTitle(page);
-  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
-  await reachHangar(page);
+  const errors = await gotoHangar(page);
   const before = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     return { hull: scene.loadout.hull, key: scene.ship.texture.key, w: scene.ship.width, h: scene.ship.height };
@@ -427,9 +474,7 @@ test('a bought hull changes the ship silhouette', async ({ page }) => {
 });
 
 test('a wing drone flies beside the ship and fires', async ({ page }) => {
-  const errors = await gotoTitle(page);
-  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
-  await reachHangar(page);
+  const errors = await gotoHangar(page);
   await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     scene.loadout.credits = 5000;
@@ -841,40 +886,42 @@ test('each sector cues its own music', async ({ page }) => {
 
 test('all four rescue handoffs reach the ending without collecting any cubes', async ({ page }) => {
   const errors = await gotoTitle(page);
-  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
   for (const sector of SECTORS) {
     const handoff = await page.evaluate(() => {
       const scene = window.__droidBlaster!.scene.getScene('play');
       return {
-        title: scene.pauseTitle.image.texture.key.split(':').pop(),
-        lines: scene.storyLabels.filter(l => l.image.visible).map(l => l.image.texture.key.split(':').pop()),
         paused: scene.physics.world.isPaused, overlay: scene.overlayKind, phase: scene.storyPhase,
         sector: scene.sector, wave: scene.waveIndex,
       };
     });
-    expect(handoff).toEqual({ title: sector.name, lines: sector.brief, paused: true,
-      overlay: 'story', phase: 'brief', sector: sector.id, wave: 0 });
+    expect(handoff).toEqual({ paused: true, overlay: 'story', phase: 'brief', sector: sector.id, wave: 0 });
+    for (let i = 0; i < sector.brief.length; i++) {
+      await checkPage(page, sector.name, sector.brief, i);
+      await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').continueStory());
+    }
     const launch = await page.evaluate(() => {
       const scene = window.__droidBlaster!.scene.getScene('play');
-      scene.continueStory();
       const hangar = scene.overlayKind;
+      const readerVisible = scene.story.portrait.visible || scene.story.title.image.visible;
       scene.flyFromHangar();
       scene.startWave(5);
       const boss = scene.enemies.getChildren().find(e => e.active)!;
       scene.defeatEnemy(boss);
-      return { hangar, boss: boss.kind, cubes: scene.collectedCubes };
+      return { hangar, readerVisible, boss: boss.kind, cubes: scene.collectedCubes };
     });
-    expect(launch).toEqual({ hangar: 'shop', boss: sector.waves[5].ships[0], cubes: [] });
+    expect(launch).toEqual({ hangar: 'shop', readerVisible: false, boss: sector.waves[5].ships[0], cubes: [] });
   }
-  const ending = await page.evaluate(() => {
+  for (let i = 0; i < RETURN_TO_PORT.length; i++) {
+    await checkPage(page, GAME_TITLE, RETURN_TO_PORT, i);
+    await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').continueStory());
+  }
+  const won = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
-    const lines = scene.storyLabels.filter(l => l.image.visible).map(l => l.image.texture.key.split(':').pop());
-    const title = scene.pauseTitle.image.texture.key.split(':').pop();
-    scene.continueStory();
-    return { title, lines, victory: scene.overTitle.image.visible && scene.overTitle.image.texture.key.endsWith(':YOU WIN') };
+    return scene.overTitle.image.visible && scene.overTitle.image.texture.key.endsWith(':YOU WIN');
   });
-  expect(ending).toEqual({ title: GAME_TITLE, lines: WIN_LINES, victory: true });
+  expect(won).toBe(true);
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -927,7 +974,6 @@ test('a data cube drifts along the shot axis and is read in the hangar', async (
       list,
       overlay: scene.overlayKind,
       phase: scene.storyPhase,
-      lines: scene.storyLabels.filter(l => l.image.visible).map(l => l.image.texture.key.split(':').pop()),
       unread: [...scene.unreadCubes],
       collected: [...scene.collectedCubes],
       sfx: scene.lastSfx,
@@ -938,11 +984,12 @@ test('a data cube drifts along the shot axis and is read in the hangar', async (
     list: 'data',
     overlay: 'story',
     phase: 'cube',
-    lines: ['From PORT ARCHIVE.', ...SECTORS[0].cubes[0].lines],
     unread: ['keel-yard'],
     collected: ['keel-yard'],
     sfx: 'pickup-cube',
   });
+  const cubeDef = SECTORS[0].cubes[0];
+  await checkPage(page, cubeDef.title, [cubeDef.entry], 0);
   const archive = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     scene.continueStory();
@@ -950,6 +997,24 @@ test('a data cube drifts along the shot axis and is read in the hangar', async (
   });
   expect(archive).toBe('data');
   expect(crashLines(errors)).toEqual([]);
+});
+
+test('all eight archive cards show the author and their portrait or seal', async ({ page }) => {
+  await gotoHangar(page);
+  const cubes = SECTORS.flatMap(s => s.cubes);
+  await page.evaluate(ids => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.collectedCubes = ids;
+    scene.unreadCubes = [...ids];
+    scene.openDataMenu();
+  }, cubes.map(c => c.id));
+  for (const cube of cubes) {
+    await page.evaluate(id => window.__droidBlaster!.scene.getScene('play').readCube(id), cube.id);
+    await checkPage(page, cube.title, [cube.entry], 0);
+    await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').continueStory());
+  }
+  const left = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').unreadCubes);
+  expect(left).toEqual([]);
 });
 
 test('a fitted hangar shield soaks a hit before hearts', async ({ page }) => {
@@ -981,10 +1046,11 @@ test('the last rescued record can be read at port without reopening a combat han
   });
   expect(result).toEqual({ phase: 'win', unread: ['core-last'] });
   const ready = () => page.waitForFunction(() => {
-    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { storyReadyAt: number };
+    const scene = window.__droidBlaster!.scene.getScene('play');
     return scene.time.now >= scene.storyReadyAt;
   });
   await ready();
+  for (let i = 1; i < RETURN_TO_PORT.length; i++) await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__droidBlaster!.scene.getScene('play').overlayKind === 'data');
@@ -996,9 +1062,9 @@ test('the last rescued record can be read at port without reopening a combat han
   await page.keyboard.press('Enter');
   const returned = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
-    return { overlay: scene.overlayKind, phase: scene.storyPhase, unread: scene.unreadCubes };
+    return { overlay: scene.overlayKind, phase: scene.storyPhase, unread: scene.unreadCubes, index: scene.storyIndex };
   });
-  expect(returned).toEqual({ overlay: 'story', phase: 'win', unread: [] });
+  expect(returned).toEqual({ overlay: 'story', phase: 'win', unread: [], index: RETURN_TO_PORT.length - 1 });
   expect(crashLines(errors)).toEqual([]);
 });
 
