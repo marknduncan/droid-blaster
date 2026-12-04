@@ -9,9 +9,8 @@ import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { SKY_HEX } from './Trixels/palette';
 import { spinView } from './spinView';
-import { nextFacing, prevFacing } from './Trixels/view';
-import { currentFacing, setCurrentFacing } from './viewState';
-import { HEADING_FOR, headingAngle, headingVec } from './layout';
+import { currentHeading, toggleHeading } from './viewState';
+import { headingAngle, headingVec } from './layout';
 
 export class TitleScene extends Phaser.Scene {
   private farTile!: Phaser.GameObjects.TileSprite;
@@ -76,7 +75,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   update() {
-    const forward = headingVec(HEADING_FOR[currentFacing()]);
+    const forward = headingVec(currentHeading());
     const dist = Math.round((this.ship.width + this.thruster.width) / 2 - 16);
     this.thruster.setPosition(this.ship.x - forward.x * dist, this.ship.y - forward.y * dist);
     if (this.turning) {
@@ -95,32 +94,25 @@ export class TitleScene extends Phaser.Scene {
       this.showMain();
       return;
     }
-    if (this.screen === 'main' && !this.turning) {
-      if (event.code === 'KeyA' || event.key === 'a' || event.key === 'A') {
-        this.turnView(-1);
-        return;
-      }
-      if (event.code === 'KeyD' || event.key === 'd' || event.key === 'D') {
-        this.turnView(1);
-        return;
-      }
+    if (this.screen === 'main' && !this.turning && (event.code === 'KeyA' || event.key === 'a' || event.key === 'A')) {
+      this.turnView();
+      return;
     }
     const menu = this.screen === 'main' ? this.mainMenu : this.settingsMenu;
     menu.handleKey(event);
   }
 
-  private turnView(direction: -1 | 1) {
+  private turnView() {
     if (this.turning || this.screen !== 'main') {
       return;
     }
     this.turning = true;
     this.bobTween?.pause();
-    const next = direction > 0 ? nextFacing(currentFacing()) : prevFacing(currentFacing());
     spinView(
       this,
       this.worldSpinTargets(),
       () => {
-        setCurrentFacing(next);
+        toggleHeading();
         this.faceShip();
       },
       () => {
@@ -138,7 +130,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private faceShip() {
-    const angle = headingAngle(HEADING_FOR[currentFacing()]);
+    const angle = headingAngle(currentHeading());
     this.ship.setAngle(angle);
     this.thruster.setAngle(angle);
   }

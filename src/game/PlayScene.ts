@@ -22,12 +22,10 @@ import {
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelMenu } from './PixelMenu';
 import { spinView } from './spinView';
-import { nextFacing, prevFacing } from './Trixels/view';
-import { currentFacing, setCurrentFacing } from './viewState';
+import { currentHeading, toggleHeading } from './viewState';
 import {
   enemyBounds,
   fromField,
-  HEADING_FOR,
   headingAngle,
   headingVec,
   remapPoint,
@@ -91,7 +89,7 @@ export class PlayScene extends Phaser.Scene {
   private pauseMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
   private turning = false;
-  viewFacing = currentFacing();
+  viewFacing: 'right' | 'up' = currentHeading();
 
   constructor() {
     super('play');
@@ -656,12 +654,8 @@ export class PlayScene extends Phaser.Scene {
     if (this.overlayKind !== 'none' || this.mode === 'over' || this.turning) {
       return;
     }
-    if (this.isTurnKey(event, -1)) {
-      this.turnView(-1);
-      return;
-    }
-    if (this.isTurnKey(event, 1)) {
-      this.turnView(1);
+    if (this.isTurnKey(event)) {
+      this.turnView();
     }
   }
 
@@ -699,14 +693,11 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private isTurnKey(event: KeyboardEvent, direction: -1 | 1) {
-    if (direction < 0) {
-      return event.code === 'KeyA' || event.key === 'a' || event.key === 'A';
-    }
-    return event.code === 'KeyD' || event.key === 'd' || event.key === 'D';
+  private isTurnKey(event: KeyboardEvent) {
+    return event.code === 'KeyA' || event.key === 'a' || event.key === 'A';
   }
 
-  private turnView(direction: -1 | 1) {
+  private turnView() {
     if (this.turning || this.overlayKind !== 'none' || this.mode === 'over') {
       return;
     }
@@ -716,12 +707,11 @@ export class PlayScene extends Phaser.Scene {
     this.shieldGfx.clear();
     this.enemies.getChildren().forEach((child) => (child as Enemy).hideHealthBar());
     const from = this.heading();
-    const next = direction > 0 ? nextFacing(currentFacing()) : prevFacing(currentFacing());
     spinView(
       this,
       this.worldSpinTargets(),
       () => {
-        setCurrentFacing(next);
+        toggleHeading();
         this.applyLayout(from);
       },
       () => {
@@ -755,7 +745,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private heading() {
-    return HEADING_FOR[currentFacing()];
+    return currentHeading();
   }
 
   private applyLayout(from?: ReturnType<PlayScene['heading']>) {
@@ -845,7 +835,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private syncFacingHud() {
-    this.viewFacing = currentFacing();
+    this.viewFacing = currentHeading();
   }
 
   private isPauseKey(event: KeyboardEvent) {
@@ -915,7 +905,7 @@ export class PlayScene extends Phaser.Scene {
     this.levelText = new PixelLabel(this, width - 160, height - 50, '1', 2);
     this.buffText = new PixelLabel(this, width / 2, 22, ' ', 2);
     this.buffText.image.setOrigin(0.5, 0);
-    this.viewFacing = currentFacing();
+    this.viewFacing = currentHeading();
     this.banner = new PixelLabel(this, width / 2, height / 2 - 40, 'WAVE CLEAR', 3);
     this.banner.image.setOrigin(0.5);
     this.banner.setVisible(false);

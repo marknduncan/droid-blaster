@@ -28,7 +28,7 @@ type PlayHook = {
   overlayKind: 'none' | 'pause' | 'settings';
   physics: { world: { isPaused: boolean } };
   turning: boolean;
-  viewFacing: 'east' | 'south' | 'west' | 'north';
+  viewFacing: 'right' | 'up';
   ship: { x: number; y: number; angle: number };
 };
 
@@ -168,33 +168,33 @@ test('a remaining-HP hit flashes white and does not crash', async ({ page }) => 
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('A and D turn the orthographic view', async ({ page }) => {
+test('A toggles between side-scroller and vertical shmup', async ({ page }) => {
   const errors = await gotoPlay(page);
   await page.locator('#game canvas').click();
   const before = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     return { facing: scene.viewFacing, turning: scene.turning, x: scene.ship.x, y: scene.ship.y };
   });
-  expect(before.facing).toBe('east');
+  expect(before.facing).toBe('right');
   expect(before.turning).toBe(false);
   expect(before.x).toBeLessThan(250);
-  await page.keyboard.press('KeyD');
-  await page.waitForFunction(() => {
-    const scene = window.__droidBlaster?.scene.getScene('play');
-    return scene?.viewFacing === 'south' && scene.turning === false;
-  });
-  const south = await page.evaluate(() => {
-    const scene = window.__droidBlaster!.scene.getScene('play');
-    return { facing: scene.viewFacing, x: scene.ship.x, y: scene.ship.y, angle: scene.ship.angle };
-  });
-  expect(south.facing).toBe('south');
-  expect(south.y).toBeLessThan(200);
-  expect(south.x).toBeGreaterThan(400);
-  expect(south.angle).toBe(90);
   await page.keyboard.press('KeyA');
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');
-    return scene?.viewFacing === 'east' && scene.turning === false;
+    return scene?.viewFacing === 'up' && scene.turning === false;
+  });
+  const vertical = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { facing: scene.viewFacing, x: scene.ship.x, y: scene.ship.y, angle: scene.ship.angle };
+  });
+  expect(vertical.facing).toBe('up');
+  expect(vertical.y).toBeGreaterThan(400);
+  expect(vertical.x).toBeGreaterThan(400);
+  expect([270, -90]).toContain(vertical.angle);
+  await page.keyboard.press('KeyA');
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster?.scene.getScene('play');
+    return scene?.viewFacing === 'right' && scene.turning === false;
   });
   expect(crashLines(errors)).toEqual([]);
 });

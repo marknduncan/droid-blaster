@@ -1,16 +1,7 @@
-import { TrixelFacing } from './Trixels/view';
-
-/** Screen-forward after a 90° playfield turn. East starts as a right-scrolling shmup. */
+/** Play uses right (side-scroller) and up (vertical shmup). Down/left stay for remap math. */
 export type Heading = 'right' | 'down' | 'left' | 'up';
 
 const HEADINGS: Heading[] = ['right', 'down', 'left', 'up'];
-
-export const HEADING_FOR: Record<TrixelFacing, Heading> = {
-  east: 'right',
-  south: 'down',
-  west: 'left',
-  north: 'up',
-};
 
 export function headingVec(heading: Heading): { x: number; y: number } {
   switch (heading) {

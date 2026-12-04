@@ -1,12 +1,15 @@
-import { TrixelFacing } from './Trixels/view';
+import { Heading } from './layout';
 
-let facing: TrixelFacing = 'east';
+/** Side-scroller (shoot right) or vertical shmup (shoot up). */
+export type PlayHeading = Extract<Heading, 'right' | 'up'>;
 
-export function currentFacing(): TrixelFacing {
-  return facing;
+let heading: PlayHeading = 'right';
+
+export function currentHeading(): PlayHeading {
+  return heading;
 }
 
-export function setCurrentFacing(next: TrixelFacing): TrixelFacing {
-  facing = next;
-  return facing;
+export function toggleHeading(): PlayHeading {
+  heading = heading === 'right' ? 'up' : 'right';
+  return heading;
 }
