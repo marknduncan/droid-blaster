@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
+import { ensureGameSounds, playStageMusic, preloadGameAudio, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, navLine, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
@@ -112,6 +112,7 @@ export class PlayScene extends Phaser.Scene {
   private shieldRechargeAt = 0;
   sector = 1;
   waveIndex = 0;
+  musicKey = 'overview';
   private skyScroll = 1;
   private pauseDim!: Phaser.GameObjects.Rectangle;
   private pauseTitle!: PixelLabel;
@@ -305,7 +306,7 @@ export class PlayScene extends Phaser.Scene {
     this.thruster.setVisible(true);
     this.ship.setVelocity(0, 0);
     this.clearActors();
-    playMusic(this);
+    this.cueMusic();
     this.applySky();
     this.openStory('brief');
   }
@@ -760,11 +761,11 @@ export class PlayScene extends Phaser.Scene {
     this.hitSound = this.sound.get('shiphit')!;
     this.input.once('pointerdown', () => {
       unlockAudio(this);
-      playMusic(this);
+      this.cueMusic();
     });
     this.input.keyboard?.once('keydown', () => {
       unlockAudio(this);
-      playMusic(this);
+      this.cueMusic();
     });
   }
 
@@ -959,6 +960,7 @@ export class PlayScene extends Phaser.Scene {
     this.waveIndex = 0;
     this.level = this.sector;
     this.applySky();
+    this.cueMusic();
     this.syncStageHud();
     this.openShop(sectorById(this.sector).name);
   }
@@ -1008,6 +1010,11 @@ export class PlayScene extends Phaser.Scene {
   private hideStory() {
     this.storyLabels.forEach((label) => label.setVisible(false));
     this.storyMenu.setVisible(false);
+  }
+
+  cueMusic() {
+    playStageMusic(this, this.sector);
+    this.musicKey = `music-${sectorById(this.sector).music}`;
   }
 
   private applySky() {

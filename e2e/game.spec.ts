@@ -59,6 +59,8 @@ type PlayHook = {
   startWave: (index: number) => void;
   sector: number;
   waveIndex: number;
+  musicKey: string;
+  cueMusic: () => void;
   flyFromHangar: () => void;
   turnView: () => void;
   endRun: () => void;
@@ -277,9 +279,10 @@ test('the hangar opens before the first wave', async ({ page }) => {
       overlay: scene.overlayKind,
       alive: scene.enemies.getChildren().some((enemy) => enemy.active),
       credits: scene.loadout.credits,
+      music: scene.musicKey,
     };
   });
-  expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 150 });
+  expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 150, music: 'music-keel' });
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -419,6 +422,23 @@ test('a hangar magnet pulls gold toward the ship', async ({ page }) => {
   if (!pulled.collected) {
     expect(pulled.dist).toBeLessThan(dropped.spawnDist ?? Number.POSITIVE_INFINITY);
   }
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('each sector cues its own music', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const keys = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const first = scene.musicKey;
+    scene.sector = 3;
+    scene.cueMusic();
+    const glass = scene.musicKey;
+    scene.sector = 4;
+    scene.cueMusic();
+    const core = scene.musicKey;
+    return { first, glass, core };
+  });
+  expect(keys).toEqual({ first: 'music-keel', glass: 'music-glass', core: 'music-core' });
   expect(crashLines(errors)).toEqual([]);
 });
 

@@ -1,35 +1,82 @@
 import Phaser from 'phaser';
+import { sectorById } from './campaign';
 import { applySound } from './settings';
 
+export const TITLE_MUSIC = 'overview';
+
+export const STAGE_MUSIC = {
+  keel: 'music-keel',
+  foundry: 'music-foundry',
+  glass: 'music-glass',
+  core: 'music-core',
+} as const;
+
+export type StageMusic = keyof typeof STAGE_MUSIC;
+
+const MUSIC_KEYS = [TITLE_MUSIC, ...Object.values(STAGE_MUSIC)] as const;
+
 export function preloadGameAudio(scene: Phaser.Scene): void {
-  scene.load.audio('overview', ['assets/Space-Heroes.ogg', 'assets/Space-Heroes.m4a']);
+  scene.load.audio(TITLE_MUSIC, ['assets/Space-Heroes.ogg', 'assets/Space-Heroes.m4a']);
+  scene.load.audio(STAGE_MUSIC.keel, ['assets/music-keel.ogg', 'assets/music-keel.m4a']);
+  scene.load.audio(STAGE_MUSIC.foundry, ['assets/music-foundry.ogg', 'assets/music-foundry.m4a']);
+  scene.load.audio(STAGE_MUSIC.glass, ['assets/music-glass.ogg', 'assets/music-glass.m4a']);
+  scene.load.audio(STAGE_MUSIC.core, ['assets/music-core.ogg', 'assets/music-core.m4a']);
   scene.load.audio('laser', 'assets/laser5.wav');
   scene.load.audio('explode', 'assets/explode.mp3');
   scene.load.audio('shiphit', 'assets/shiphit.wav');
 }
 
 export function ensureGameSounds(scene: Phaser.Scene): void {
-  addIfMissing(scene, 'overview');
+  for (const key of MUSIC_KEYS) {
+    addIfMissing(scene, key);
+  }
   addIfMissing(scene, 'laser');
   addIfMissing(scene, 'explode');
   addIfMissing(scene, 'shiphit');
   applySound(scene.sound);
 }
 
-export function playMusic(scene: Phaser.Scene): void {
-  const music = scene.sound.get('overview');
-  if (!music || scene.sound.locked || music.isPlaying) {
+export function playMusic(scene: Phaser.Scene, key: string = TITLE_MUSIC): void {
+  if (scene.sound.locked) {
     return;
   }
   applySound(scene.sound);
-  music.play({ loop: true });
+  const next = scene.sound.get(key);
+  if (!next) {
+    return;
+  }
+  for (const other of MUSIC_KEYS) {
+    if (other === key) {
+      continue;
+    }
+    const sound = scene.sound.get(other);
+    if (sound?.isPlaying) {
+      sound.stop();
+    }
+  }
+  if (!next.isPlaying) {
+    next.play({ loop: true });
+  }
+}
+
+export function playStageMusic(scene: Phaser.Scene, sectorId: number): void {
+  const mood = sectorById(sectorId).music;
+  playMusic(scene, STAGE_MUSIC[mood]);
+}
+
+export function playingMusicKey(scene: Phaser.Scene): string | null {
+  for (const key of MUSIC_KEYS) {
+    if (scene.sound.get(key)?.isPlaying) {
+      return key;
+    }
+  }
+  return null;
 }
 
 export function unlockAudio(scene: Phaser.Scene): void {
   if (scene.sound.locked) {
     scene.sound.unlock();
   }
-  playMusic(scene);
 }
 
 function addIfMissing(scene: Phaser.Scene, key: string): void {

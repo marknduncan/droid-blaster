@@ -88,8 +88,14 @@ export class TitleScene extends Phaser.Scene {
 
     captureMenuKeys(this);
     this.input.keyboard?.on('keydown', this.onKey, this);
-    this.input.once('pointerdown', () => unlockAudio(this));
-    this.input.keyboard?.once('keydown', () => unlockAudio(this));
+    this.input.once('pointerdown', () => {
+      unlockAudio(this);
+      playMusic(this);
+    });
+    this.input.keyboard?.once('keydown', () => {
+      unlockAudio(this);
+      playMusic(this);
+    });
     playMusic(this);
   }
 

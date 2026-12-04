@@ -20,6 +20,7 @@ export type Sector = {
   id: number;
   name: string;
   nav: string;
+  music: 'keel' | 'foundry' | 'glass' | 'core';
   spaceKey: string;
   tint: number;
   brief: string[];
@@ -37,6 +38,7 @@ export const SECTORS: Sector[] = [
     id: 1,
     name: 'KEEL RING',
     nav: 'KEEL',
+    music: 'keel',
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: ['ANVIL PRINTS DROIDS', 'FROM KEEL RING JUNK', 'THEY SHOT REN', 'YOU FLY THE LAST', 'HONEST SHIP'],
@@ -70,6 +72,7 @@ export const SECTORS: Sector[] = [
     id: 2,
     name: 'FOUNDRY WAKE',
     nav: 'HEAT',
+    music: 'foundry',
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
     brief: ['THE SMELTER WAKES', 'ANVIL COOKS KEEL ORE', 'CUT THROUGH THE LINE'],
@@ -103,6 +106,7 @@ export const SECTORS: Sector[] = [
     id: 3,
     name: 'GLASS RUN',
     nav: 'GLASS',
+    music: 'glass',
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
     brief: ['A MIRROR CORRIDOR', 'ANVIL HIDES THE CORE', 'SHOTS BEND BACK'],
@@ -136,6 +140,7 @@ export const SECTORS: Sector[] = [
     id: 4,
     name: 'CORE GATE',
     nav: 'CORE',
+    music: 'core',
     spaceKey: 'space-core',
     tint: 0xe07070,
     brief: ['THE CORE PRINTS', 'THE LAST FLEET', 'END THE LINE'],

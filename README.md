@@ -2,11 +2,11 @@
 
 Working title — fine as a stand-in until we pick a real name. The on-screen string lives in `src/game/brand.ts`. Package and app ids stay `droid-blaster`.
 
-Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. The wallpaper, tint, and meteors shift as you go. Capacitor packages the Phaser build for iOS and Android.
+Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
-The game opens on a splash with **PLAY**, **HOW TO**, and **SETTINGS**. Music and sound volume save in the browser. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run.
+The game opens on a splash with **PLAY**, **HOW TO**, and **SETTINGS**. Music and sound volume save in the browser. The splash keeps the Space Heroes theme. Each sector has its own loop: open scrap for Keel, a heavier pulse for Foundry, cold arpeggios for Glass, and a tense drive for Core. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run.
 
 A toggles the fight between a left-to-right side-scroller and a bottom-to-top vertical shmup. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 
