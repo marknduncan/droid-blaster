@@ -49,13 +49,16 @@ export function playMusic(scene: Phaser.Scene, key: string = TITLE_MUSIC): void 
     if (other === key) {
       continue;
     }
-    const sound = scene.sound.get(other);
-    if (sound?.isPlaying) {
-      sound.stop();
-    }
+    stopKey(scene, other);
   }
   if (!next.isPlaying) {
     next.play({ loop: true });
+  }
+}
+
+export function stopMusic(scene: Phaser.Scene): void {
+  for (const key of MUSIC_KEYS) {
+    stopKey(scene, key);
   }
 }
 
@@ -76,6 +79,13 @@ export function playingMusicKey(scene: Phaser.Scene): string | null {
 export function unlockAudio(scene: Phaser.Scene): void {
   if (scene.sound.locked) {
     scene.sound.unlock();
+  }
+}
+
+function stopKey(scene: Phaser.Scene, key: string): void {
+  const sound = scene.sound.get(key);
+  if (sound?.isPlaying || sound?.isPaused) {
+    sound.stop();
   }
 }
 

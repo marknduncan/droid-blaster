@@ -60,6 +60,7 @@ type PlayHook = {
   sector: number;
   waveIndex: number;
   musicKey: string;
+  musicPlaying: boolean;
   cueMusic: () => void;
   flyFromHangar: () => void;
   turnView: () => void;
@@ -314,15 +315,23 @@ test('esc opens the pause menu', async ({ page }) => {
   await page.keyboard.press('Escape');
   const paused = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
-    return { overlay: scene.overlayKind, world: scene.physics.world.isPaused };
+    return {
+      overlay: scene.overlayKind,
+      world: scene.physics.world.isPaused,
+      music: scene.musicPlaying,
+    };
   });
-  expect(paused).toEqual({ overlay: 'pause', world: true });
+  expect(paused).toEqual({ overlay: 'pause', world: true, music: false });
   await page.keyboard.press('Escape');
   const resumed = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
-    return { overlay: scene.overlayKind, world: scene.physics.world.isPaused };
+    return {
+      overlay: scene.overlayKind,
+      world: scene.physics.world.isPaused,
+      music: scene.musicPlaying,
+    };
   });
-  expect(resumed).toEqual({ overlay: 'none', world: false });
+  expect(resumed).toEqual({ overlay: 'none', world: false, music: true });
   expect(crashLines(errors)).toEqual([]);
 });
 

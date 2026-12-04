@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureGameSounds, playStageMusic, preloadGameAudio, unlockAudio } from './audio';
+import { ensureGameSounds, playStageMusic, preloadGameAudio, stopMusic, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, navLine, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
@@ -113,6 +113,7 @@ export class PlayScene extends Phaser.Scene {
   sector = 1;
   waveIndex = 0;
   musicKey = 'overview';
+  musicPlaying = false;
   private skyScroll = 1;
   private pauseDim!: Phaser.GameObjects.Rectangle;
   private pauseTitle!: PixelLabel;
@@ -780,7 +781,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.image.setOrigin(0.5).setDepth(202);
     this.pauseTitle.setVisible(false);
     this.pauseMenu = new PixelMenu(this, width / 2 - 90, height / 2 - 20, [
-      { id: 'resume', text: () => 'RESUME', activate: () => this.closeMenus() },
+      { id: 'resume', text: () => 'RESUME', activate: () => this.resumePlay() },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.openSettings() },
       { id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() },
     ]);
@@ -854,7 +855,7 @@ export class PlayScene extends Phaser.Scene {
         return;
       }
       if (this.overlayKind === 'pause') {
-        this.closeMenus();
+        this.resumePlay();
         return;
       }
       if (this.mode === 'over') {
@@ -886,6 +887,7 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.overlayKind = 'pause';
+    this.hushMusic();
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
     this.pauseTitle.setText('PAUSED');
@@ -902,6 +904,11 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setItems(this.settingsItems());
     this.settingsMenu.setVisible(true);
+  }
+
+  private resumePlay() {
+    this.closeMenus();
+    this.cueMusic();
   }
 
   private closeMenus() {
@@ -1015,6 +1022,12 @@ export class PlayScene extends Phaser.Scene {
   cueMusic() {
     playStageMusic(this, this.sector);
     this.musicKey = `music-${sectorById(this.sector).music}`;
+    this.musicPlaying = true;
+  }
+
+  hushMusic() {
+    stopMusic(this);
+    this.musicPlaying = false;
   }
 
   private applySky() {
