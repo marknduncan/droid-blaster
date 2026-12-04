@@ -4,8 +4,11 @@ export default defineConfig({
   // Relative base so Capacitor can load the bundle from the native app bundle.
   base: './',
   server: {
-    host: '0.0.0.0',
+    host: true,
     port: 5173,
+    // Do not silently hop to 5174 while an old process keeps serving 5173.
+    strictPort: true,
+    allowedHosts: true,
   },
   build: {
     outDir: 'dist',
