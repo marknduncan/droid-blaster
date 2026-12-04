@@ -321,9 +321,13 @@ export class PlayScene extends Phaser.Scene {
     const now = this.time.now;
     this.applySky();
     this.syncStageHud();
-    this.banner.setText(wave.name);
-    this.banner.setVisible(true);
-    this.time.delayedCall(900, () => this.banner.setVisible(false));
+    if (wave.formation === 'boss') {
+      this.banner.setText(wave.name);
+      this.banner.setVisible(true);
+      this.time.delayedCall(900, () => this.banner.setVisible(false));
+    } else {
+      this.banner.setVisible(false);
+    }
     wave.ships.forEach((kind, index) => {
       const enemy = this.enemies.getFirstDead(false) as Enemy | null;
       if (!enemy) {

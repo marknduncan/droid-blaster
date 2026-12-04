@@ -66,6 +66,7 @@ type PlayHook = {
   turning: boolean;
   viewFacing: 'right' | 'up';
   ship: { x: number; y: number; angle: number };
+  banner: { image: { visible: boolean } };
   loadout: { credits: number; gun: number; spread: boolean; shield: boolean; magnet: boolean };
 };
 
@@ -530,13 +531,19 @@ test('clearing a wave keeps the hangar closed', async ({ page }) => {
 
 test('the last wave of a sector is a boss', async ({ page }) => {
   const errors = await gotoPlay(page);
+  const regular = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.startWave(0);
+    return scene.banner.image.visible;
+  });
+  expect(regular).toBe(false);
   await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').startWave(5));
   const boss = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     const enemy = scene.enemies.getChildren().find((child) => child.active);
-    return { kind: enemy?.kind, hp: enemy?.maxHp, wave: scene.waveIndex };
+    return { kind: enemy?.kind, hp: enemy?.maxHp, wave: scene.waveIndex, banner: scene.banner.image.visible };
   });
-  expect(boss).toMatchObject({ kind: 'warden', wave: 5 });
+  expect(boss).toMatchObject({ kind: 'warden', wave: 5, banner: true });
   expect(boss.hp).toBeGreaterThan(10);
   expect(crashLines(errors)).toEqual([]);
 });
