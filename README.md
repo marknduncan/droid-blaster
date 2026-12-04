@@ -2,11 +2,11 @@
 
 Working title — fine as a stand-in until we pick a real name. The on-screen string lives in `src/game/brand.ts`. Package and app ids stay `droid-blaster`.
 
-Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
+Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. The wallpaper, tint, and meteors shift as you go. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
-The game opens on a splash with **PLAY**, **HOW TO**, and **SETTINGS**. Music and sound volume save in the browser. PLAY opens a hangar: spend credits on gun power, spread, shield, or an extra heart, then **FLY**. The hangar comes back after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run.
+The game opens on a splash with **PLAY**, **HOW TO**, and **SETTINGS**. Music and sound volume save in the browser. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, shield, or an extra heart, then **FLY**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run.
 
 A toggles the fight between a left-to-right side-scroller and a bottom-to-top vertical shmup. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 
@@ -16,7 +16,7 @@ A toggles the fight between a left-to-right side-scroller and a bottom-to-top ve
 | Turn view | A |
 | Fire | Hold Space |
 | Pause | Esc or P |
-| Hangar / fly | Enter on FLY, before each wave |
+| Hangar / fly | Enter on FLY, before each sector |
 | Restart | Space or PLAY AGAIN after game over |
 
 On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
@@ -25,7 +25,7 @@ Four voxel hearts sit at the top left. Together they are 16 hits. Each hit greys
 
 Pickups can drop from the first wave. Early waves drop more often, and a pity drop shows up if a few ships die without one. An extra heart container is in that pool (up to eight) and fills every pip. Extra containers persist for the rest of the run.
 
-Clearing a wave opens the hangar again so you can spend credits before the next level. Health, active buffs, and any pickup still on the field carry into the next wave.
+Clearing a wave keeps you in the sector. Health, active buffs, and pickups on the field carry forward. After the boss you get a story beat and the hangar for the next sector.
 
 | Ship | Role | Hits | Score |
 | --- | --- | --- | --- |
@@ -33,8 +33,12 @@ Clearing a wave opens the hangar again so you can spend credits before the next 
 | Gunner | Cream-and-metal turret. Sweeps a figure-eight and shoots faster | 2, then more | 100 |
 | Raider | Glass-blue fighter. Dives at the ship and aims shots | 3, then more | 150 |
 | Tank | Heavy metal block with a hull-red cap and cannon. Holds the back line, fires a spread | 5, then more | 300 |
+| Warden | Keel Ring boss. Huge turret, spread fire | 22 | 800 |
+| Smelter | Foundry Wake boss. Fat gold hull, five-way burst | 32 | 1200 |
+| Mirror Knight | Glass Run boss. Orbits and aims | 38 | 1600 |
+| The Core | Final boss. Dark hull, burst fire | 48 | 2400 |
 
-Level 1 is scouts. Gunners show up on 2, raiders on 3, tanks on 4. Later waves mix more of the hard ships, fire faster, and add hit points. Gunners, raiders, and tanks show a hull-red bar for remaining hits. Raiders can cross the left half and hurt on contact.
+Keel Ring is scouts and gunners, then the Warden. Foundry Wake brings raiders and tanks, then the Smelter. Glass Run is fast and heavy, then the Mirror Knight. Core Gate is the full mix, then The Core. Gunners, raiders, tanks, and bosses show a hull-red bar for remaining hits. Raiders can cross the left half and hurt on contact.
 
 Destroyed enemies drop a pickup more often on early waves, and only one can be on the field at a time. It drifts toward the rear of the field. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top. A pickup that is still out when the wave clears stays for the next level.
 
@@ -48,7 +52,7 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
 
-The hangar is the Tyrian-style shop. Destroyed ships drop gold that sits, then drifts toward the ship. Fly into it to collect it — kills do not add gold by themselves. The HUD shows how much gold you are holding. Spend it in the hangar on a stronger front gun (four power levels), spread, a shield that starts each wave, or an extra heart container. FLY starts the wave.
+The hangar is the Tyrian-style shop, open at the start of each sector. Destroyed ships drop gold that sits, then drifts toward the ship. Fly into it to collect it — kills do not add gold by themselves. The HUD shows how much gold you are holding. Start with 150 gold. Hangar prices are high enough that you cannot buy everything in the first sector. Spend gold on a stronger front gun (four power levels), spread, a shield that starts the next fly, or an extra heart container. FLY starts the sector.
 
 ## Project layout
 
@@ -57,7 +61,8 @@ index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/brand.ts       On-screen title (stand-in name)
 src/game/TitleScene.ts  Splash, HOW TO, settings, start
-src/game/PlayScene.ts   Play field, HUD, waves, hangar, damage, pickups, pause
+src/game/PlayScene.ts   Play field, HUD, sectors, hangar, damage, pickups, pause
+src/game/campaign.ts    Sectors, waves, bosses, and briefing lines
 src/game/loadout.ts     Hangar gun, spread, shield, and gold costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield

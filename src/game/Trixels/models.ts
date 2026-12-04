@@ -71,6 +71,43 @@ export function buildTank(frame: number): TrixelVolume {
     return v;
 }
 
+export function buildWarden(frame: number): TrixelVolume {
+    const v = new TrixelVolume(18, 12, 8);
+    v.fill(4, 2, 1, 10, 4, 6, ID.metal);
+    v.fill(5, 6, 1, 8, 4, 6, ID.cream);
+    v.fill(0, 5, 3, frame === 1 ? 6 : 5, 2, 3, ID.gold);
+    v.fill(8, 10, 3, 3, 1, 3, ID.hull);
+    return v;
+}
+
+export function buildSmelter(frame: number): TrixelVolume {
+    const v = new TrixelVolume(20, 14, 8);
+    v.fill(4, 2, 1, 14, 10, 6, ID.metal);
+    v.fill(6, 10, 2, 10, 3, 4, ID.gold);
+    v.fill(0, 5, 2, frame === 1 ? 6 : 5, 4, 4, ID.hull);
+    v.fill(8, 4, 6, 5, 3, 2, frame === 1 ? ID.cream : ID.gold);
+    return v;
+}
+
+export function buildMirror(frame: number): TrixelVolume {
+    const v = new TrixelVolume(16, 16, 6);
+    v.fill(6, 2, 1, 4, 12, 4, ID.glass);
+    v.fill(2, 6, 1, 12, 4, 4, ID.glass);
+    v.fill(5, 5, 2, 6, 6, 3, ID.metal);
+    v.fill(0, 7, 2, frame === 1 ? 4 : 3, 2, 2, ID.cream);
+    return v;
+}
+
+export function buildCore(frame: number): TrixelVolume {
+    const v = new TrixelVolume(22, 16, 8);
+    v.fill(4, 3, 1, 14, 10, 6, ID.metal);
+    v.fill(6, 5, 2, 10, 6, 4, ID.hull);
+    v.fill(8, 7, 4, 6, 3, 3, ID.glass);
+    v.fill(0, 6, 3, frame === 1 ? 6 : 5, 4, 3, ID.gold);
+    v.set(10, 8, 7, frame === 1 ? ID.cream : ID.gold);
+    return v;
+}
+
 export function buildLaser(frame: number, enemy: boolean): TrixelVolume {
     const v = new TrixelVolume(10, 3, 3);
     const shell = enemy ? ID.gold : ID.glass;
@@ -214,16 +251,37 @@ function fillRing(
     }
 }
 
-export function buildFarField(facing: TrixelFacing): TrixelSprite {
+export type FieldTheme = 'keel' | 'foundry' | 'glass' | 'core';
+
+export function buildFarField(facing: TrixelFacing, theme: FieldTheme = 'keel'): TrixelSprite {
     const field = emptyField();
     fillRect(field.pixels, field.width, field.height, 0, 0, field.width, field.height, COLOR.sky);
-    paintWorld(field);
-    scatterStars(field, facing, 28, 3);
+    paintWorld(field, theme);
+    scatterStars(field, facing, theme === 'core' ? 14 : theme === 'foundry' ? 36 : 28, theme === 'keel' ? 3 : theme === 'foundry' ? 11 : theme === 'glass' ? 19 : 29);
     return field;
 }
 
 /** Huge flat discs in the wallpaper. They are scenery, not cube actors you can shoot. */
-function paintWorld(field: TrixelSprite): void {
+function paintWorld(field: TrixelSprite, theme: FieldTheme): void {
+    if (theme === 'foundry') {
+        paintDisc(field, 520, 470, 150, mix(COLOR.hull, COLOR.sky, 0.55));
+        paintDisc(field, 440, 410, 150, mix(COLOR.gold, COLOR.sky, 0.72));
+        paintDisc(field, 1100, 160, 48, mix(COLOR.gold, COLOR.sky, 0.5));
+        return;
+    }
+    if (theme === 'glass') {
+        paintDisc(field, 380, 420, 110, mix(COLOR.glass, COLOR.sky, 0.45));
+        paintDisc(field, 320, 370, 110, mix(COLOR.ink, COLOR.sky, 0.35));
+        paintDisc(field, 980, 180, 90, mix(COLOR.glass, COLOR.sky, 0.58));
+        paintDisc(field, 1020, 150, 70, COLOR.sky);
+        return;
+    }
+    if (theme === 'core') {
+        paintDisc(field, 800, 300, 90, mix(COLOR.hull, COLOR.sky, 0.4));
+        paintDisc(field, 760, 270, 70, mix(COLOR.ink, COLOR.sky, 0.2));
+        paintDisc(field, 200, 500, 160, mix(COLOR.metal, COLOR.sky, 0.5));
+        return;
+    }
     const planet = mix(COLOR.glass, COLOR.sky, 0.62);
     const shade = mix(COLOR.ink, COLOR.sky, 0.28);
     paintDisc(field, 430, 490, 130, planet);

@@ -13,9 +13,13 @@ import { TurretLaserGroup } from './TurretLaserGroup';
 
 export type { PlayBounds } from './layout';
 
-export type EnemyKind = 'scout' | 'gunner' | 'raider' | 'tank';
-export type EnemyPattern = 'bob' | 'cross' | 'dive' | 'hold';
-export type ShotStyle = 'straight' | 'aimed' | 'spread';
+export type EnemyKind = 'scout' | 'gunner' | 'raider' | 'tank' | 'warden' | 'smelter' | 'mirror' | 'core';
+export type EnemyPattern = 'bob' | 'cross' | 'dive' | 'hold' | 'orbit';
+export type ShotStyle = 'straight' | 'aimed' | 'spread' | 'burst';
+
+export function isBoss(kind: EnemyKind): boolean {
+  return kind === 'warden' || kind === 'smelter' || kind === 'mirror' || kind === 'core';
+}
 
 interface EnemyStats {
   hp: number;
@@ -68,6 +72,42 @@ const KIND_STATS: Record<EnemyKind, Omit<EnemyStats, 'hp' | 'fireMs' | 'shotSpee
     anim: 'tank',
     bodyW: 42,
     bodyH: 34,
+  },
+  warden: {
+    score: 800,
+    pattern: 'hold',
+    shot: 'spread',
+    texture: 'enemy-warden',
+    anim: 'warden',
+    bodyW: 64,
+    bodyH: 48,
+  },
+  smelter: {
+    score: 1200,
+    pattern: 'hold',
+    shot: 'burst',
+    texture: 'enemy-smelter',
+    anim: 'smelter',
+    bodyW: 70,
+    bodyH: 52,
+  },
+  mirror: {
+    score: 1600,
+    pattern: 'orbit',
+    shot: 'aimed',
+    texture: 'enemy-mirror',
+    anim: 'mirror',
+    bodyW: 56,
+    bodyH: 56,
+  },
+  core: {
+    score: 2400,
+    pattern: 'hold',
+    shot: 'burst',
+    texture: 'enemy-core',
+    anim: 'core',
+    bodyW: 74,
+    bodyH: 58,
   },
 };
 
@@ -142,14 +182,26 @@ function statsFor(kind: EnemyKind, level: number): EnemyStats {
       amp: 80 + level * 5,
     };
   }
-  return {
-    ...base,
-    hp: 5 + Math.floor(Math.max(0, level - 4) / 2),
-    fireMs: Math.max(820, 1680 - level * 70),
-    shotSpeed: Math.round(400 * Math.min(1.5, pace)),
-    speed: Math.round(80 * pace),
-    amp: 46 + level * 3,
-  };
+  if (kind === 'tank') {
+    return {
+      ...base,
+      hp: 5 + Math.floor(Math.max(0, level - 1) / 2),
+      fireMs: Math.max(820, 1680 - level * 70),
+      shotSpeed: Math.round(400 * Math.min(1.5, pace)),
+      speed: Math.round(80 * pace),
+      amp: 46 + level * 3,
+    };
+  }
+  if (kind === 'warden') {
+    return { ...base, hp: 22, fireMs: 820, shotSpeed: 420, speed: 70, amp: 70 };
+  }
+  if (kind === 'smelter') {
+    return { ...base, hp: 32, fireMs: 740, shotSpeed: 460, speed: 60, amp: 56 };
+  }
+  if (kind === 'mirror') {
+    return { ...base, hp: 38, fireMs: 520, shotSpeed: 560, speed: 210, amp: 110 };
+  }
+  return { ...base, hp: 48, fireMs: 480, shotSpeed: 520, speed: 80, amp: 64 };
 }
 
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
@@ -213,8 +265,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.clearTint();
     this.setTexture(stats.texture);
     this.setAngle(headingAngle(heading));
+    this.setScale(isBoss(kind) ? 1.55 : 1);
     this.enableBody(true, x, y, true, true);
-    this.setDepth(3);
+    this.setDepth(isBoss(kind) ? 4 : 3);
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
     body.setBounce(0, 0);
@@ -330,6 +383,17 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.syncHealthBar();
       return;
     }
+    if (this.pattern === 'orbit') {
+      const w = this.phase * 0.0021;
+      this.seek(
+        this.homeX + forward.x * Math.sin(w) * this.amp * 0.45 + perp.x * Math.cos(w) * this.amp,
+        this.homeY + forward.y * Math.sin(w) * this.amp * 0.45 + perp.y * Math.cos(w) * this.amp,
+        this.speed,
+      );
+      this.clamp(bounds, false);
+      this.syncHealthBar();
+      return;
+    }
     this.steerDive(shipX, shipY, time, bounds);
     this.syncHealthBar();
   }
@@ -352,19 +416,16 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       lasers.fire(muzzleX, muzzleY, vx, vy);
       return;
     }
-    lasers.fire(muzzleX, muzzleY, -forward.x * this.shotSpeed, -forward.y * this.shotSpeed);
-    lasers.fire(
-      muzzleX,
-      muzzleY,
-      -forward.x * this.shotSpeed * 0.92 + perp.x * this.shotSpeed * 0.34,
-      -forward.y * this.shotSpeed * 0.92 + perp.y * this.shotSpeed * 0.34,
-    );
-    lasers.fire(
-      muzzleX,
-      muzzleY,
-      -forward.x * this.shotSpeed * 0.92 - perp.x * this.shotSpeed * 0.34,
-      -forward.y * this.shotSpeed * 0.92 - perp.y * this.shotSpeed * 0.34,
-    );
+    const spread = this.shot === 'burst' ? [0, 0.22, -0.22, 0.44, -0.44] : [0, 0.34, -0.34];
+    const back = this.shot === 'burst' ? 0.88 : 0.92;
+    for (const angle of spread) {
+      lasers.fire(
+        muzzleX,
+        muzzleY,
+        -forward.x * this.shotSpeed * (angle === 0 ? 1 : back) + perp.x * this.shotSpeed * angle,
+        -forward.y * this.shotSpeed * (angle === 0 ? 1 : back) + perp.y * this.shotSpeed * angle,
+      );
+    }
   }
 
   private steerDive(shipX: number, shipY: number, time: number, bounds: PlayBounds) {
@@ -413,7 +474,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (!this.healthBar || !this.healthBar.scene) {
-      this.healthBar = this.scene.add.graphics().setDepth(4);
+      this.healthBar = this.scene.add.graphics().setDepth(6);
     }
     const width = Math.max(18, Math.round(this.displayWidth * 0.72));
     const height = 3;

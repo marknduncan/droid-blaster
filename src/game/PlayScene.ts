@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
-import { Enemy, waveRoster } from './Enemy';
+import { isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
+import { Enemy } from './Enemy';
 import { HOW_TO_LINES } from './brand';
 import {
   frameForPips,
@@ -94,8 +95,13 @@ export class PlayScene extends Phaser.Scene {
   private laserSound!: Phaser.Sound.BaseSound;
   private explodeSound!: Phaser.Sound.BaseSound;
   private hitSound!: Phaser.Sound.BaseSound;
-  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' = 'none';
+  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' = 'none';
   private shopReadyAt = 0;
+  private storyReadyAt = 0;
+  private storyPhase: 'brief' | 'after' | 'win' = 'brief';
+  sector = 1;
+  waveIndex = 0;
+  private skyScroll = 1;
   private pauseDim!: Phaser.GameObjects.Rectangle;
   private pauseTitle!: PixelLabel;
   private pauseMenu!: PixelMenu;
@@ -106,6 +112,8 @@ export class PlayScene extends Phaser.Scene {
   private howToLabels: PixelLabel[] = [];
   private howToBack!: PixelMenu;
   private howToFrom: 'over' | 'title' = 'over';
+  private storyLabels: PixelLabel[] = [];
+  private storyMenu!: PixelMenu;
   private loadout: Loadout = freshLoadout();
   private turning = false;
   private playHeading: PlayHeading = currentHeading();
@@ -147,12 +155,12 @@ export class PlayScene extends Phaser.Scene {
     this.golds = new GoldGroup(this);
     this.enemies = this.physics.add.group({
       classType: Enemy,
-      maxSize: 20,
+      maxSize: 24,
       runChildUpdate: false,
     });
     this.enemies.createMultiple({
       classType: Enemy,
-      frameQuantity: 20,
+      frameQuantity: 24,
       active: false,
       visible: false,
       key: 'fturret',
@@ -211,10 +219,10 @@ export class PlayScene extends Phaser.Scene {
     }
 
     const drift = headingVec(this.heading());
-    this.farTile.tilePositionX += drift.x;
-    this.farTile.tilePositionY += drift.y;
-    this.spaceTile.tilePositionX += drift.x * 5;
-    this.spaceTile.tilePositionY += drift.y * 5;
+    this.farTile.tilePositionX += drift.x * this.skyScroll;
+    this.farTile.tilePositionY += drift.y * this.skyScroll;
+    this.spaceTile.tilePositionX += drift.x * 5 * this.skyScroll;
+    this.spaceTile.tilePositionY += drift.y * 5 * this.skyScroll;
     this.sky.update(this.time.now, this.game.loop.delta);
     if (this.ship.visible) {
       this.thruster.play('thrust', true);
@@ -240,6 +248,8 @@ export class PlayScene extends Phaser.Scene {
     this.mode = 'play';
     this.score = 0;
     this.level = 1;
+    this.sector = 1;
+    this.waveIndex = 0;
     this.hp = HEART_START_HP;
     this.heartCount = HEART_START_COUNT;
     this.buffUntil = { rapid: 0, shield: 0, spread: 0 };
@@ -248,7 +258,7 @@ export class PlayScene extends Phaser.Scene {
     this.acceptRestartKey = false;
     this.waveEvent?.remove(false);
     this.scoreText.setText('0');
-    this.levelText.setText('1');
+    this.syncStageHud();
     this.syncHearts();
     this.hideGameOver();
     this.closeMenus();
@@ -266,24 +276,31 @@ export class PlayScene extends Phaser.Scene {
     this.ship.setVelocity(0, 0);
     this.clearActors();
     playMusic(this);
-    this.openShop('HANGAR');
+    this.applySky();
+    this.openStory('brief');
   }
 
   private spawnWave() {
-    const roster = waveRoster(this.level);
+    const sector = sectorById(this.sector);
+    const wave = sector.waves[this.waveIndex] ?? sector.waves[0];
+    const slots = slotsFor(wave.ships.length, wave.formation);
     const { width, height } = this.scale;
     const heading = this.heading();
     const now = this.time.now;
-    roster.forEach((kind, index) => {
+    this.applySky();
+    this.syncStageHud();
+    this.banner.setText(wave.name);
+    this.banner.setVisible(true);
+    this.time.delayedCall(900, () => this.banner.setVisible(false));
+    wave.ships.forEach((kind, index) => {
       const enemy = this.enemies.getFirstDead(false) as Enemy | null;
       if (!enemy) {
         return;
       }
-      const lane = (index + 0.5) / roster.length;
-      const across = 0.18 + lane * 0.64;
-      const home = fromField(0.58 + (index % 4) * 0.08, across, heading, width, height);
-      const start = fromField(1.08 + index * 0.025, across, heading, width, height);
-      enemy.arm(kind, this.level, start.x, start.y, home.x, home.y, now, heading);
+      const slot = slots[index] ?? { across: 0.5, depth: 0.62 };
+      const home = fromField(slot.depth, slot.across, heading, width, height);
+      const start = fromField(1.08 + index * 0.03, slot.across, heading, width, height);
+      enemy.arm(kind, this.sector, start.x, start.y, home.x, home.y, now, heading);
     });
   }
 
@@ -520,10 +537,26 @@ export class PlayScene extends Phaser.Scene {
     }
     this.mode = 'wave';
     this.waveEvent?.remove(false);
-    this.level += 1;
-    this.levelText.setText(String(this.level));
     this.keepPickupsOnField();
-    this.openShop('WAVE CLEAR');
+    const sector = sectorById(this.sector);
+    if (this.waveIndex >= sector.waves.length - 1) {
+      this.completeSector();
+      return;
+    }
+    this.waveIndex += 1;
+    this.syncStageHud();
+    this.waveEvent = this.time.delayedCall(800, () => {
+      this.spawnWave();
+      this.mode = 'play';
+    });
+  }
+
+  private completeSector() {
+    if (isLastSector(this.sector)) {
+      this.openStory('win');
+      return;
+    }
+    this.openStory('after');
   }
 
   private endRun() {
@@ -681,6 +714,16 @@ export class PlayScene extends Phaser.Scene {
       label.setVisible(false);
       this.howToLabels.push(label);
     });
+    for (let index = 0; index < 6; index += 1) {
+      const label = new PixelLabel(this, width / 2, 168 + index * 40, ' ', 2);
+      label.image.setOrigin(0.5).setDepth(202);
+      label.setVisible(false);
+      this.storyLabels.push(label);
+    }
+    this.storyMenu = new PixelMenu(this, width / 2 - 70, height - 88, [
+      { id: 'go', text: () => 'CONTINUE', activate: () => this.continueStory() },
+    ]);
+    this.storyMenu.setVisible(false);
   }
 
   private onMenuKey(event: KeyboardEvent) {
@@ -690,6 +733,12 @@ export class PlayScene extends Phaser.Scene {
         return;
       }
       this.howToBack.handleKey(event);
+      return;
+    }
+    if (this.overlayKind === 'story') {
+      if (this.time.now >= this.storyReadyAt) {
+        this.storyMenu.handleKey(event);
+      }
       return;
     }
     if (this.overlayKind === 'shop') {
@@ -732,7 +781,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private openPause() {
-    if (this.mode === 'over' || this.overlayKind === 'shop') {
+    if (this.mode === 'over' || this.overlayKind === 'shop' || this.overlayKind === 'story') {
       return;
     }
     this.overlayKind = 'pause';
@@ -764,6 +813,7 @@ export class PlayScene extends Phaser.Scene {
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
     this.hideHowTo();
+    this.hideStory();
     if (!this.turning && this.physics.world.isPaused) {
       this.physics.world.resume();
     }
@@ -782,6 +832,26 @@ export class PlayScene extends Phaser.Scene {
     this.mode = 'play';
   }
 
+  continueStory() {
+    if (this.overlayKind !== 'story') {
+      return;
+    }
+    if (this.storyPhase === 'brief') {
+      this.openShop(sectorById(this.sector).name);
+      return;
+    }
+    if (this.storyPhase === 'win') {
+      this.openVictory();
+      return;
+    }
+    this.sector += 1;
+    this.waveIndex = 0;
+    this.level = this.sector;
+    this.applySky();
+    this.syncStageHud();
+    this.openShop(sectorById(this.sector).name);
+  }
+
   private tryFlyFromHangar() {
     if (this.time.now < this.shopReadyAt) {
       return;
@@ -789,12 +859,80 @@ export class PlayScene extends Phaser.Scene {
     this.flyFromHangar();
   }
 
+  private openStory(phase: 'brief' | 'after' | 'win') {
+    this.storyPhase = phase;
+    this.overlayKind = 'story';
+    this.mode = 'wave';
+    this.storyReadyAt = this.time.now + 400;
+    this.physics.world.pause();
+    this.pauseDim.setVisible(true);
+    const sector = sectorById(this.sector);
+    const lines = phase === 'win' ? WIN_LINES : phase === 'after' ? sector.after : sector.brief;
+    const title = phase === 'win' ? 'THE CORE' : sector.name;
+    this.pauseTitle.setText(title);
+    this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
+    this.pauseTitle.setVisible(true);
+    this.pauseMenu.setVisible(false);
+    this.settingsMenu.setVisible(false);
+    this.shopMenu.setVisible(false);
+    this.shopCredits.setVisible(false);
+    this.hideHowTo();
+    this.storyLabels.forEach((label, index) => {
+      const line = lines[index];
+      if (!line) {
+        label.setVisible(false);
+        return;
+      }
+      label.setText(line);
+      label.setVisible(true);
+    });
+    this.storyMenu.setVisible(true);
+  }
+
+  private hideStory() {
+    this.storyLabels.forEach((label) => label.setVisible(false));
+    this.storyMenu.setVisible(false);
+  }
+
+  private applySky() {
+    const sector = sectorById(this.sector);
+    const waves = Math.max(1, sector.waves.length - 1);
+    const t = Math.min(1, this.waveIndex / waves);
+    this.farTile.setTexture(sector.spaceKey);
+    const tint = mixTint(0xffffff, sector.tint, t * 0.7 + 0.15);
+    this.farTile.setTint(tint);
+    this.spaceTile.setTint(tint);
+    this.skyScroll = 1 + this.waveIndex * 0.18 + (this.sector - 1) * 0.12;
+    const theme = sector.spaceKey === 'space-foundry' ? 'foundry' : sector.spaceKey === 'space-glass' ? 'glass' : sector.spaceKey === 'space-core' ? 'core' : 'keel';
+    this.sky.setTheme(theme);
+  }
+
+  private syncStageHud() {
+    this.levelText.setText(`${this.sector}-${this.waveIndex + 1}`);
+  }
+
+  private openVictory() {
+    this.closeMenus();
+    this.endRun();
+    this.overTitle.setText('YOU WIN');
+  }
+
+  startWave(index: number) {
+    const sector = sectorById(this.sector);
+    this.waveIndex = Math.max(0, Math.min(index, sector.waves.length - 1));
+    this.silenceGroup(this.enemies);
+    this.spawnWave();
+    this.mode = 'play';
+  }
+
   private openShop(title: string) {
+    this.hideStory();
     this.overlayKind = 'shop';
     this.mode = 'wave';
     this.shopReadyAt = this.time.now + 500;
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
+    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 120);
     this.pauseTitle.setText(title);
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
@@ -1182,4 +1320,13 @@ export class PlayScene extends Phaser.Scene {
     this.overScore.setVisible(false);
     this.overMenu.setVisible(false);
   }
+}
+
+function mixTint(from: number, to: number, amount: number): number {
+  const mix = (shift: number) => {
+    const a = (from >> shift) & 0xff;
+    const b = (to >> shift) & 0xff;
+    return Math.round(a + (b - a) * amount);
+  };
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
 }

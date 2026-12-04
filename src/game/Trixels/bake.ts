@@ -1,18 +1,22 @@
 import Phaser from 'phaser';
 import {
     buildExplosion,
+    buildCore,
     buildFarField,
     buildGoldPickup,
     buildHeart,
     buildLaser,
+    buildMirror,
     buildNearField,
     buildRaider,
     buildRapidPickup,
     buildScout,
     buildShieldPickup,
     buildShip,
+    buildSmelter,
     buildSpreadPickup,
     buildTank,
+    buildWarden,
     buildThruster,
     buildTurret,
 } from './models';
@@ -29,6 +33,10 @@ const TEXTURE_KEYS = [
     'enemy-scout',
     'enemy-raider',
     'enemy-tank',
+    'enemy-warden',
+    'enemy-smelter',
+    'enemy-mirror',
+    'enemy-core',
     'rapid',
     'shield',
     'spread',
@@ -39,6 +47,9 @@ const TEXTURE_KEYS = [
     'explosion',
     'hearts',
     'space',
+    'space-foundry',
+    'space-glass',
+    'space-core',
     'space-near',
 ];
 
@@ -52,6 +63,10 @@ const TRIXEL_ANIMS = [
     { key: 'scout', texture: 'enemy-scout', start: 0, end: 1, frameRate: 8, repeat: -1 },
     { key: 'raider', texture: 'enemy-raider', start: 0, end: 1, frameRate: 10, repeat: -1 },
     { key: 'tank', texture: 'enemy-tank', start: 0, end: 1, frameRate: 6, repeat: -1 },
+    { key: 'warden', texture: 'enemy-warden', start: 0, end: 1, frameRate: 5, repeat: -1 },
+    { key: 'smelter', texture: 'enemy-smelter', start: 0, end: 1, frameRate: 5, repeat: -1 },
+    { key: 'mirror', texture: 'enemy-mirror', start: 0, end: 1, frameRate: 8, repeat: -1 },
+    { key: 'core', texture: 'enemy-core', start: 0, end: 1, frameRate: 6, repeat: -1 },
     { key: 'rapid', texture: 'rapid', start: 0, end: 1, frameRate: 6, repeat: -1 },
     { key: 'shield', texture: 'shield', start: 0, end: 1, frameRate: 5, repeat: -1 },
     { key: 'spread', texture: 'spread', start: 0, end: 1, frameRate: 6, repeat: -1 },
@@ -81,6 +96,10 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'enemy-scout', [0, 1].map((frame) => rasterize(buildScout(frame), facing)));
     addSheet(scene, 'enemy-raider', [0, 1].map((frame) => rasterize(buildRaider(frame), facing)));
     addSheet(scene, 'enemy-tank', [0, 1].map((frame) => rasterize(buildTank(frame), facing)));
+    addSheet(scene, 'enemy-warden', [0, 1].map((frame) => rasterize(buildWarden(frame), facing)));
+    addSheet(scene, 'enemy-smelter', [0, 1].map((frame) => rasterize(buildSmelter(frame), facing)));
+    addSheet(scene, 'enemy-mirror', [0, 1].map((frame) => rasterize(buildMirror(frame), facing)));
+    addSheet(scene, 'enemy-core', [0, 1].map((frame) => rasterize(buildCore(frame), facing)));
     addSheet(scene, 'rapid', [0, 1].map((frame) => rasterize(buildRapidPickup(frame), facing)));
     addSheet(scene, 'shield', [0, 1].map((frame) => rasterize(buildShieldPickup(frame), facing)));
     addSheet(scene, 'spread', [0, 1].map((frame) => rasterize(buildSpreadPickup(frame), facing)));
@@ -92,7 +111,10 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     if (!keepHud) {
         addSheet(scene, 'hearts', heartFrames('east'));
     }
-    addImage(scene, 'space', buildFarField(facing));
+    addImage(scene, 'space', buildFarField(facing, 'keel'));
+    addImage(scene, 'space-foundry', buildFarField(facing, 'foundry'));
+    addImage(scene, 'space-glass', buildFarField(facing, 'glass'));
+    addImage(scene, 'space-core', buildFarField(facing, 'core'));
     addImage(scene, 'space-near', buildNearField(facing));
     bakedFacing = facing;
     rebuildTrixelAnims(scene);

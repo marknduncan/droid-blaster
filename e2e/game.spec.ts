@@ -9,6 +9,7 @@ type GoldHook = {
 
 type EnemyHook = {
   active: boolean;
+  kind: string;
   hp: number;
   maxHp: number;
   score: number;
@@ -33,10 +34,14 @@ type EnemyHook = {
 type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
-  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto';
+  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story';
   golds: { getChildren: () => GoldHook[] };
   defeatEnemy: (enemy: EnemyHook) => void;
   collectGold: (nugget: GoldHook) => void;
+  continueStory: () => void;
+  startWave: (index: number) => void;
+  sector: number;
+  waveIndex: number;
   flyFromHangar: () => void;
   turnView: () => void;
   endRun: () => void;
@@ -82,10 +87,24 @@ async function gotoTitle(page: Page): Promise<string[]> {
   return errors;
 }
 
+async function reachHangar(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const overlay = window.__droidBlaster?.scene.getScene('play')?.overlayKind;
+    return overlay === 'shop' || overlay === 'story';
+  });
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    if (scene.overlayKind === 'story') {
+      scene.continueStory();
+    }
+  });
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
+}
+
 async function gotoPlay(page: Page): Promise<string[]> {
   const errors = await gotoTitle(page);
   await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
-  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
+  await reachHangar(page);
   await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').flyFromHangar());
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');
@@ -109,6 +128,9 @@ test('play from the splash starts a wave', async ({ page }) => {
   await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('play'));
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
+  await page.waitForTimeout(450);
+  await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
   await page.waitForTimeout(550);
   await page.keyboard.press('Enter');
@@ -230,7 +252,7 @@ test('A toggles between side-scroller and vertical shmup', async ({ page }) => {
 test('the hangar opens before the first wave', async ({ page }) => {
   const errors = await gotoTitle(page);
   await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
-  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
+  await reachHangar(page);
   const hangar = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     return {
@@ -239,7 +261,7 @@ test('the hangar opens before the first wave', async ({ page }) => {
       credits: scene.loadout.credits,
     };
   });
-  expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 400 });
+  expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 150 });
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -306,8 +328,8 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
   });
   expect(dropped).toMatchObject({
     ok: true,
-    before: 400,
-    mid: 400,
+    before: 150,
+    mid: 150,
   });
   expect(dropped.gold).toMatchObject({ active: true, value: dropped.kill?.score });
   expect(dropped.gold?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
@@ -327,7 +349,52 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
   if (!pulled.collected) {
     expect(pulled.dist).toBeLessThan(dropped.spawnDist ?? Number.POSITIVE_INFINITY);
   }
-  expect(pulled.credits).toBe(400 + (dropped.kill?.score ?? 0));
+  expect(pulled.credits).toBe(150 + (dropped.kill?.score ?? 0));
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a briefing opens before the hangar', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
+  const briefing = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').overlayKind);
+  expect(briefing).toBe('story');
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('clearing a wave keeps the hangar closed', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const first = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { sector: scene.sector, wave: scene.waveIndex, live: scene.enemies.getChildren().filter((child) => child.active).length };
+  });
+  expect(first).toMatchObject({ sector: 1, wave: 0 });
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.enemies.getChildren().filter((child) => child.active).forEach((enemy) => scene.defeatEnemy(enemy));
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster?.scene.getScene('play');
+    return scene?.waveIndex === 1 && scene.overlayKind === 'none' && Boolean(scene.enemies.getChildren().some((enemy) => enemy.active));
+  });
+  const second = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { overlay: scene.overlayKind, wave: scene.waveIndex, live: scene.enemies.getChildren().some((enemy) => enemy.active) };
+  });
+  expect(second).toEqual({ overlay: 'none', wave: 1, live: true });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('the last wave of a sector is a boss', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').startWave(5));
+  const boss = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const enemy = scene.enemies.getChildren().find((child) => child.active);
+    return { kind: enemy?.kind, hp: enemy?.maxHp, wave: scene.waveIndex };
+  });
+  expect(boss).toMatchObject({ kind: 'warden', wave: 5 });
+  expect(boss.hp).toBeGreaterThan(10);
   expect(crashLines(errors)).toEqual([]);
 });
 
