@@ -75,8 +75,8 @@ export class TitleScene extends Phaser.Scene {
     this.mainMenu = new PixelMenu(this, width / 2 - 90, 292, [
       { id: 'play', text: () => 'PLAY', activate: () => this.startPlay() },
       { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.showHowTo() },
-      { id: 'credits', text: () => 'CREDITS', activate: () => this.showCredits() },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.showSettings() },
+      { id: 'credits', text: () => 'CREDITS', activate: () => this.showCredits() },
     ]);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, 300, this.settingsItems());
     this.settingsMenu.setVisible(false);
