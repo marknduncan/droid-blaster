@@ -18,9 +18,14 @@ export interface TrixelSprite {
     pixels: Uint8ClampedArray;
 }
 
-export function rasterize(volume: TrixelVolume, facing: TrixelFacing): TrixelSprite {
+export function rasterize(
+    volume: TrixelVolume,
+    facing: TrixelFacing,
+    options?: { sideLip?: boolean },
+): TrixelSprite {
+    const sideLip = options?.sideLip !== false;
     const { uMax, vMax, dMax } = viewExtents(volume, facing);
-    const width = uMax * FACE + LIP;
+    const width = uMax * FACE + (sideLip ? LIP : 0);
     const height = vMax * FACE + LIP;
     const pixels = new Uint8ClampedArray(width * height * 4);
 
@@ -42,7 +47,7 @@ export function rasterize(volume: TrixelVolume, facing: TrixelFacing): TrixelSpr
                 if (v + 1 >= vMax || !at(u, v + 1, d)) {
                     fillRect(pixels, width, height, sx, sy - LIP, FACE, LIP, mix(color, LIGHT, 0.28));
                 }
-                if (u + 1 >= uMax || !at(u + 1, v, d)) {
+                if (sideLip && (u + 1 >= uMax || !at(u + 1, v, d))) {
                     fillRect(pixels, width, height, sx + FACE, sy, LIP, FACE, mix(color, SHADOW, 0.28));
                 }
                 fillFront(pixels, width, height, sx, sy, color);

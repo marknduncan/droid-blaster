@@ -12,8 +12,8 @@ export function heartMaxHp(containers: number): number {
 
 /**
  * How many of a heart's four pips remain.
- * One hit removes one pip (one quarter of one heart). Hearts empty right to
- * left. Empty containers stay as grey shells.
+ * Hits knock out top-right, then bottom-right, then top-left, then bottom-left.
+ * Hearts empty right to left. Empty containers stay as grey shells.
  */
 export function pipsForHeart(hp: number, index: number, containers: number): number {
   if (index < 0 || index >= containers) {

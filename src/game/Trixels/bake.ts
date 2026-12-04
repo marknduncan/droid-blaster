@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {
     buildExplosion,
     buildFarField,
+    buildHeart,
     buildLaser,
     buildNearField,
     buildRaider,
@@ -14,7 +15,7 @@ import {
     buildThruster,
     buildTurret,
 } from './models';
-import { COLOR, ID, mix, PALETTE } from './palette';
+import { COLOR, mix } from './palette';
 import { rasterize, TrixelSprite } from './rasterizer';
 import { TrixelFacing } from './view';
 
@@ -58,11 +59,11 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'rapid', [0, 1].map((frame) => rasterize(buildRapidPickup(frame), facing)));
     addSheet(scene, 'shield', [0, 1].map((frame) => rasterize(buildShieldPickup(frame), facing)));
     addSheet(scene, 'spread', [0, 1].map((frame) => rasterize(buildSpreadPickup(frame), facing)));
-    addSheet(scene, 'heart', [0, 1].map((frame) => paintHudHeart(frame === 1)));
+    addSheet(scene, 'heart', [0, 1].map((frame) => rasterize(buildHeart(frame === 1), facing, { sideLip: false })));
     addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
     addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));
-    addSheet(scene, 'hearts', heartFrames());
+    addSheet(scene, 'hearts', heartFrames(facing));
     addImage(scene, 'space', buildFarField(facing));
     addImage(scene, 'space-near', buildNearField(facing));
     bakedFacing = facing;
@@ -84,93 +85,89 @@ function toImageData(sprite: TrixelSprite): ImageData {
     return new ImageData(sprite.pixels as unknown as ImageDataArray, sprite.width, sprite.height);
 }
 
-/**
- * Classic 15×13 HUD heart. Cubes put a flat east wall on the right lobe, so a
- * full heart already looked like a missing quarter. HUD labels are 2D pixels;
- * hearts match that, then Zelda-clip from the right.
- */
-const HUD_HEART = [
-    ' #####   ##### ',
-    '####### #######',
-    '###############',
-    '###############',
-    '###############',
-    '###############',
-    ' ############# ',
-    '  ###########  ',
-    '   #########   ',
-    '    #######    ',
-    '     #####     ',
-    '      ###      ',
-    '       #       ',
-];
+type HeartQuarter = 'TR' | 'BR' | 'TL' | 'BL';
 
-const HUD_HEART_SCALE = 2;
+/** First hit knocks out top-right, then bottom-right, top-left, bottom-left. */
+const GONE_QUARTERS: Record<number, HeartQuarter[]> = {
+    4: [],
+    3: ['TR'],
+    2: ['TR', 'BR'],
+    1: ['TR', 'BR', 'TL'],
+    0: ['TR', 'BR', 'TL', 'BL'],
+};
 
-function paintHudHeart(flash = false): TrixelSprite {
-    const cols = HUD_HEART[0].length;
-    const rows = HUD_HEART.length;
-    const width = cols * HUD_HEART_SCALE;
-    const height = rows * HUD_HEART_SCALE;
-    const pixels = new Uint8ClampedArray(width * height * 4);
-    const hull = PALETTE[ID.hull];
-    const cream = PALETTE[ID.cream];
-    for (let row = 0; row < rows; row += 1) {
-        for (let col = 0; col < cols; col += 1) {
-            if (HUD_HEART[row][col] !== '#') {
-                continue;
-            }
-            const highlight = (row === 1 && col === 2) || (flash && row <= 1 && col >= 1 && col <= 3);
-            const color = highlight ? cream : hull;
-            for (let dy = 0; dy < HUD_HEART_SCALE; dy += 1) {
-                for (let dx = 0; dx < HUD_HEART_SCALE; dx += 1) {
-                    const index = ((row * HUD_HEART_SCALE + dy) * width + col * HUD_HEART_SCALE + dx) * 4;
-                    pixels[index] = color[0];
-                    pixels[index + 1] = color[1];
-                    pixels[index + 2] = color[2];
-                    pixels[index + 3] = 255;
-                }
-            }
-        }
-    }
-    return { width, height, pixels };
+function heartFrames(facing: TrixelFacing): TrixelSprite[] {
+    const full = rasterize(buildHeart(), facing, { sideLip: false });
+    const bounds = opaqueBounds(full);
+    return [4, 3, 2, 1, 0].map((pips) => paintHeartPips(full, bounds, pips));
 }
 
-/** Zelda-style pips: remaining red on the left, empty metal on the right. Frame 4 is an empty container. */
-function heartFrames(): TrixelSprite[] {
-    const full = paintHudHeart();
-    const range = opaqueXRange(full);
-    return [4, 3, 2, 1, 0].map((pips) => drainHeart(full, range, pips / 4));
-}
-
-function opaqueXRange(sprite: TrixelSprite): { min: number; max: number } {
-    let min = sprite.width;
-    let max = 0;
+function opaqueBounds(sprite: TrixelSprite): { minX: number; maxX: number; minY: number; maxY: number } {
+    let minX = sprite.width;
+    let maxX = 0;
+    let minY = sprite.height;
+    let maxY = 0;
     for (let y = 0; y < sprite.height; y += 1) {
         for (let x = 0; x < sprite.width; x += 1) {
             if (sprite.pixels[(y * sprite.width + x) * 4 + 3] === 0) {
                 continue;
             }
-            if (x < min) {
-                min = x;
+            if (x < minX) {
+                minX = x;
             }
-            if (x > max) {
-                max = x;
+            if (x > maxX) {
+                maxX = x;
+            }
+            if (y < minY) {
+                minY = y;
+            }
+            if (y > maxY) {
+                maxY = y;
             }
         }
     }
-    return { min, max };
+    return { minX, maxX, minY, maxY };
 }
 
-function drainHeart(full: TrixelSprite, range: { min: number; max: number }, keepRatio: number): TrixelSprite {
+function quarterAt(
+    x: number,
+    y: number,
+    bounds: { minX: number; maxX: number; minY: number; maxY: number },
+): HeartQuarter {
+    const midX = bounds.minX + Math.floor((bounds.maxX - bounds.minX + 1) / 2);
+    const midY = bounds.minY + Math.floor((bounds.maxY - bounds.minY + 1) / 2);
+    const right = x >= midX;
+    const bottom = y >= midY;
+    if (right && !bottom) {
+        return 'TR';
+    }
+    if (right && bottom) {
+        return 'BR';
+    }
+    if (!right && !bottom) {
+        return 'TL';
+    }
+    return 'BL';
+}
+
+function paintHeartPips(
+    full: TrixelSprite,
+    bounds: { minX: number; maxX: number; minY: number; maxY: number },
+    pips: number,
+): TrixelSprite {
+    const gone = new Set(GONE_QUARTERS[pips] ?? GONE_QUARTERS[0]);
+    if (gone.size === 0) {
+        return full;
+    }
     const pixels = new Uint8ClampedArray(full.pixels);
-    const span = range.max - range.min + 1;
-    const keep = range.min + Math.round(span * keepRatio);
     const empty = mix(COLOR.metal, COLOR.cream, 0.28);
     for (let y = 0; y < full.height; y += 1) {
-        for (let x = keep; x <= range.max; x += 1) {
+        for (let x = 0; x < full.width; x += 1) {
             const index = (y * full.width + x) * 4;
             if (pixels[index + 3] === 0) {
+                continue;
+            }
+            if (!gone.has(quarterAt(x, y, bounds))) {
                 continue;
             }
             pixels[index] = empty[0];

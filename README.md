@@ -1,6 +1,6 @@
 # Droid Blaster
 
-Side-scrolling space shooter. The ship, enemies, and shots are drawn as trixel cubes on one grid. HUD hearts and labels are 2D pixels so a full heart stays a complete heart. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
+Side-scrolling space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. The ship stays on the left. Each cleared wave raises the level and brings harder ships. Distant worlds are painted into the starfield wallpaper, not cube sprites, so they cannot be mistaken for targets. A 2D meteor streak crosses now and then. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -12,7 +12,7 @@ Side-scrolling space shooter. The ship, enemies, and shots are drawn as trixel c
 
 On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
 
-Four hearts sit at the top left. Together they are 16 hits. Each heart starts as a complete two-lobe silhouette. Each hit takes one pip — a clean quarter from the right turns metal-grey, Zelda-style. Hearts empty right to left. An empty container stays as a grey shell. The run ends when the last pip is gone.
+Four voxel hearts sit at the top left. Together they are 16 hits. Each hit greys out one quarter of the rightmost damaged heart, in this order: top-right, bottom-right, top-left, bottom-left. Empty quarters keep a grey shell so extra heart containers still read as slots. Hearts empty right to left. The run ends when the last pip is gone.
 
 From level 4, a rare pickup can add another heart container (up to eight) and fill every pip. Extra containers persist for the rest of the run.
 
