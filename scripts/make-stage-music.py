@@ -81,6 +81,26 @@ def pattern(bpm: float, bars: int, steps_per_bar: int = 16) -> tuple[float, floa
     return total, step, bars * steps_per_bar
 
 
+def title() -> list[float]:
+    """Splash menu bed. Brighter and slower than the stage loops."""
+    total, step, count = pattern(88, 4)
+    bass = [36, 36, 41, 43, 36, 38, 41, 43]
+    lead = [60, 64, 67, 72, 71, 67, 64, 62, 60, 64, 67, 69, 67, 64, 62, 60]
+    pad = [48, 52, 55, 52]
+    voices: list[tuple[float, float, str, float, float]] = []
+    for i in range(count):
+        t = i * step
+        b = bass[(i // 4) % len(bass)]
+        voices.append((t, step * 3.8, "tri", midi(b), 0.85))
+        n = lead[i % len(lead)]
+        voices.append((t, step * 2.2, "pulse", midi(n), 0.5))
+        p = pad[(i // 8) % len(pad)]
+        voices.append((t, step * 4.0, "tri", midi(p), 0.22))
+        if i % 16 == 0:
+            voices.append((t, 0.05, "hat", 0, 0.18))
+    return render(total, voices)
+
+
 def keel() -> list[float]:
     total, step, count = pattern(96, 4)
     bass = [45, 45, 48, 45, 41, 41, 43, 45]
@@ -172,6 +192,7 @@ def encode(wav: Path, dest: Path) -> None:
 def main() -> None:
     root = Path(__file__).resolve().parents[1] / "public" / "assets"
     tracks = {
+        "music-title": title,
         "music-keel": keel,
         "music-foundry": foundry,
         "music-glass": glass,

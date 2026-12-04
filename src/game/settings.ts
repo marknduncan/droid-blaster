@@ -58,7 +58,7 @@ export function cycleVolume(value: number, direction: -1 | 1): number {
 
 export function applySound(sound: Phaser.Sound.BaseSoundManager): void {
   const settings = loadSettings();
-  for (const key of ['overview', 'music-keel', 'music-foundry', 'music-glass', 'music-core'] as const) {
+  for (const key of ['title', 'overview', 'music-foundry', 'music-glass', 'music-core'] as const) {
     setVolume(sound.get(key), settings.music);
   }
   for (const key of ['laser', 'explode', 'shiphit'] as const) {

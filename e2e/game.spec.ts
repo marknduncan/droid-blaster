@@ -283,7 +283,7 @@ test('the hangar opens before the first wave', async ({ page }) => {
       music: scene.musicKey,
     };
   });
-  expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 150, music: 'music-keel' });
+  expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 150, music: 'overview' });
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -447,7 +447,7 @@ test('each sector cues its own music', async ({ page }) => {
     const core = scene.musicKey;
     return { first, glass, core };
   });
-  expect(keys).toEqual({ first: 'music-keel', glass: 'music-glass', core: 'music-core' });
+  expect(keys).toEqual({ first: 'overview', glass: 'music-glass', core: 'music-core' });
   expect(crashLines(errors)).toEqual([]);
 });
 

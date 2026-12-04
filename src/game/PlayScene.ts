@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureGameSounds, playStageMusic, preloadGameAudio, stopMusic, unlockAudio } from './audio';
+import { ensureGameSounds, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, navLine, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
@@ -1016,7 +1016,7 @@ export class PlayScene extends Phaser.Scene {
 
   cueMusic() {
     playStageMusic(this, this.sector);
-    this.musicKey = `music-${sectorById(this.sector).music}`;
+    this.musicKey = STAGE_MUSIC[sectorById(this.sector).music];
     this.musicPlaying = true;
   }
 

@@ -20,7 +20,7 @@ export type Sector = {
   id: number;
   name: string;
   nav: string;
-  music: 'keel' | 'foundry' | 'glass' | 'core';
+  music: 'overview' | 'foundry' | 'glass' | 'core';
   spaceKey: string;
   tint: number;
   brief: string[];
@@ -38,7 +38,7 @@ export const SECTORS: Sector[] = [
     id: 1,
     name: 'KEEL RING',
     nav: 'KEEL',
-    music: 'keel',
+    music: 'overview',
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: [

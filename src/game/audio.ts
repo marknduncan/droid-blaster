@@ -2,10 +2,10 @@ import Phaser from 'phaser';
 import { sectorById } from './campaign';
 import { applySound } from './settings';
 
-export const TITLE_MUSIC = 'overview';
+export const TITLE_MUSIC = 'title';
 
 export const STAGE_MUSIC = {
-  keel: 'music-keel',
+  overview: 'overview',
   foundry: 'music-foundry',
   glass: 'music-glass',
   core: 'music-core',
@@ -16,8 +16,8 @@ export type StageMusic = keyof typeof STAGE_MUSIC;
 const MUSIC_KEYS = [TITLE_MUSIC, ...Object.values(STAGE_MUSIC)] as const;
 
 export function preloadGameAudio(scene: Phaser.Scene): void {
-  scene.load.audio(TITLE_MUSIC, ['assets/Space-Heroes.ogg', 'assets/Space-Heroes.m4a']);
-  scene.load.audio(STAGE_MUSIC.keel, ['assets/music-keel.ogg', 'assets/music-keel.m4a']);
+  scene.load.audio(TITLE_MUSIC, ['assets/music-title.ogg', 'assets/music-title.m4a']);
+  scene.load.audio(STAGE_MUSIC.overview, ['assets/Space-Heroes.ogg', 'assets/Space-Heroes.m4a']);
   scene.load.audio(STAGE_MUSIC.foundry, ['assets/music-foundry.ogg', 'assets/music-foundry.m4a']);
   scene.load.audio(STAGE_MUSIC.glass, ['assets/music-glass.ogg', 'assets/music-glass.m4a']);
   scene.load.audio(STAGE_MUSIC.core, ['assets/music-core.ogg', 'assets/music-core.m4a']);
