@@ -327,10 +327,9 @@ export function buildFarField(theme: FieldTheme = 'keel'): TrixelSprite {
 function paintWorld(field: TrixelSprite, theme: FieldTheme): void {
     paintHaze(field, theme);
     if (theme === 'foundry') {
-        paintDisc(field, 520, 420, 150, mix(COLOR.hull, COLOR.sky, 0.55));
-        paintDisc(field, 440, 360, 150, mix(COLOR.gold, COLOR.sky, 0.72));
+        paintDisc(field, 520, 420, 140, mix(COLOR.hull, COLOR.sky, 0.5));
+        paintDisc(field, 455, 370, 140, mix(COLOR.ink, COLOR.sky, 0.22));
         paintDisc(field, 1100, 160, 48, mix(COLOR.gold, COLOR.sky, 0.5));
-        paintStacks(field, 700, 500, mix(COLOR.metal, COLOR.sky, 0.62));
         return;
     }
     if (theme === 'glass') {
@@ -366,19 +365,10 @@ function paintHaze(field: TrixelSprite, theme: FieldTheme): void {
         [240, 470],
         [1360, 470],
     ] as const;
-    corners.forEach(([x, y], index) => {
+    corners.forEach(([x, y]) => {
         const radius = Math.min(70 + Math.floor(rand() * 50), x - 2, y - 2, FIELD_WIDTH - x - 2, FIELD_HEIGHT - y - 2);
         paintDisc(field, x, y, radius, mix(wash, COLOR.sky, 0.93 + rand() * 0.04));
-        if (index === 0) {
-            paintDisc(field, x + 60, y + 30, 40, mix(COLOR.metal, COLOR.sky, 0.94));
-        }
     });
-}
-
-function paintStacks(field: TrixelSprite, cx: number, cy: number, color: ReturnType<typeof mix>): void {
-    paintEllipse(field, cx - 40, cy - 30, 12, 48, color);
-    paintEllipse(field, cx - 8, cy - 44, 14, 62, color);
-    paintEllipse(field, cx + 28, cy - 22, 11, 40, color);
 }
 
 function paintRing(
@@ -401,31 +391,6 @@ function paintRing(
             const dy = y - cy;
             const d2 = dx * dx + dy * dy;
             if (d2 <= outer2 && d2 >= inner2) {
-                fillRect(field.pixels, field.width, field.height, x, y, 1, 1, color);
-            }
-        }
-    }
-}
-
-function paintEllipse(
-    field: TrixelSprite,
-    cx: number,
-    cy: number,
-    rx: number,
-    ry: number,
-    color: ReturnType<typeof mix>,
-): void {
-    const minX = Math.max(0, Math.floor(cx - rx));
-    const maxX = Math.min(field.width - 1, Math.ceil(cx + rx));
-    const minY = Math.max(0, Math.floor(cy - ry));
-    const maxY = Math.min(field.height - 1, Math.ceil(cy + ry));
-    const rx2 = rx * rx || 1;
-    const ry2 = ry * ry || 1;
-    for (let y = minY; y <= maxY; y += 1) {
-        for (let x = minX; x <= maxX; x += 1) {
-            const dx = x - cx;
-            const dy = y - cy;
-            if (dx * dx / rx2 + dy * dy / ry2 <= 1) {
                 fillRect(field.pixels, field.width, field.height, x, y, 1, 1, color);
             }
         }
