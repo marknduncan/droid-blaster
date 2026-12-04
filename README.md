@@ -70,7 +70,6 @@ src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far wallpaper
 src/game/StarField.ts   Live stars at mixed drift speeds
 src/game/SpaceDust.ts   Faint motes, under and in front of the stars
-src/game/TerrainLayer.ts Faint mid-ground silhouettes, under the stars
 src/game/Enemy.ts       Wave roster, graded shots, shields, and dodge
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts

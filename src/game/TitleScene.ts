@@ -8,7 +8,6 @@ import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from
 import { SkyDressing } from './SkyDressing';
 import { SpaceDust } from './SpaceDust';
 import { StarField } from './StarField';
-import { TerrainLayer } from './TerrainLayer';
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { SKY_HEX } from './Trixels/palette';
@@ -20,7 +19,6 @@ export class TitleScene extends Phaser.Scene {
   private farTile!: Phaser.GameObjects.TileSprite;
   private stars!: StarField;
   private sky!: SkyDressing;
-  private terrain!: TerrainLayer;
   private dust!: SpaceDust;
   private ship!: Phaser.GameObjects.Image;
   private thruster!: Phaser.GameObjects.Sprite;
@@ -50,7 +48,6 @@ export class TitleScene extends Phaser.Scene {
     ensureGameSounds(this);
     this.cameras.main.setBackgroundColor(SKY_HEX);
     this.farTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space').setOrigin(0.5, 0.5).setDepth(0);
-    this.terrain = new TerrainLayer(this);
     this.stars = new StarField(this);
     this.dust = new SpaceDust(this);
     this.sky = new SkyDressing(this);
@@ -121,7 +118,6 @@ export class TitleScene extends Phaser.Scene {
     }
     this.farTile.tilePositionX += forward.x;
     this.farTile.tilePositionY += forward.y;
-    this.terrain.scroll(forward.x, forward.y);
     this.stars.scroll(forward.x, forward.y);
     this.dust.scroll(forward.x, forward.y);
     this.sky.update(this.time.now, this.game.loop.delta);
@@ -162,7 +158,6 @@ export class TitleScene extends Phaser.Scene {
         toggleHeading();
         this.faceShip();
         this.stars.remap(from, currentHeading());
-        this.terrain.remap(from, currentHeading());
         this.dust.remap(from, currentHeading());
       },
       () => {
@@ -174,7 +169,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private worldSpinTargets() {
-    return [this.farTile, this.terrain.gfx, this.dust.far, this.stars.gfx, this.dust.near, this.ship, this.thruster] as Array<
+    return [this.farTile, this.dust.far, this.stars.gfx, this.dust.near, this.ship, this.thruster] as Array<
       Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
     >;
   }

@@ -95,7 +95,6 @@ type PlayHook = {
   turning: boolean;
   viewFacing: 'right' | 'up';
   ship: { x: number; y: number; angle: number; depth: number };
-  terrain: { theme: string; pieceCount: number; gfx: { depth: number } };
   dust: { theme: string; moteCount: number; far: { depth: number }; near: { depth: number } };
   banner: { image: { visible: boolean } };
   loadout: { credits: number; gun: number; spread: boolean; shield: boolean; magnet: boolean };
@@ -809,27 +808,16 @@ test('a gunner sidesteps an incoming shot on the firing line', async ({ page }) 
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('terrain sits behind the fight and follows the sector', async ({ page }) => {
+test('the wallpaper follows the sector', async ({ page }) => {
   const errors = await gotoPlay(page);
-  const keel = await page.evaluate(() => {
-    const scene = window.__droidBlaster!.scene.getScene('play');
-    return {
-      theme: scene.terrain.theme,
-      pieces: scene.terrain.pieceCount,
-      terrainDepth: scene.terrain.gfx.depth,
-      shipDepth: scene.ship.depth,
-    };
-  });
-  expect(keel.theme).toBe('keel');
-  expect(keel.pieces).toBeGreaterThan(3);
-  expect(keel.terrainDepth).toBeLessThan(1);
-  expect(keel.terrainDepth).toBeLessThan(keel.shipDepth);
+  const keel = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').dust.theme);
+  expect(keel).toBe('keel');
   await page.locator('#game canvas').screenshot({ path: '/tmp/terrain-keel.png' });
   const foundry = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     scene.sector = 2;
     scene.startWave(0);
-    return scene.terrain.theme;
+    return scene.dust.theme;
   });
   expect(foundry).toBe('foundry');
   await page.locator('#game canvas').screenshot({ path: '/tmp/terrain-foundry.png' });
@@ -837,7 +825,7 @@ test('terrain sits behind the fight and follows the sector', async ({ page }) =>
     const scene = window.__droidBlaster!.scene.getScene('play');
     scene.sector = 3;
     scene.startWave(0);
-    return scene.terrain.theme;
+    return scene.dust.theme;
   });
   expect(glass).toBe('glass');
   await page.locator('#game canvas').screenshot({ path: '/tmp/terrain-glass.png' });
@@ -845,7 +833,7 @@ test('terrain sits behind the fight and follows the sector', async ({ page }) =>
     const scene = window.__droidBlaster!.scene.getScene('play');
     scene.sector = 4;
     scene.startWave(0);
-    return scene.terrain.theme;
+    return scene.dust.theme;
   });
   expect(core).toBe('core');
   await page.locator('#game canvas').screenshot({ path: '/tmp/terrain-core.png' });
