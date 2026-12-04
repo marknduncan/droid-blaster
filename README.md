@@ -2,7 +2,7 @@
 
 Working title — fine as a stand-in until we pick a real name. The on-screen string lives in `src/game/brand.ts`. Package and app ids stay `droid-blaster`.
 
-Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds, haze, and landmasses are painted into the wallpaper, not cube sprites, so they cannot be mistaken for targets. A slower mid layer of silhouettes sits under the stars, mixed toward the sky so the fight stays readable. Stars drift at mixed speeds. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
+Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds, haze, and landmasses are painted into the wallpaper, not cube sprites, so they cannot be mistaken for targets. A slower mid layer of silhouettes sits under the stars, mixed toward the sky so the fight stays readable. Soft space dust drifts in two speeds, under and just in front of the stars. Stars drift at mixed speeds. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
 
 ## Play
 
@@ -69,6 +69,7 @@ src/game/loadout.ts     Hangar gun, spread, shield, magnet, and gold costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far wallpaper
 src/game/StarField.ts   Live stars at mixed drift speeds
+src/game/SpaceDust.ts   Faint motes and wisps, under and in front of the stars
 src/game/TerrainLayer.ts Faint mid-ground silhouettes, under the stars
 src/game/Enemy.ts       Wave roster, graded shots, shields, and dodge
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen

@@ -96,6 +96,7 @@ type PlayHook = {
   viewFacing: 'right' | 'up';
   ship: { x: number; y: number; angle: number; depth: number };
   terrain: { theme: string; pieceCount: number; gfx: { depth: number } };
+  dust: { theme: string; moteCount: number; far: { depth: number }; near: { depth: number } };
   banner: { image: { visible: boolean } };
   loadout: { credits: number; gun: number; spread: boolean; shield: boolean; magnet: boolean };
 };
@@ -848,5 +849,34 @@ test('terrain sits behind the fight and follows the sector', async ({ page }) =>
   });
   expect(core).toBe('core');
   await page.locator('#game canvas').screenshot({ path: '/tmp/terrain-core.png' });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('space dust sits between the wallpaper and the ship', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const keel = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return {
+      theme: scene.dust.theme,
+      motes: scene.dust.moteCount,
+      far: scene.dust.far.depth,
+      near: scene.dust.near.depth,
+      ship: scene.ship.depth,
+    };
+  });
+  expect(keel.theme).toBe('keel');
+  expect(keel.motes).toBeGreaterThan(80);
+  expect(keel.far).toBeGreaterThan(0);
+  expect(keel.far).toBeLessThan(keel.near);
+  expect(keel.near).toBeLessThan(keel.ship);
+  await page.locator('#game canvas').screenshot({ path: '/tmp/dust-keel.png' });
+  const foundry = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.sector = 2;
+    scene.startWave(0);
+    return scene.dust.theme;
+  });
+  expect(foundry).toBe('foundry');
+  await page.locator('#game canvas').screenshot({ path: '/tmp/dust-foundry.png' });
   expect(crashLines(errors)).toEqual([]);
 });

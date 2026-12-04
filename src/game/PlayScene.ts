@@ -28,6 +28,7 @@ import {
 import { DataCube, CubeGroup } from './CubeGroup';
 import { Gold, GoldGroup } from './GoldGroup';
 import { SkyDressing } from './SkyDressing';
+import { SpaceDust } from './SpaceDust';
 import { StarField } from './StarField';
 import { TerrainLayer } from './TerrainLayer';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
@@ -77,6 +78,7 @@ export class PlayScene extends Phaser.Scene {
   private stars!: StarField;
   private sky!: SkyDressing;
   terrain!: TerrainLayer;
+  dust!: SpaceDust;
   private ship!: Phaser.Physics.Arcade.Image;
   private thruster!: Phaser.GameObjects.Sprite;
   private wall!: Phaser.GameObjects.Rectangle;
@@ -156,6 +158,7 @@ export class PlayScene extends Phaser.Scene {
     this.farTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space').setOrigin(0.5, 0.5).setDepth(0);
     this.terrain = new TerrainLayer(this);
     this.stars = new StarField(this);
+    this.dust = new SpaceDust(this);
     this.sky = new SkyDressing(this);
     this.createAudio();
 
@@ -251,6 +254,7 @@ export class PlayScene extends Phaser.Scene {
     this.farTile.tilePositionY += drift.y * this.skyScroll;
     this.terrain.scroll(drift.x * this.skyScroll, drift.y * this.skyScroll);
     this.stars.scroll(drift.x * this.skyScroll, drift.y * this.skyScroll);
+    this.dust.scroll(drift.x * this.skyScroll, drift.y * this.skyScroll);
     this.sky.update(this.time.now, this.game.loop.delta);
     if (this.ship.visible) {
       this.thruster.play('thrust', true);
@@ -1062,6 +1066,7 @@ export class PlayScene extends Phaser.Scene {
     const theme = sector.spaceKey === 'space-foundry' ? 'foundry' : sector.spaceKey === 'space-glass' ? 'glass' : sector.spaceKey === 'space-core' ? 'core' : 'keel';
     this.sky.setTheme(theme);
     this.terrain.setTheme(theme);
+    this.dust.setTheme(theme);
   }
 
   private syncStageHud() {
@@ -1351,7 +1356,9 @@ export class PlayScene extends Phaser.Scene {
     return [
       this.farTile,
       this.terrain.gfx,
+      this.dust.far,
       this.stars.gfx,
+      this.dust.near,
       this.ship,
       this.thruster,
       ...this.enemies.getChildren(),
@@ -1409,6 +1416,7 @@ export class PlayScene extends Phaser.Scene {
     this.thruster && shift(this.thruster);
     this.stars.remap(from, to);
     this.terrain.remap(from, to);
+    this.dust.remap(from, to);
     this.enemies.getChildren().forEach((child) => {
       const enemy = child as Enemy;
       const home = remapPoint(enemy.homeX, enemy.homeY, from, to, width, height);
