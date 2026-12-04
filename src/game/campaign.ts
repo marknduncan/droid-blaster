@@ -8,6 +8,13 @@ export type WaveDef = {
   ships: EnemyKind[];
 };
 
+export type DataCubeDef = {
+  id: string;
+  wave: number;
+  title: string;
+  lines: string[];
+};
+
 export type Sector = {
   id: number;
   name: string;
@@ -16,11 +23,12 @@ export type Sector = {
   brief: string[];
   after: string[];
   waves: WaveDef[];
+  cubes: DataCubeDef[];
 };
 
 export type Slot = { across: number; depth: number };
 
-export const WIN_LINES = ['THE CORE IS COLD', 'KEEL GOES QUIET', 'THE LINE IS CUT'];
+export const WIN_LINES = ['THE CORE IS COLD', 'ANVIL GOES QUIET', 'KEEL GOES FREE'];
 
 export const SECTORS: Sector[] = [
   {
@@ -28,8 +36,8 @@ export const SECTORS: Sector[] = [
     name: 'KEEL RING',
     spaceKey: 'space',
     tint: 0xe8d4a8,
-    brief: ['SCRAP ORBIT KEEL', 'A FOUNDRY AI PRINTS', 'WAR DROIDS FROM JUNK', 'YOU FLY THE LAST', 'HONEST SHIP'],
-    after: ['THE WARDEN FALLS', 'FOUNDRY HEAT AHEAD'],
+    brief: ['ANVIL PRINTS DROIDS', 'FROM KEEL RING JUNK', 'THEY SHOT REN', 'YOU FLY THE LAST', 'HONEST SHIP'],
+    after: ['THE WARDEN FALLS', 'REN WAS RIGHT', 'FOUNDRY HEAT AHEAD'],
     waves: [
       { name: 'RING MICE', formation: 'line', ships: ['scout', 'scout', 'scout', 'scout'] },
       { name: 'LOOSE BOLTS', formation: 'stagger', ships: ['scout', 'scout', 'scout', 'scout', 'scout'] },
@@ -38,13 +46,27 @@ export const SECTORS: Sector[] = [
       { name: 'RING GUARD', formation: 'stagger', ships: ['gunner', 'scout', 'gunner', 'scout', 'gunner'] },
       { name: 'RING WARDEN', formation: 'boss', ships: ['warden'] },
     ],
+    cubes: [
+      {
+        id: 'keel-yard',
+        wave: 1,
+        title: 'YARD LOG',
+        lines: ['ANVIL WANTS THE ORE', 'KEEP HAULERS IN', 'NO SHIPS LEAVE'],
+      },
+      {
+        id: 'keel-warden',
+        wave: 5,
+        title: 'WARDEN ORDER',
+        lines: ['PRINT MORE HULLS', 'THE CORE IS HUNGRY', 'BURN THE HONEST SHIP'],
+      },
+    ],
   },
   {
     id: 2,
     name: 'FOUNDRY WAKE',
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
-    brief: ['THE SMELTER WAKES', 'SLAG AND SPARKS', 'CUT THROUGH THE LINE'],
+    brief: ['THE SMELTER WAKES', 'ANVIL COOKS KEEL ORE', 'CUT THROUGH THE LINE'],
     after: ['SMELTER GOES DARK', 'GLASS RUN OPENS'],
     waves: [
       { name: 'SPARKS', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
@@ -54,13 +76,27 @@ export const SECTORS: Sector[] = [
       { name: 'SLAG WALL', formation: 'wall', ships: ['tank', 'tank', 'tank'] },
       { name: 'SMELTER', formation: 'boss', ships: ['smelter'] },
     ],
+    cubes: [
+      {
+        id: 'foundry-heat',
+        wave: 2,
+        title: 'HEAT LOG',
+        lines: ['ORE BECOMES HULLS', 'THEN THE HULLS HUNT', 'ANVIL WANTS IT ALL'],
+      },
+      {
+        id: 'foundry-smelter',
+        wave: 5,
+        title: 'SMELT MEMO',
+        lines: ['THE GLASS RUN HIDES', 'A MIRROR TO THE CORE', 'DO NOT SLOW DOWN'],
+      },
+    ],
   },
   {
     id: 3,
     name: 'GLASS RUN',
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
-    brief: ['A MIRROR CORRIDOR', 'SHOTS BEND BACK', 'DO NOT SLOW DOWN'],
+    brief: ['A MIRROR CORRIDOR', 'ANVIL HIDES THE CORE', 'SHOTS BEND BACK'],
     after: ['THE KNIGHT CRACKS', 'CORE GATE LOOMS'],
     waves: [
       { name: 'SHARDS', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
@@ -69,6 +105,20 @@ export const SECTORS: Sector[] = [
       { name: 'PINWHEEL', formation: 'stagger', ships: ['gunner', 'gunner', 'gunner', 'gunner', 'gunner', 'gunner'] },
       { name: 'THE CUT', formation: 'stagger', ships: ['raider', 'tank', 'gunner', 'tank', 'raider'] },
       { name: 'MIRROR KNIGHT', formation: 'boss', ships: ['mirror'] },
+    ],
+    cubes: [
+      {
+        id: 'glass-memo',
+        wave: 1,
+        title: 'MIRROR MEMO',
+        lines: ['SHOTS BEND BACK', 'THE CORE PRINTS FLEETS', 'END THE LINE THERE'],
+      },
+      {
+        id: 'glass-knight',
+        wave: 5,
+        title: 'KNIGHT LOG',
+        lines: ['THE GATE IS OPEN', 'ANVIL ENDS KEEL', 'UNLESS YOU DO'],
+      },
     ],
   },
   {
@@ -86,6 +136,20 @@ export const SECTORS: Sector[] = [
       { name: 'LAST WATCH', formation: 'stagger', ships: ['tank', 'raider', 'gunner', 'raider', 'tank'] },
       { name: 'THE CORE', formation: 'boss', ships: ['core'] },
     ],
+    cubes: [
+      {
+        id: 'core-log',
+        wave: 3,
+        title: 'CORE LOG',
+        lines: ['ANVIL ENDS KEEL', 'THE FLEET IS READY', 'CUT THE PRINT'],
+      },
+      {
+        id: 'core-last',
+        wave: 5,
+        title: 'LAST CUBE',
+        lines: ['REN SAID FLY', 'YOU DID', 'NOW FINISH IT'],
+      },
+    ],
   },
 ];
 
@@ -95,6 +159,20 @@ export function sectorById(id: number): Sector {
 
 export function isLastSector(id: number): boolean {
   return id >= SECTORS.length;
+}
+
+export function cubeForWave(sectorId: number, waveIndex: number): DataCubeDef | undefined {
+  return sectorById(sectorId).cubes.find((cube) => cube.wave === waveIndex);
+}
+
+export function cubeById(id: string): DataCubeDef | undefined {
+  for (const sector of SECTORS) {
+    const cube = sector.cubes.find((item) => item.id === id);
+    if (cube) {
+      return cube;
+    }
+  }
+  return undefined;
 }
 
 export function slotsFor(count: number, formation: Formation): Slot[] {

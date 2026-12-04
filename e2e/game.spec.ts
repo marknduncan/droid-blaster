@@ -7,6 +7,13 @@ type GoldHook = {
   value: number;
 };
 
+type CubeHook = {
+  active: boolean;
+  x: number;
+  y: number;
+  cubeId: string;
+};
+
 type EnemyHook = {
   active: boolean;
   kind: string;
@@ -35,9 +42,17 @@ type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
   overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story';
+  storyPhase: 'brief' | 'after' | 'win' | 'cube';
+  unreadCubes: string[];
+  shieldHp: number;
+  hp: number;
   golds: { getChildren: () => GoldHook[] };
+  cubes: { getChildren: () => CubeHook[] };
   defeatEnemy: (enemy: EnemyHook) => void;
   collectGold: (nugget: GoldHook) => void;
+  collectCube: (cube: CubeHook) => void;
+  readNextCube: () => void;
+  hurtShip: () => void;
   continueStory: () => void;
   startWave: (index: number) => void;
   sector: number;
@@ -404,6 +419,65 @@ test('a briefing opens before the hangar', async ({ page }) => {
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
   const briefing = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').overlayKind);
   expect(briefing).toBe('story');
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a data cube sits until collected and is read in the hangar', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const dropped = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.startWave(1);
+    const enemy = scene.enemies.getChildren().find((child) => child.active);
+    if (!enemy) {
+      return { ok: false, reason: 'no enemy' };
+    }
+    scene.defeatEnemy(enemy);
+    const cube = scene.cubes.getChildren().find((child) => child.active);
+    return { ok: true, cube, unread: scene.unreadCubes.length };
+  });
+  expect(dropped.ok).toBe(true);
+  expect(dropped.cube).toMatchObject({ active: true, cubeId: 'keel-yard' });
+  expect(dropped.unread).toBe(0);
+  await page.waitForTimeout(400);
+  const sitting = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const cube = scene.cubes.getChildren().find((child) => child.active);
+    return { cube, unread: [...scene.unreadCubes] };
+  });
+  expect(sitting.cube).toMatchObject({ active: true, cubeId: 'keel-yard' });
+  expect(sitting.unread).toEqual([]);
+  const read = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const cube = scene.cubes.getChildren().find((child) => child.active);
+    if (!cube) {
+      return { ok: false };
+    }
+    scene.collectCube(cube);
+    scene.overlayKind = 'shop';
+    scene.readNextCube();
+    return {
+      ok: true,
+      overlay: scene.overlayKind,
+      phase: scene.storyPhase,
+      unread: [...scene.unreadCubes],
+    };
+  });
+  expect(read).toMatchObject({ ok: true, overlay: 'story', phase: 'cube', unread: ['keel-yard'] });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a fitted hangar shield soaks a hit before hearts', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const result = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.loadout.shield = true;
+    scene.shieldHp = 4;
+    const hp = scene.hp;
+    scene.hurtShip();
+    return { hp, afterHp: scene.hp, shieldHp: scene.shieldHp };
+  });
+  expect(result.afterHp).toBe(result.hp);
+  expect(result.shieldHp).toBe(3);
   expect(crashLines(errors)).toEqual([]);
 });
 

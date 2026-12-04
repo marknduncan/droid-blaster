@@ -184,7 +184,20 @@ export function buildShieldPickup(frame: number): TrixelVolume {
     return v;
 }
 
-/** Gold nugget that sits, then drifts to the ship. */
+/** Cream data cube with a glass core. Sits until you fly into it. */
+export function buildDataCube(frame: number): TrixelVolume {
+    const v = new TrixelVolume(7, 7, 7);
+    v.fill(1, 1, 1, 5, 5, 5, ID.cream);
+    v.fill(2, 2, 2, 3, 3, 3, frame === 1 ? ID.glass : ID.gold);
+    v.fill(0, 1, 1, 1, 5, 5, ID.metal);
+    v.fill(6, 1, 1, 1, 5, 5, ID.metal);
+    v.fill(1, 0, 1, 5, 1, 5, ID.metal);
+    v.fill(1, 6, 1, 5, 1, 5, ID.metal);
+    v.set(3, 3, 6, ID.cream);
+    return v;
+}
+
+/** Gold nugget that sits until collected. */
 export function buildGoldPickup(frame: number): TrixelVolume {
     const v = new TrixelVolume(5, 5, 3);
     v.fill(1, 1, 0, 3, 3, 1, ID.metal);

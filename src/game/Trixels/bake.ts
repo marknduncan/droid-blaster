@@ -3,6 +3,7 @@ import {
     buildExplosion,
     buildCore,
     buildFarField,
+    buildDataCube,
     buildGoldPickup,
     buildHeart,
     buildLaser,
@@ -42,6 +43,7 @@ const TEXTURE_KEYS = [
     'spread',
     'heart',
     'gold',
+    'cube',
     'laser',
     'turretLaser',
     'explosion',
@@ -72,6 +74,7 @@ const TRIXEL_ANIMS = [
     { key: 'spread', texture: 'spread', start: 0, end: 1, frameRate: 6, repeat: -1 },
     { key: 'heart', texture: 'heart', start: 0, end: 1, frameRate: 6, repeat: -1 },
     { key: 'gold', texture: 'gold', start: 0, end: 1, frameRate: 6, repeat: -1 },
+    { key: 'cube', texture: 'cube', start: 0, end: 1, frameRate: 5, repeat: -1 },
     { key: 'explode', texture: 'explosion', start: 0, end: 7, frameRate: 16, repeat: 0 },
 ] as const;
 
@@ -105,6 +108,7 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'spread', [0, 1].map((frame) => rasterize(buildSpreadPickup(frame), facing)));
     addSheet(scene, 'heart', [0, 1].map((frame) => rasterize(buildHeart(frame === 1), facing, { sideLip: false })));
     addSheet(scene, 'gold', [0, 1].map((frame) => rasterize(buildGoldPickup(frame), facing)));
+    addSheet(scene, 'cube', [0, 1].map((frame) => rasterize(buildDataCube(frame), facing)));
     addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
     addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));

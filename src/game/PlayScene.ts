@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
-import { isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
+import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
 import { HOW_TO_LINES } from './brand';
 import {
@@ -20,8 +20,11 @@ import {
   MAGNET_COST,
   nextGunCost,
   SHIELD_COST,
+  SHIELD_MAX,
+  SHIELD_RECHARGE_MS,
   SPREAD_COST,
 } from './loadout';
+import { DataCube, CubeGroup } from './CubeGroup';
 import { Gold, GoldGroup } from './GoldGroup';
 import { SkyDressing } from './SkyDressing';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
@@ -78,6 +81,7 @@ export class PlayScene extends Phaser.Scene {
   private turretLasers!: TurretLaserGroup;
   private powerUps!: PowerUpGroup;
   private golds!: GoldGroup;
+  private cubes!: CubeGroup;
   private hearts: Phaser.GameObjects.Sprite[] = [];
   private scoreText!: PixelLabel;
   private goldText!: PixelLabel;
@@ -99,7 +103,13 @@ export class PlayScene extends Phaser.Scene {
   overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' | 'story' = 'none';
   private shopReadyAt = 0;
   private storyReadyAt = 0;
-  private storyPhase: 'brief' | 'after' | 'win' = 'brief';
+  storyPhase: 'brief' | 'after' | 'win' | 'cube' = 'brief';
+  unreadCubes: string[] = [];
+  private collectedCubes: string[] = [];
+  private pendingCube: DataCubeDef | undefined;
+  private readingCube: DataCubeDef | undefined;
+  shieldHp = 0;
+  private shieldRechargeAt = 0;
   sector = 1;
   waveIndex = 0;
   private skyScroll = 1;
@@ -154,6 +164,7 @@ export class PlayScene extends Phaser.Scene {
     this.turretLasers = new TurretLaserGroup(this);
     this.powerUps = new PowerUpGroup(this);
     this.golds = new GoldGroup(this);
+    this.cubes = new CubeGroup(this);
     this.enemies = this.physics.add.group({
       classType: Enemy,
       maxSize: 24,
@@ -199,6 +210,12 @@ export class PlayScene extends Phaser.Scene {
         this.collectGold(nugget);
       }
     });
+    this.physics.add.overlap(this.cubes, this.ship, (object1, object2) => {
+      const cube = this.fromGroup(this.cubes, object1, object2) as DataCube | null;
+      if (cube) {
+        this.collectCube(cube);
+      }
+    });
 
     this.createHud();
     this.createGameOver();
@@ -238,6 +255,7 @@ export class PlayScene extends Phaser.Scene {
     }
 
     this.moveShip();
+    this.rechargeShield();
     if (this.mode === 'play') {
       this.tryFire();
       this.updateEnemies();
@@ -268,6 +286,12 @@ export class PlayScene extends Phaser.Scene {
     this.banner.setVisible(false);
     this.powerUps.resetPity();
     this.loadout = freshLoadout();
+    this.unreadCubes = [];
+    this.collectedCubes = [];
+    this.pendingCube = undefined;
+    this.readingCube = undefined;
+    this.shieldHp = 0;
+    this.shieldRechargeAt = 0;
     this.syncGoldHud();
     this.playHeading = currentHeading();
     this.viewFacing = this.playHeading;
@@ -286,6 +310,8 @@ export class PlayScene extends Phaser.Scene {
   private spawnWave() {
     const sector = sectorById(this.sector);
     const wave = sector.waves[this.waveIndex] ?? sector.waves[0];
+    const cube = cubeForWave(this.sector, this.waveIndex);
+    this.pendingCube = cube && !this.collectedCubes.includes(cube.id) ? cube : undefined;
     const slots = slotsFor(wave.ships.length, wave.formation);
     const { width, height } = this.scale;
     const heading = this.heading();
@@ -331,6 +357,7 @@ export class PlayScene extends Phaser.Scene {
     this.silenceGroup(this.turretLasers);
     this.silenceGroup(this.powerUps);
     this.silenceGroup(this.golds);
+    this.silenceGroup(this.cubes);
   }
 
   private silenceGroup(group: Phaser.Physics.Arcade.Group) {
@@ -453,14 +480,35 @@ export class PlayScene extends Phaser.Scene {
     this.hurtShip();
   }
 
-  private hurtShip() {
+  hurtShip() {
     if (this.time.now < this.invulnerableUntil) {
       return;
     }
     this.invulnerableUntil = this.time.now + 500;
     this.hitSound.play();
     this.cameras.main.shake(140, 0.007);
+    if (this.hasBuff('shield')) {
+      this.cameras.main.flash(90, 90, 220, 255, false);
+      return;
+    }
+    if (this.loadout.shield && this.shieldHp > 0) {
+      this.shieldHp -= 1;
+      this.shieldRechargeAt = this.time.now + SHIELD_RECHARGE_MS;
+      this.cameras.main.flash(90, 90, 220, 255, false);
+      return;
+    }
     this.applyDamage();
+  }
+
+  private rechargeShield() {
+    if (!this.loadout.shield || this.shieldHp >= SHIELD_MAX || this.mode === 'over') {
+      return;
+    }
+    if (this.time.now < this.shieldRechargeAt) {
+      return;
+    }
+    this.shieldHp += 1;
+    this.shieldRechargeAt = this.time.now + SHIELD_RECHARGE_MS;
   }
 
   private applyDamage() {
@@ -499,6 +547,20 @@ export class PlayScene extends Phaser.Scene {
     this.syncGoldHud();
   }
 
+  collectCube(cube: DataCube) {
+    if (!cube.active || this.mode === 'over') {
+      return;
+    }
+    const id = cube.cubeId;
+    cube.disableBody(true, true);
+    if (!id || this.collectedCubes.includes(id)) {
+      return;
+    }
+    this.collectedCubes.push(id);
+    this.unreadCubes.push(id);
+    this.toast(this.ship.x, this.ship.y - 36, 'DATA', hex(COLOR.glass));
+  }
+
   defeatEnemy(enemy: Enemy) {
     if (!enemy.active) {
       return;
@@ -516,6 +578,15 @@ export class PlayScene extends Phaser.Scene {
     this.score += points;
     this.scoreText.setText(String(this.score));
     this.golds.drop(x, y, points, this.time.now);
+    if (this.pendingCube) {
+      const { width, height } = this.scale;
+      this.cubes.drop(
+        Phaser.Math.Clamp(x - 48, 80, width - 80),
+        Phaser.Math.Clamp(y + 24, 100, height - 100),
+        this.pendingCube.id,
+      );
+      this.pendingCube = undefined;
+    }
     this.powerUps.tryDrop(x, y, {
       level: this.level,
       canGainHeart: this.heartCount < HEART_MAX_COUNT,
@@ -611,10 +682,16 @@ export class PlayScene extends Phaser.Scene {
 
   private drawShield() {
     this.shieldGfx.clear();
-    if (!this.hasBuff('shield') || !this.ship.visible) {
+    if (!this.ship.visible) {
       return;
     }
-    this.shieldGfx.lineStyle(3, Phaser.Display.Color.GetColor(...COLOR.glass), 0.95);
+    const timed = this.hasBuff('shield');
+    const fitted = this.loadout.shield && this.shieldHp > 0;
+    if (!timed && !fitted) {
+      return;
+    }
+    const alpha = timed ? 0.95 : 0.35 + (this.shieldHp / SHIELD_MAX) * 0.55;
+    this.shieldGfx.lineStyle(timed ? 3 : 2, Phaser.Display.Color.GetColor(...COLOR.glass), alpha);
     this.shieldGfx.strokeCircle(this.ship.x, this.ship.y, 38);
   }
 
@@ -702,10 +779,10 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
     this.settingsMenu.setVisible(false);
-    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 88, 'GOLD 0', 2);
+    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 108, 'GOLD 0', 2);
     this.shopCredits.image.setOrigin(0.5).setDepth(202);
     this.shopCredits.setVisible(false);
-    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 44, this.shopItems());
+    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 72, this.shopItems(), 2, 30);
     this.shopMenu.setVisible(false);
     this.howToBack = new PixelMenu(this, width / 2 - 40, height - 88, [
       { id: 'back', text: () => 'BACK', activate: () => this.closeHowTo() },
@@ -829,7 +906,8 @@ export class PlayScene extends Phaser.Scene {
     this.closeMenus();
     this.nextFireAt = this.time.now + 280;
     if (this.loadout.shield) {
-      this.buffUntil.shield = this.time.now + POWER_UP_DURATION_MS.shield;
+      this.shieldHp = SHIELD_MAX;
+      this.shieldRechargeAt = this.time.now + SHIELD_RECHARGE_MS;
     }
     this.spawnWave();
     this.mode = 'play';
@@ -837,6 +915,12 @@ export class PlayScene extends Phaser.Scene {
 
   continueStory() {
     if (this.overlayKind !== 'story') {
+      return;
+    }
+    if (this.storyPhase === 'cube') {
+      this.unreadCubes = this.unreadCubes.slice(1);
+      this.readingCube = undefined;
+      this.openShop(sectorById(this.sector).name);
       return;
     }
     if (this.storyPhase === 'brief') {
@@ -862,7 +946,7 @@ export class PlayScene extends Phaser.Scene {
     this.flyFromHangar();
   }
 
-  private openStory(phase: 'brief' | 'after' | 'win') {
+  private openStory(phase: 'brief' | 'after' | 'win' | 'cube') {
     this.storyPhase = phase;
     this.overlayKind = 'story';
     this.mode = 'wave';
@@ -870,8 +954,9 @@ export class PlayScene extends Phaser.Scene {
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
     const sector = sectorById(this.sector);
-    const lines = phase === 'win' ? WIN_LINES : phase === 'after' ? sector.after : sector.brief;
-    const title = phase === 'win' ? 'THE CORE' : sector.name;
+    const cube = this.readingCube;
+    const lines = phase === 'win' ? WIN_LINES : phase === 'after' ? sector.after : phase === 'cube' ? cube?.lines ?? [] : sector.brief;
+    const title = phase === 'win' ? 'THE CORE' : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
     this.pauseTitle.setText(title);
     this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
     this.pauseTitle.setVisible(true);
@@ -935,7 +1020,7 @@ export class PlayScene extends Phaser.Scene {
     this.shopReadyAt = this.time.now + 500;
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
-    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 120);
+    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 152);
     this.pauseTitle.setText(title);
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
@@ -953,6 +1038,11 @@ export class PlayScene extends Phaser.Scene {
     const heartText = this.heartCount >= HEART_MAX_COUNT ? 'HEART  MAX' : `HEART  +1  ${HEART_COST}`;
     return [
       { id: 'fly', text: () => 'FLY', activate: () => this.tryFlyFromHangar() },
+      {
+        id: 'data',
+        text: () => (this.unreadCubes.length ? `DATA  ${this.unreadCubes.length} NEW` : this.collectedCubes.length ? 'DATA' : 'DATA  NONE'),
+        activate: () => this.readNextCube(),
+      },
       {
         id: 'gun',
         text: () => gunText,
@@ -1030,6 +1120,18 @@ export class PlayScene extends Phaser.Scene {
     }
     this.loadout.magnet = true;
     this.refreshShop();
+  }
+
+  readNextCube() {
+    if (this.overlayKind !== 'shop' || this.unreadCubes.length === 0) {
+      return;
+    }
+    this.readingCube = cubeById(this.unreadCubes[0]);
+    if (!this.readingCube) {
+      this.unreadCubes = this.unreadCubes.slice(1);
+      return;
+    }
+    this.openStory('cube');
   }
 
   private buyHeart() {
@@ -1137,6 +1239,7 @@ export class PlayScene extends Phaser.Scene {
       ...this.turretLasers.getChildren(),
       ...this.powerUps.getChildren(),
       ...this.golds.getChildren(),
+      ...this.cubes.getChildren(),
       ...extras,
     ] as Array<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform>;
   }
@@ -1196,6 +1299,7 @@ export class PlayScene extends Phaser.Scene {
     this.turretLasers.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
     this.powerUps.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
     this.golds.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.cubes.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
     this.children.list.forEach((child) => {
       const sprite = child as Phaser.GameObjects.Sprite;
       if (sprite.texture?.key === 'explosion') {
@@ -1221,6 +1325,7 @@ export class PlayScene extends Phaser.Scene {
     };
     this.powerUps.getChildren().forEach((child) => clampPickup(child as PowerUp));
     this.golds.getChildren().forEach((child) => clampPickup(child as Gold));
+    this.cubes.getChildren().forEach((child) => clampPickup(child as DataCube));
   }
 
   private fitShipBody() {

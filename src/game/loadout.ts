@@ -7,6 +7,8 @@ export const SPREAD_COST = 1100;
 export const SHIELD_COST = 800;
 export const HEART_COST = 1400;
 export const MAGNET_COST = 1200;
+export const SHIELD_MAX = 4;
+export const SHIELD_RECHARGE_MS = 2800;
 
 export type Loadout = {
   credits: number;

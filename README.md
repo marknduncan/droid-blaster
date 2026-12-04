@@ -6,7 +6,7 @@ Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cube
 
 ## Play
 
-The game opens on a splash with **PLAY**, **HOW TO**, and **SETTINGS**. Music and sound volume save in the browser. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, shield, a gold magnet, or an extra heart, then **FLY**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run.
+The game opens on a splash with **PLAY**, **HOW TO**, and **SETTINGS**. Music and sound volume save in the browser. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run.
 
 A toggles the fight between a left-to-right side-scroller and a bottom-to-top vertical shmup. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 
@@ -49,10 +49,11 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 | Spread — hull three-prong | Each shot becomes three shots | 7 seconds |
 | Heart — hull heart | Adds a heart container and fills health. Can drop from the first wave, and not after eight containers | Lasts the run |
 | Gold — gold nugget | Adds that ship's score as gold. Every kill drops one. Sits where it fell — fly into it or miss it | Lasts until you pick it up |
+| Data cube — glass cube | A log from Anvil. Sit, missable. Read in the hangar under DATA | Lasts the run |
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
 
-The hangar is the Tyrian-style shop, open at the start of each sector. Destroyed ships drop gold that sits where they died. Fly into it to collect it — it does not pull toward the ship unless you buy MAGNET later in the hangar. Kills do not add gold by themselves. The HUD shows how much gold you are holding. Start with 150 gold. Hangar prices are high enough that you cannot buy everything in the first sector. Spend gold on a stronger front gun (four power levels), spread, a shield that starts the next fly, a gold magnet, or an extra heart container. FLY starts the sector.
+The hangar is the Tyrian-style shop, open at the start of each sector. Destroyed ships drop gold that sits where they died. Fly into it to collect it — it does not pull toward the ship unless you buy MAGNET later in the hangar. Some waves also drop a data cube. Fly into that too, then read it from DATA in the hangar — that is how the story of Anvil, Ren, and Keel ore is told. Kills do not add gold by themselves. The HUD shows how much gold you are holding. Start with 150 gold. Hangar prices are high enough that you cannot buy everything in the first sector. Spend gold on a stronger front gun (four power levels), spread, a shield that soaks hits then recharges (hearts are armor), a gold magnet, or an extra heart container. FLY starts the sector.
 
 ## Project layout
 
@@ -62,7 +63,7 @@ src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/brand.ts       On-screen title (stand-in name)
 src/game/TitleScene.ts  Splash, HOW TO, settings, start
 src/game/PlayScene.ts   Play field, HUD, sectors, hangar, damage, pickups, pause
-src/game/campaign.ts    Sectors, waves, bosses, and briefing lines
+src/game/campaign.ts    Sectors, waves, bosses, data cubes, and briefing lines
 src/game/loadout.ts     Hangar gun, spread, shield, magnet, and gold costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield
@@ -71,6 +72,7 @@ src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts
 src/game/PowerUpGroup.ts
 src/game/GoldGroup.ts   Gold nuggets that sit until collected, or magnet if fitted
+src/game/CubeGroup.ts   Data cubes that sit until collected and are read in the hangar
 src/game/Trixels        Cube models, rasterizer, and pixel font
 public/assets           Audio, copied into the web build
 capacitor.config.ts     app id, app name, webDir: dist
