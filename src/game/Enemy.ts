@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { COLOR } from './Trixels/palette';
 import { TurretLaserGroup } from './TurretLaserGroup';
 
 export type EnemyKind = 'scout' | 'gunner' | 'raider' | 'tank';
@@ -113,7 +114,7 @@ function statsFor(kind: EnemyKind, level: number): EnemyStats {
   if (kind === 'gunner') {
     return {
       ...base,
-      hp: 1 + Math.floor((level - 1) / 3),
+      hp: 2 + Math.floor(Math.max(0, level - 2) / 3),
       fireMs: Math.max(420, 980 - level * 70),
       shotSpeed: Math.round(460 * Math.min(1.8, pace)),
       speed: Math.round(170 * pace),
@@ -123,7 +124,7 @@ function statsFor(kind: EnemyKind, level: number): EnemyStats {
   if (kind === 'raider') {
     return {
       ...base,
-      hp: 1 + Math.floor((level - 2) / 4),
+      hp: 3 + Math.floor(Math.max(0, level - 3) / 3),
       fireMs: Math.max(480, 880 - level * 45),
       shotSpeed: Math.round(500 * Math.min(1.85, pace)),
       speed: Math.round(250 * pace),
@@ -132,7 +133,7 @@ function statsFor(kind: EnemyKind, level: number): EnemyStats {
   }
   return {
     ...base,
-    hp: 3 + Math.floor(Math.max(0, level - 4) / 2),
+    hp: 5 + Math.floor(Math.max(0, level - 4) / 2),
     fireMs: Math.max(820, 1680 - level * 70),
     shotSpeed: Math.round(400 * Math.min(1.5, pace)),
     speed: Math.round(80 * pace),
@@ -143,6 +144,7 @@ function statsFor(kind: EnemyKind, level: number): EnemyStats {
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
   kind: EnemyKind = 'scout';
   hp = 1;
+  maxHp = 1;
   score = 50;
   fireMs = 1200;
   nextFireAt = 0;
@@ -157,6 +159,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   entering = true;
   diveState: 'patrol' | 'dive' | 'retreat' = 'patrol';
   nextDiveAt = 0;
+  private healthBar?: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'fturret');
@@ -165,6 +168,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   arm(kind: EnemyKind, level: number, x: number, y: number, homeX: number, homeY: number, now: number) {
     const stats = statsFor(kind, level);
     this.kind = kind;
+    this.maxHp = stats.hp;
     this.hp = stats.hp;
     this.score = stats.score;
     this.fireMs = stats.fireMs;
@@ -193,12 +197,14 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (this.scene.anims.exists(stats.anim)) {
       this.play(stats.anim, true);
     }
+    this.syncHealthBar();
   }
 
   takeHit(): boolean {
     this.hp -= 1;
     if (this.hp > 0) {
       this.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      this.syncHealthBar();
       this.scene.time.delayedCall(70, () => {
         if (this.active) {
           this.clearTint();
@@ -208,6 +214,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
     this.disableBody(true, true);
     return true;
+  }
+
+  disableBody(disableGameObject?: boolean, hideGameObject?: boolean): this {
+    this.hideHealthBar();
+    return super.disableBody(disableGameObject, hideGameObject);
   }
 
   steer(shipX: number, shipY: number, time: number, delta: number, bounds: PlayBounds) {
@@ -226,12 +237,14 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.x = this.homeX;
       }
       this.clamp(bounds, false);
+      this.syncHealthBar();
       return;
     }
     if (this.pattern === 'bob') {
       const w = this.phase * 0.0024;
       this.seek(this.homeX + Math.sin(w * 0.55) * 26, this.homeY + Math.sin(w) * this.amp, this.speed);
       this.clamp(bounds, false);
+      this.syncHealthBar();
       return;
     }
     if (this.pattern === 'cross') {
@@ -240,15 +253,18 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       const cy = this.homeY;
       this.seek(cx + Math.cos(w) * Math.min(120, this.amp), cy + Math.sin(w * 2) * this.amp, this.speed);
       this.clamp(bounds, false);
+      this.syncHealthBar();
       return;
     }
     if (this.pattern === 'hold') {
       const w = this.phase * 0.0015;
       this.seek(this.homeX, this.homeY + Math.sin(w) * this.amp, this.speed);
       this.clamp(bounds, false);
+      this.syncHealthBar();
       return;
     }
     this.steerDive(shipX, shipY, time, bounds);
+    this.syncHealthBar();
   }
 
   tryFire(lasers: TurretLaserGroup, shipX: number, shipY: number, now: number) {
@@ -296,6 +312,35 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const w = this.phase * 0.002;
     this.seek(this.homeX + Math.sin(w) * 18, this.homeY + Math.sin(w * 1.4) * this.amp * 0.7, this.speed);
     this.clamp(bounds, false);
+  }
+
+  private hideHealthBar() {
+    this.healthBar?.clear();
+    this.healthBar?.setVisible(false);
+  }
+
+  private syncHealthBar() {
+    if (!this.active || this.maxHp <= 1 || this.hp <= 0) {
+      this.hideHealthBar();
+      return;
+    }
+    if (!this.healthBar || !this.healthBar.scene) {
+      this.healthBar = this.scene.add.graphics().setDepth(4);
+    }
+    const width = Math.max(18, Math.round(this.displayWidth * 0.72));
+    const height = 3;
+    const x = Math.round(this.x - width / 2);
+    const y = Math.round(this.y - this.displayHeight / 2 - 7);
+    const filled = Math.max(1, Math.round((width * this.hp) / this.maxHp));
+    const bar = this.healthBar;
+    bar.setVisible(true);
+    bar.clear();
+    bar.fillStyle(Phaser.Display.Color.GetColor(...COLOR.ink), 1);
+    bar.fillRect(x - 1, y - 1, width + 2, height + 2);
+    bar.fillStyle(Phaser.Display.Color.GetColor(...COLOR.metal), 1);
+    bar.fillRect(x, y, width, height);
+    bar.fillStyle(Phaser.Display.Color.GetColor(...COLOR.hull), 1);
+    bar.fillRect(x, y, filled, height);
   }
 
   private seek(tx: number, ty: number, speed: number) {

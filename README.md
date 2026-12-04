@@ -18,14 +18,14 @@ From level 4, a rare pickup can add another heart container (up to eight) and fi
 
 Clearing a wave shows **Wave clear**, then the next level starts. Health carries into the next wave.
 
-| Ship | Role | Score |
-| --- | --- | --- |
-| Scout | Small gold dart. Bobs in place and shoots straight | 50 |
-| Gunner | Cream-and-metal turret. Sweeps a figure-eight and shoots faster | 100 |
-| Raider | Glass-blue fighter. Dives at the ship and aims shots | 150 |
-| Tank | Heavy metal block with a hull-red cap and cannon. Holds the back line, takes several hits, fires a spread | 300 |
+| Ship | Role | Hits | Score |
+| --- | --- | --- | --- |
+| Scout | Small gold dart. Bobs in place and shoots straight | 1 | 50 |
+| Gunner | Cream-and-metal turret. Sweeps a figure-eight and shoots faster | 2, then more | 100 |
+| Raider | Glass-blue fighter. Dives at the ship and aims shots | 3, then more | 150 |
+| Tank | Heavy metal block with a hull-red cap and cannon. Holds the back line, fires a spread | 5, then more | 300 |
 
-Level 1 is scouts. Gunners show up on 2, raiders on 3, tanks on 4. Later waves mix more of the hard ships, fire faster, and give gunners, raiders, and tanks extra hit points. Raiders can cross the left half and hurt on contact.
+Level 1 is scouts. Gunners show up on 2, raiders on 3, tanks on 4. Later waves mix more of the hard ships, fire faster, and add hit points. Gunners, raiders, and tanks show a hull-red bar for remaining hits. Raiders can cross the left half and hurt on contact.
 
 Destroyed enemies rarely drop a pickup, and only one can be on the field at a time. It drifts left. Fly into it to collect it. Active pickups and their remaining seconds are shown at the top.
 
