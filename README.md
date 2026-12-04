@@ -44,10 +44,11 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 | Shield — glass ring | Turret shots are absorbed. A blue ring marks the ship | 6.5 seconds |
 | Spread — hull three-prong | Each shot becomes three shots | 7 seconds |
 | Heart — hull heart | Adds a heart container and fills health. Can drop from the first wave, and not after eight containers | Lasts the run |
+| Gold — gold nugget | Adds that ship's score as gold. Every kill drops one. Sits, then floats to the ship | Lasts the run |
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
 
-The hangar is the Tyrian-style shop. Score from kills becomes credits. Buy a stronger front gun (four power levels), fit spread or a shield that starts each wave, or add a heart container. FLY starts the wave.
+The hangar is the Tyrian-style shop. Destroyed ships drop gold that sits, then drifts toward the ship. Fly into it to collect it — kills do not add gold by themselves. The HUD shows how much gold you are holding. Spend it in the hangar on a stronger front gun (four power levels), spread, a shield that starts each wave, or an extra heart container. FLY starts the wave.
 
 ## Project layout
 
@@ -57,13 +58,14 @@ src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/brand.ts       On-screen title (stand-in name)
 src/game/TitleScene.ts  Splash, HOW TO, settings, start
 src/game/PlayScene.ts   Play field, HUD, waves, hangar, damage, pickups, pause
-src/game/loadout.ts     Hangar gun, spread, shield, and credit costs
+src/game/loadout.ts     Hangar gun, spread, shield, and gold costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield
 src/game/Enemy.ts       Wave roster, movement, and fire patterns
 src/game/LaserGroup.ts  Player shots, returned to the pool off screen
 src/game/TurretLaserGroup.ts
 src/game/PowerUpGroup.ts
+src/game/GoldGroup.ts   Gold nuggets that magnet to the ship
 src/game/Trixels        Cube models, rasterizer, and pixel font
 public/assets           Audio, copied into the web build
 capacitor.config.ts     app id, app name, webDir: dist

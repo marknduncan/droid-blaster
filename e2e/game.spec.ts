@@ -1,9 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 
+type GoldHook = {
+  active: boolean;
+  x: number;
+  y: number;
+  value: number;
+};
+
 type EnemyHook = {
   active: boolean;
   hp: number;
   maxHp: number;
+  score: number;
   tint: number;
   tintMode: number;
   x: number;
@@ -26,6 +34,9 @@ type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
   overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto';
+  golds: { getChildren: () => GoldHook[] };
+  defeatEnemy: (enemy: EnemyHook) => void;
+  collectGold: (nugget: GoldHook) => void;
   flyFromHangar: () => void;
   turnView: () => void;
   endRun: () => void;
@@ -269,6 +280,54 @@ test('esc opens the pause menu', async ({ page }) => {
     return { overlay: scene.overlayKind, world: scene.physics.world.isPaused };
   });
   expect(resumed).toEqual({ overlay: 'none', world: false });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('kills drop gold that only credits when collected', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const dropped = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const enemy = scene.enemies.getChildren().find((child) => child.active);
+    if (!enemy) {
+      return { ok: false, reason: 'no enemy' };
+    }
+    const before = scene.loadout.credits;
+    const kill = { x: enemy.x, y: enemy.y, score: enemy.score };
+    scene.defeatEnemy(enemy);
+    const gold = scene.golds.getChildren().find((child) => child.active);
+    return {
+      ok: true,
+      before,
+      mid: scene.loadout.credits,
+      gold,
+      kill,
+      spawnDist: gold ? Math.hypot(gold.x - scene.ship.x, gold.y - scene.ship.y) : 0,
+    };
+  });
+  expect(dropped).toMatchObject({
+    ok: true,
+    before: 400,
+    mid: 400,
+  });
+  expect(dropped.gold).toMatchObject({ active: true, value: dropped.kill?.score });
+  expect(dropped.gold?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
+  expect(dropped.gold?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
+  await page.waitForTimeout(500);
+  const pulled = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const gold = scene.golds.getChildren().find((child) => child.active);
+    if (!gold) {
+      return { ok: true, collected: true, dist: 0, credits: scene.loadout.credits };
+    }
+    const dist = Math.hypot(gold.x - scene.ship.x, gold.y - scene.ship.y);
+    scene.collectGold(gold);
+    return { ok: true, collected: false, dist, credits: scene.loadout.credits };
+  });
+  expect(pulled.ok).toBe(true);
+  if (!pulled.collected) {
+    expect(pulled.dist).toBeLessThan(dropped.spawnDist ?? Number.POSITIVE_INFINITY);
+  }
+  expect(pulled.credits).toBe(400 + (dropped.kill?.score ?? 0));
   expect(crashLines(errors)).toEqual([]);
 });
 

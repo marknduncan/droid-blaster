@@ -147,6 +147,20 @@ export function buildShieldPickup(frame: number): TrixelVolume {
     return v;
 }
 
+/** Gold nugget that sits, then drifts to the ship. */
+export function buildGoldPickup(frame: number): TrixelVolume {
+    const v = new TrixelVolume(5, 5, 3);
+    v.fill(1, 1, 0, 3, 3, 1, ID.metal);
+    v.fill(1, 1, 1, 3, 3, 1, ID.gold);
+    v.set(0, 2, 1, ID.gold);
+    v.set(4, 2, 1, ID.gold);
+    v.set(2, 0, 1, ID.gold);
+    v.set(2, 4, 1, ID.gold);
+    v.set(1, 3, 2, ID.cream);
+    v.set(2, 3, 2, frame === 1 ? ID.cream : ID.gold);
+    return v;
+}
+
 /** Hull trident pointing starboard: triple shot. */
 export function buildSpreadPickup(frame: number): TrixelVolume {
     const v = new TrixelVolume(8, 9, 3);

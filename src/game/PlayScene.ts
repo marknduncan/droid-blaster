@@ -20,6 +20,7 @@ import {
   SHIELD_COST,
   SPREAD_COST,
 } from './loadout';
+import { Gold, GoldGroup } from './GoldGroup';
 import { SkyDressing } from './SkyDressing';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import {
@@ -74,8 +75,10 @@ export class PlayScene extends Phaser.Scene {
   private lasers!: LaserGroup;
   private turretLasers!: TurretLaserGroup;
   private powerUps!: PowerUpGroup;
+  private golds!: GoldGroup;
   private hearts: Phaser.GameObjects.Sprite[] = [];
   private scoreText!: PixelLabel;
+  private goldText!: PixelLabel;
   private levelText!: PixelLabel;
   private buffText!: PixelLabel;
   private banner!: PixelLabel;
@@ -141,6 +144,7 @@ export class PlayScene extends Phaser.Scene {
     this.lasers = new LaserGroup(this);
     this.turretLasers = new TurretLaserGroup(this);
     this.powerUps = new PowerUpGroup(this);
+    this.golds = new GoldGroup(this);
     this.enemies = this.physics.add.group({
       classType: Enemy,
       maxSize: 20,
@@ -178,6 +182,12 @@ export class PlayScene extends Phaser.Scene {
       const pickup = this.fromGroup(this.powerUps, object1, object2) as PowerUp | null;
       if (pickup) {
         this.collectPowerUp(pickup);
+      }
+    });
+    this.physics.add.overlap(this.golds, this.ship, (object1, object2) => {
+      const nugget = this.fromGroup(this.golds, object1, object2) as Gold | null;
+      if (nugget) {
+        this.collectGold(nugget);
       }
     });
 
@@ -222,6 +232,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.mode === 'play') {
       this.tryFire();
       this.updateEnemies();
+      this.golds.pullToward(this.ship.x, this.ship.y, this.time.now);
     }
   }
 
@@ -244,6 +255,7 @@ export class PlayScene extends Phaser.Scene {
     this.banner.setVisible(false);
     this.powerUps.resetPity();
     this.loadout = freshLoadout();
+    this.syncGoldHud();
     this.playHeading = currentHeading();
     this.viewFacing = this.playHeading;
     this.applyLayout();
@@ -298,6 +310,7 @@ export class PlayScene extends Phaser.Scene {
     this.silenceGroup(this.lasers);
     this.silenceGroup(this.turretLasers);
     this.silenceGroup(this.powerUps);
+    this.silenceGroup(this.golds);
   }
 
   private silenceGroup(group: Phaser.Physics.Arcade.Group) {
@@ -394,18 +407,7 @@ export class PlayScene extends Phaser.Scene {
     if (!dead) {
       return;
     }
-    this.explodeAt(x, y);
-    this.score += points;
-    this.loadout.credits += points;
-    this.scoreText.setText(String(this.score));
-    this.powerUps.tryDrop(x, y, {
-      level: this.level,
-      canGainHeart: this.heartCount < HEART_MAX_COUNT,
-      heading: this.heading(),
-    });
-    if (this.enemies.countActive(true) === 0) {
-      this.beginNextWave();
-    }
+    this.bankKill(x, y, points);
   }
 
   private ramShip(enemy: Enemy) {
@@ -466,6 +468,42 @@ export class PlayScene extends Phaser.Scene {
     this.buffUntil[kind] = this.time.now + POWER_UP_DURATION_MS[kind];
     this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
     this.updateBuffText();
+  }
+
+  collectGold(nugget: Gold) {
+    if (!nugget.active || this.mode === 'over') {
+      return;
+    }
+    this.loadout.credits += nugget.value;
+    nugget.disableBody(true, true);
+    this.syncGoldHud();
+  }
+
+  defeatEnemy(enemy: Enemy) {
+    if (!enemy.active) {
+      return;
+    }
+    const x = enemy.x;
+    const y = enemy.y;
+    const points = enemy.score;
+    enemy.hideHealthBar();
+    enemy.disableBody(true, true);
+    this.bankKill(x, y, points);
+  }
+
+  private bankKill(x: number, y: number, points: number) {
+    this.explodeAt(x, y);
+    this.score += points;
+    this.scoreText.setText(String(this.score));
+    this.golds.drop(x, y, points, this.time.now);
+    this.powerUps.tryDrop(x, y, {
+      level: this.level,
+      canGainHeart: this.heartCount < HEART_MAX_COUNT,
+      heading: this.heading(),
+    });
+    if (this.enemies.countActive(true) === 0) {
+      this.beginNextWave();
+    }
   }
 
   private addHeartContainer() {
@@ -628,7 +666,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
     this.settingsMenu.setVisible(false);
-    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 64, 'CREDITS 0', 2);
+    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 64, 'GOLD 0', 2);
     this.shopCredits.image.setOrigin(0.5).setDepth(202);
     this.shopCredits.setVisible(false);
     this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.shopItems());
@@ -761,7 +799,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
-    this.shopCredits.setText(`CREDITS ${this.loadout.credits}`);
+    this.syncGoldHud();
     this.shopCredits.setVisible(true);
     this.shopMenu.setItems(this.shopItems());
     this.shopMenu.setVisible(true);
@@ -798,8 +836,13 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private refreshShop() {
-    this.shopCredits.setText(`CREDITS ${this.loadout.credits}`);
+    this.syncGoldHud();
     this.shopMenu.setItems(this.shopItems());
+  }
+
+  private syncGoldHud() {
+    this.goldText.setText(String(this.loadout.credits));
+    this.shopCredits.setText(`GOLD ${this.loadout.credits}`);
   }
 
   private spend(cost: number): boolean {
@@ -939,6 +982,7 @@ export class PlayScene extends Phaser.Scene {
       ...this.lasers.getChildren(),
       ...this.turretLasers.getChildren(),
       ...this.powerUps.getChildren(),
+      ...this.golds.getChildren(),
       ...extras,
     ] as Array<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform>;
   }
@@ -997,6 +1041,7 @@ export class PlayScene extends Phaser.Scene {
     this.lasers.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
     this.turretLasers.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
     this.powerUps.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.golds.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
     this.children.list.forEach((child) => {
       const sprite = child as Phaser.GameObjects.Sprite;
       if (sprite.texture?.key === 'explosion') {
@@ -1013,14 +1058,15 @@ export class PlayScene extends Phaser.Scene {
 
   private keepPickupsOnField() {
     const { width, height } = this.scale;
-    this.powerUps.getChildren().forEach((child) => {
-      const pickup = child as PowerUp;
-      if (!pickup.active) {
+    const clampPickup = (sprite: Phaser.Physics.Arcade.Sprite) => {
+      if (!sprite.active) {
         return;
       }
-      pickup.x = Phaser.Math.Clamp(pickup.x, 48, width - 48);
-      pickup.y = Phaser.Math.Clamp(pickup.y, 96, height - 96);
-    });
+      sprite.x = Phaser.Math.Clamp(sprite.x, 48, width - 48);
+      sprite.y = Phaser.Math.Clamp(sprite.y, 96, height - 96);
+    };
+    this.powerUps.getChildren().forEach((child) => clampPickup(child as PowerUp));
+    this.golds.getChildren().forEach((child) => clampPickup(child as Gold));
   }
 
   private fitShipBody() {
@@ -1100,6 +1146,9 @@ export class PlayScene extends Phaser.Scene {
 
     new PixelLabel(this, 36, height - 78, 'SCORE', 2);
     this.scoreText = new PixelLabel(this, 36, height - 50, '0', 2);
+    new PixelLabel(this, width - 148, 18, 'GOLD', 2, COLOR.gold);
+    this.add.sprite(width - 176, 48, 'gold').setOrigin(1, 0.5).setScrollFactor(0).setDepth(20);
+    this.goldText = new PixelLabel(this, width - 148, 40, '0', 2, COLOR.gold);
     new PixelLabel(this, width - 160, height - 78, 'LEVEL', 2);
     this.levelText = new PixelLabel(this, width - 160, height - 50, '1', 2);
     this.buffText = new PixelLabel(this, width / 2, 22, ' ', 2);
