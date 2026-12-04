@@ -1,6 +1,10 @@
 node_modules
 dist
 www
+test-results
+playwright-report
+blob-report
+playwright/.cache
 .angular
 coverage
 .DS_Store
