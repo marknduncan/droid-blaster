@@ -3,7 +3,8 @@ import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
-import { HOW_TO_LINES } from './brand';
+import { HOW_TO_TITLE } from './brand';
+import { HowToView } from './HowToView';
 import {
   frameForPips,
   HEART_MAX_COUNT,
@@ -126,9 +127,9 @@ export class PlayScene extends Phaser.Scene {
   private dataMenu!: PixelMenu;
   private cubeIcons: Phaser.GameObjects.Sprite[] = [];
   private overMenu!: PixelMenu;
-  private howToLabels: PixelLabel[] = [];
+  private howTo!: HowToView;
   private howToBack!: PixelMenu;
-  private howToFrom: 'over' | 'title' = 'over';
+  private howToFrom: 'over' | 'pause' = 'over';
   private storyLabels: PixelLabel[] = [];
   private storyMenu!: PixelMenu;
   private loadout: Loadout = freshLoadout();
@@ -781,8 +782,9 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle = new PixelLabel(this, width / 2, height / 2 - 120, 'PAUSED', 4);
     this.pauseTitle.image.setOrigin(0.5).setDepth(202);
     this.pauseTitle.setVisible(false);
-    this.pauseMenu = new PixelMenu(this, width / 2 - 90, height / 2 - 20, [
+    this.pauseMenu = new PixelMenu(this, width / 2 - 90, height / 2 - 40, [
       { id: 'resume', text: () => 'RESUME', activate: () => this.resumePlay() },
+      { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.openHowTo('pause') },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.openSettings() },
       { id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() },
     ]);
@@ -804,12 +806,7 @@ export class PlayScene extends Phaser.Scene {
       { id: 'back', text: () => 'BACK', activate: () => this.closeHowTo() },
     ]);
     this.howToBack.setVisible(false);
-    HOW_TO_LINES.forEach((line, index) => {
-      const label = new PixelLabel(this, width / 2, 168 + index * 40, line, 2);
-      label.image.setOrigin(0.5).setDepth(202);
-      label.setVisible(false);
-      this.howToLabels.push(label);
-    });
+    this.howTo = new HowToView(this);
     for (let index = 0; index < 6; index += 1) {
       const label = new PixelLabel(this, width / 2, 168 + index * 40, ' ', 2);
       label.image.setOrigin(0.5).setDepth(202);
@@ -888,6 +885,8 @@ export class PlayScene extends Phaser.Scene {
     this.hushMusic();
     this.physics.world.pause();
     this.pauseDim.setVisible(true);
+    this.hideHowTo();
+    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 120);
     this.pauseTitle.setText('PAUSED');
     this.pauseTitle.setVisible(true);
     this.settingsMenu.setVisible(false);
@@ -1229,12 +1228,12 @@ export class PlayScene extends Phaser.Scene {
     this.refreshShop();
   }
 
-  private openHowTo(from: 'over' | 'title') {
+  private openHowTo(from: 'over' | 'pause') {
     this.howToFrom = from;
     this.overlayKind = 'howto';
     this.pauseDim.setVisible(true);
-    this.pauseTitle.setText('HOW TO');
-    this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
+    this.pauseTitle.setText(HOW_TO_TITLE);
+    this.pauseTitle.image.setPosition(this.scale.width / 2, 56);
     this.pauseTitle.setVisible(true);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
@@ -1245,17 +1244,21 @@ export class PlayScene extends Phaser.Scene {
     this.overTitle.setVisible(false);
     this.overScore.setVisible(false);
     this.overMenu.setVisible(false);
-    this.howToLabels.forEach((label) => label.setVisible(true));
+    this.howTo.setVisible(true);
     this.howToBack.setVisible(true);
   }
 
   private hideHowTo() {
-    this.howToLabels.forEach((label) => label.setVisible(false));
+    this.howTo.setVisible(false);
     this.howToBack.setVisible(false);
   }
 
   private closeHowTo() {
     this.hideHowTo();
+    if (this.howToFrom === 'pause') {
+      this.openPause();
+      return;
+    }
     if (this.howToFrom === 'over' && this.mode === 'over') {
       this.overlayKind = 'none';
       this.pauseDim.setVisible(false);
@@ -1519,7 +1522,7 @@ export class PlayScene extends Phaser.Scene {
     this.overScore.setVisible(false);
     this.overMenu = new PixelMenu(this, width / 2 - 90, height / 2 + 50, [
       { id: 'again', text: () => 'PLAY AGAIN', activate: () => this.startRun() },
-      { id: 'howto', text: () => 'HOW TO', activate: () => this.openHowTo('over') },
+      { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.openHowTo('over') },
       { id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() },
     ]);
     this.overMenu.setVisible(false);

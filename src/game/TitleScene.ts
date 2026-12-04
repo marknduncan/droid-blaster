@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
-import { CREDITS_LINES, GAME_TITLE, HOW_TO_LINES } from './brand';
+import { CREDITS_LINES, GAME_TITLE, HOW_TO_TITLE } from './brand';
+import { HowToView } from './HowToView';
 import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
@@ -22,7 +23,7 @@ export class TitleScene extends Phaser.Scene {
   private mainMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
   private screen: 'main' | 'settings' | 'howto' | 'credits' = 'main';
-  private howToLabels: PixelLabel[] = [];
+  private howTo!: HowToView;
   private creditLabels: PixelLabel[] = [];
   private howToMenu!: PixelMenu;
   private creditsMenu!: PixelMenu;
@@ -64,24 +65,19 @@ export class TitleScene extends Phaser.Scene {
 
     this.gameTitle = new PixelLabel(this, width / 2, 118, GAME_TITLE, 5);
     this.gameTitle.image.setOrigin(0.5, 0);
-    this.overlayTitle = new PixelLabel(this, width / 2, 118, 'HOW TO', 4);
+    this.overlayTitle = new PixelLabel(this, width / 2, 56, HOW_TO_TITLE, 4);
     this.overlayTitle.image.setOrigin(0.5, 0);
     this.overlayTitle.setVisible(false);
 
-    this.mainMenu = new PixelMenu(this, width / 2 - 70, 292, [
+    this.mainMenu = new PixelMenu(this, width / 2 - 90, 292, [
       { id: 'play', text: () => 'PLAY', activate: () => this.startPlay() },
-      { id: 'howto', text: () => 'HOW TO', activate: () => this.showHowTo() },
+      { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.showHowTo() },
       { id: 'credits', text: () => 'CREDITS', activate: () => this.showCredits() },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.showSettings() },
     ]);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, 300, this.settingsItems());
     this.settingsMenu.setVisible(false);
-    HOW_TO_LINES.forEach((line, index) => {
-      const label = new PixelLabel(this, width / 2, 200 + index * 40, line, 2);
-      label.image.setOrigin(0.5);
-      label.setVisible(false);
-      this.howToLabels.push(label);
-    });
+    this.howTo = new HowToView(this);
     CREDITS_LINES.forEach((line, index) => {
       const label = new PixelLabel(this, width / 2, 220 + index * 40, line, 2);
       label.image.setOrigin(0.5);
@@ -197,19 +193,18 @@ export class TitleScene extends Phaser.Scene {
   }
 
   showHowTo() {
-    this.showPage('howto', 'HOW TO', this.howToLabels, this.howToMenu);
+    this.openPage('howto', HOW_TO_TITLE);
+    this.howTo.setVisible(true);
+    this.howToMenu.setVisible(true);
   }
 
   showCredits() {
-    this.showPage('credits', 'CREDITS', this.creditLabels, this.creditsMenu);
+    this.openPage('credits', 'CREDITS');
+    this.creditLabels.forEach((label) => label.setVisible(true));
+    this.creditsMenu.setVisible(true);
   }
 
-  private showPage(
-    screen: 'howto' | 'credits',
-    title: string,
-    lines: PixelLabel[],
-    menu: PixelMenu,
-  ) {
+  private openPage(screen: 'howto' | 'credits', title: string) {
     this.screen = screen;
     this.mainMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
@@ -219,13 +214,11 @@ export class TitleScene extends Phaser.Scene {
     this.gameTitle.setVisible(false);
     this.overlayTitle.setText(title);
     this.overlayTitle.setVisible(true);
-    lines.forEach((label) => label.setVisible(true));
-    menu.setVisible(true);
   }
 
   private hidePages() {
     this.overlayTitle.setVisible(false);
-    this.howToLabels.forEach((label) => label.setVisible(false));
+    this.howTo.setVisible(false);
     this.creditLabels.forEach((label) => label.setVisible(false));
     this.howToMenu.setVisible(false);
     this.creditsMenu.setVisible(false);

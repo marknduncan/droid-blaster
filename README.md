@@ -6,7 +6,7 @@ Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cube
 
 ## Play
 
-The game opens on a splash with **PLAY**, **HOW TO**, **CREDITS**, and **SETTINGS**. Music and sound volume save in the browser. Stage music is Juhani Junkala's Retro Game Music Pack (CC0): title on the splash, then a different loop per sector. CREDITS lists it. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run and stops the music until you resume.
+The game opens on a splash with **PLAY**, **HOW TO PLAY**, **CREDITS**, and **SETTINGS**. HOW TO PLAY lists the controls, each drop icon, and hangar upgrades. Pause and game over have the same item. Music and sound volume save in the browser. Stage music is Juhani Junkala's Retro Game Music Pack (CC0): title on the splash, then a different loop per sector. CREDITS lists it. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO PLAY, and TITLE. Esc or P pauses a run and stops the music until you resume.
 
 A toggles the fight between a left-to-right side-scroller and a bottom-to-top vertical shmup. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 
@@ -61,7 +61,8 @@ The hangar is the Tyrian-style shop, open at the start of each sector. Where you
 index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/brand.ts       On-screen title (stand-in name)
-src/game/TitleScene.ts  Splash, HOW TO, credits, settings, start
+src/game/TitleScene.ts  Splash, HOW TO PLAY, credits, settings, start
+src/game/HowToView.ts   Controls, drop icons, and hangar notes
 src/game/PlayScene.ts   Play field, HUD, sectors, hangar, damage, pickups, pause
 src/game/campaign.ts    Sectors, waves, bosses, data cubes, and briefing lines
 src/game/loadout.ts     Hangar gun, spread, shield, magnet, and gold costs

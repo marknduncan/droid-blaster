@@ -327,6 +327,17 @@ test('how to is on the game over menu', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('pause menu opens how to play', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const overlay = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').overlayKind);
+  expect(overlay).toBe('howto');
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('esc opens the pause menu', async ({ page }) => {
   const errors = await gotoPlay(page);
   await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
