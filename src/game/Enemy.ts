@@ -315,7 +315,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.clamp(bounds, false);
   }
 
-  private hideHealthBar() {
+  hideHealthBar() {
     this.healthBar?.clear();
     this.healthBar?.setVisible(false);
   }

@@ -5,9 +5,12 @@ import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { SkyDressing } from './SkyDressing';
-import { ensureTrixelTextures } from './Trixels/bake';
+import { ensureTrixelTextures, rebindTrixelSprite } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { SKY_HEX } from './Trixels/palette';
+import { spinView } from './spinView';
+import { nextFacing, prevFacing } from './Trixels/view';
+import { currentFacing, setCurrentFacing } from './viewState';
 
 export class TitleScene extends Phaser.Scene {
   private farTile!: Phaser.GameObjects.TileSprite;
@@ -18,6 +21,8 @@ export class TitleScene extends Phaser.Scene {
   private mainMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
   private screen: 'main' | 'settings' = 'main';
+  private turning = false;
+  private bobTween?: Phaser.Tweens.Tween;
 
   constructor() {
     super('title');
@@ -29,18 +34,18 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    ensureTrixelTextures(this, 'east');
+    ensureTrixelTextures(this, currentFacing());
     ensureGameSounds(this);
     this.cameras.main.setBackgroundColor(SKY_HEX);
-    this.farTile = this.add.tileSprite(0, 0, width, height, 'space').setOrigin(0, 0).setDepth(0);
-    this.spaceTile = this.add.tileSprite(0, 0, width, height, 'space-near').setOrigin(0, 0).setDepth(1);
+    this.farTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space').setOrigin(0.5, 0.5).setDepth(0);
+    this.spaceTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space-near').setOrigin(0.5, 0.5).setDepth(1);
     this.sky = new SkyDressing(this);
     this.ensureThrust();
 
     this.ship = this.add.image(210, height / 2, 'ship').setDepth(6);
     this.thruster = this.add.sprite(this.ship.x, this.ship.y, 'thrusters').setDepth(5);
     this.thruster.play('thrust', true);
-    this.tweens.add({
+    this.bobTween = this.tweens.add({
       targets: this.ship,
       y: this.ship.y + 12,
       duration: 1600,
@@ -69,13 +74,16 @@ export class TitleScene extends Phaser.Scene {
   }
 
   update() {
-    this.farTile.tilePositionX += 1;
-    this.spaceTile.tilePositionX += 5;
-    this.sky.update(this.time.now, this.game.loop.delta);
     this.thruster.setPosition(
       this.ship.x - Math.round((this.ship.width + this.thruster.width) / 2 - 16),
       this.ship.y + Math.round(this.ship.height * 0.08),
     );
+    if (this.turning) {
+      return;
+    }
+    this.farTile.tilePositionX += 1;
+    this.spaceTile.tilePositionX += 5;
+    this.sky.update(this.time.now, this.game.loop.delta);
   }
 
   private onKey(event: KeyboardEvent) {
@@ -84,11 +92,56 @@ export class TitleScene extends Phaser.Scene {
       this.showMain();
       return;
     }
+    if (this.screen === 'main' && !this.turning) {
+      if (event.code === 'KeyA' || event.key === 'a' || event.key === 'A') {
+        this.turnView(-1);
+        return;
+      }
+      if (event.code === 'KeyD' || event.key === 'd' || event.key === 'D') {
+        this.turnView(1);
+        return;
+      }
+    }
     const menu = this.screen === 'main' ? this.mainMenu : this.settingsMenu;
     menu.handleKey(event);
   }
 
+  private turnView(direction: -1 | 1) {
+    if (this.turning || this.screen !== 'main') {
+      return;
+    }
+    this.turning = true;
+    this.bobTween?.pause();
+    const next = direction > 0 ? nextFacing(currentFacing()) : prevFacing(currentFacing());
+    const { width, height } = this.scale;
+    spinView(
+      this,
+      this.worldSpinTargets(),
+      () => {
+        setCurrentFacing(next);
+        ensureTrixelTextures(this, next);
+        this.worldSpinTargets().forEach((target) => rebindTrixelSprite(target));
+        this.farTile.setSize(width, height);
+        this.spaceTile.setSize(width, height);
+      },
+      () => {
+        this.worldSpinTargets().forEach((target) => target.setScale(1, 1));
+        this.turning = false;
+        this.bobTween?.resume();
+      },
+    );
+  }
+
+  private worldSpinTargets() {
+    return [this.farTile, this.spaceTile, this.ship, this.thruster] as Array<
+      Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
+    >;
+  }
+
   private startPlay() {
+    if (this.turning) {
+      return;
+    }
     unlockAudio(this);
     this.scene.start('play');
   }

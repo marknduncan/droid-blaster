@@ -27,6 +27,8 @@ type PlayHook = {
   time: { now: number };
   overlayKind: 'none' | 'pause' | 'settings';
   physics: { world: { isPaused: boolean } };
+  turning: boolean;
+  viewFacing: 'east' | 'south' | 'west' | 'north';
 };
 
 declare global {
@@ -161,6 +163,27 @@ test('a remaining-HP hit flashes white and does not crash', async ({ page }) => 
     active: true,
     tintMode: 1,
     tint: 0xffffff,
+  });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('A and D turn the orthographic view', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  await page.locator('#game canvas').click();
+  const before = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { facing: scene.viewFacing, turning: scene.turning };
+  });
+  expect(before).toEqual({ facing: 'east', turning: false });
+  await page.keyboard.press('KeyD');
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster?.scene.getScene('play');
+    return scene?.viewFacing === 'south' && scene.turning === false;
+  });
+  await page.keyboard.press('KeyA');
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster?.scene.getScene('play');
+    return scene?.viewFacing === 'east' && scene.turning === false;
   });
   expect(crashLines(errors)).toEqual([]);
 });

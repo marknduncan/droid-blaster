@@ -19,8 +19,11 @@ import {
   PowerUpKind,
   TimedPowerUpKind,
 } from './PowerUpGroup';
-import { ensureTrixelTextures } from './Trixels/bake';
+import { ensureTrixelTextures, rebindTrixelSprite } from './Trixels/bake';
 import { PixelMenu } from './PixelMenu';
+import { spinView } from './spinView';
+import { nextFacing, prevFacing } from './Trixels/view';
+import { currentFacing, setCurrentFacing } from './viewState';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
@@ -77,6 +80,9 @@ export class PlayScene extends Phaser.Scene {
   private pauseMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
   private pauseHud!: PixelLabel;
+  private facingHud!: PixelLabel;
+  private turning = false;
+  viewFacing = currentFacing();
 
   constructor() {
     super('play');
@@ -88,14 +94,13 @@ export class PlayScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    ensureTrixelTextures(this, 'east');
+    ensureTrixelTextures(this, currentFacing());
     this.cameras.main.setBackgroundColor(SKY_HEX);
     this.physics.world.setBounds(0, 72, width, height - 72 - 72);
 
-    this.farTile = this.add.tileSprite(0, 0, width, height, 'space').setOrigin(0, 0).setDepth(0);
-    this.spaceTile = this.add.tileSprite(0, 0, width, height, 'space-near').setOrigin(0, 0).setDepth(1);
+    this.farTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space').setOrigin(0.5, 0.5).setDepth(0);
+    this.spaceTile = this.add.tileSprite(width / 2, height / 2, width, height, 'space-near').setOrigin(0.5, 0.5).setDepth(1);
     this.sky = new SkyDressing(this);
-    this.createAnimations();
     this.createAudio();
 
     this.wall = this.add.rectangle(width * 0.38, height / 2, 28, height, 0x000000, 0);
@@ -170,7 +175,7 @@ export class PlayScene extends Phaser.Scene {
       this.ship.x - Math.round((this.ship.width + this.thruster.width) / 2 - 16),
       this.ship.y + Math.round(this.ship.height * 0.08),
     );
-    if (this.overlayKind !== 'none') {
+    if (this.turning || this.overlayKind !== 'none') {
       this.ship.setVelocity(0, 0);
       return;
     }
@@ -474,6 +479,7 @@ export class PlayScene extends Phaser.Scene {
     this.overScore.setVisible(true);
     this.overHint.setVisible(true);
     this.pauseHud.setVisible(false);
+    this.facingHud.setVisible(false);
     this.overReadyAt = this.time.now + 450;
   }
 
@@ -570,33 +576,6 @@ export class PlayScene extends Phaser.Scene {
     this.explodeSound.play();
   }
 
-  private createAnimations() {
-    this.ensureAnim('thrust', 'thrusters', 0, 3, 10, -1);
-    this.ensureAnim('laser', 'laser', 0, 3, 8, -1);
-    this.ensureAnim('turretLaser', 'turretLaser', 0, 3, 10, -1);
-    this.ensureAnim('turret', 'fturret', 0, 2, 8, -1);
-    this.ensureAnim('scout', 'enemy-scout', 0, 1, 8, -1);
-    this.ensureAnim('raider', 'enemy-raider', 0, 1, 10, -1);
-    this.ensureAnim('tank', 'enemy-tank', 0, 1, 6, -1);
-    this.ensureAnim('rapid', 'rapid', 0, 1, 6, -1);
-    this.ensureAnim('shield', 'shield', 0, 1, 5, -1);
-    this.ensureAnim('spread', 'spread', 0, 1, 6, -1);
-    this.ensureAnim('heart', 'heart', 0, 1, 6, -1);
-    this.ensureAnim('explode', 'explosion', 0, 7, 16, 0);
-  }
-
-  private ensureAnim(key: string, texture: string, start: number, end: number, frameRate: number, repeat: number) {
-    if (this.anims.exists(key)) {
-      return;
-    }
-    this.anims.create({
-      key,
-      frames: this.anims.generateFrameNumbers(texture, { start, end }),
-      frameRate,
-      repeat,
-    });
-  }
-
   private createAudio() {
     ensureGameSounds(this);
     this.laserSound = this.sound.get('laser')!;
@@ -655,6 +634,17 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.overlayKind === 'settings') {
       this.settingsMenu.handleKey(event);
+      return;
+    }
+    if (this.overlayKind !== 'none' || this.mode === 'over' || this.turning) {
+      return;
+    }
+    if (this.isTurnKey(event, -1)) {
+      this.turnView(-1);
+      return;
+    }
+    if (this.isTurnKey(event, 1)) {
+      this.turnView(1);
     }
   }
 
@@ -670,6 +660,7 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.pauseMenu.setVisible(true);
     this.pauseHud.setVisible(false);
+    this.facingHud.setVisible(false);
   }
 
   private openSettings() {
@@ -681,6 +672,7 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setItems(this.settingsItems());
     this.settingsMenu.setVisible(true);
     this.pauseHud.setVisible(false);
+    this.facingHud.setVisible(false);
   }
 
   private closeMenus() {
@@ -690,9 +682,80 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
     this.pauseHud.setVisible(this.mode !== 'over');
-    if (this.physics.world.isPaused) {
+    this.facingHud.setVisible(this.mode !== 'over');
+    if (!this.turning && this.physics.world.isPaused) {
       this.physics.world.resume();
     }
+  }
+
+  private isTurnKey(event: KeyboardEvent, direction: -1 | 1) {
+    if (direction < 0) {
+      return event.code === 'KeyA' || event.key === 'a' || event.key === 'A';
+    }
+    return event.code === 'KeyD' || event.key === 'd' || event.key === 'D';
+  }
+
+  private turnView(direction: -1 | 1) {
+    if (this.turning || this.overlayKind !== 'none' || this.mode === 'over') {
+      return;
+    }
+    this.turning = true;
+    this.physics.world.pause();
+    this.time.paused = true;
+    this.shieldGfx.clear();
+    this.enemies.getChildren().forEach((child) => (child as Enemy).hideHealthBar());
+    const next = direction > 0 ? nextFacing(currentFacing()) : prevFacing(currentFacing());
+    const { width, height } = this.scale;
+    spinView(
+      this,
+      this.worldSpinTargets(),
+      () => {
+        setCurrentFacing(next);
+        ensureTrixelTextures(this, next);
+        this.worldSpinTargets().forEach((target) => rebindTrixelSprite(target));
+        this.farTile.setSize(width, height);
+        this.spaceTile.setSize(width, height);
+        this.syncFacingHud();
+        this.fitShipBody();
+      },
+      () => {
+        this.worldSpinTargets().forEach((target) => target.setScale(1, 1));
+        this.fitShipBody();
+        this.turning = false;
+        this.time.paused = false;
+        if (this.overlayKind === 'none' && this.physics.world.isPaused) {
+          this.physics.world.resume();
+        }
+      },
+    );
+  }
+
+  private worldSpinTargets() {
+    const extras = this.children.list.filter((child) => {
+      const sprite = child as Phaser.GameObjects.Sprite;
+      return sprite.texture?.key === 'explosion';
+    });
+    return [
+      this.farTile,
+      this.spaceTile,
+      this.ship,
+      this.thruster,
+      ...this.enemies.getChildren(),
+      ...this.lasers.getChildren(),
+      ...this.turretLasers.getChildren(),
+      ...this.powerUps.getChildren(),
+      ...extras,
+    ] as Array<Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform>;
+  }
+
+  private fitShipBody() {
+    const body = this.ship.body as Phaser.Physics.Arcade.Body;
+    body.setSize(this.ship.width * 0.7, this.ship.height * 0.55, true);
+  }
+
+  private syncFacingHud() {
+    this.viewFacing = currentFacing();
+    this.facingHud.setText(this.viewFacing.toUpperCase());
   }
 
   private isPauseKey(event: KeyboardEvent) {
@@ -765,10 +828,13 @@ export class PlayScene extends Phaser.Scene {
     this.pauseHud = new PixelLabel(this, width - 28, 22, 'PAUSE', 2);
     this.pauseHud.image.setOrigin(1, 0).setDepth(21).setInteractive();
     this.pauseHud.image.on('pointerup', () => {
-      if (this.mode !== 'over' && this.overlayKind === 'none') {
+      if (this.mode !== 'over' && this.overlayKind === 'none' && !this.turning) {
         this.openPause();
       }
     });
+    this.viewFacing = currentFacing();
+    this.facingHud = new PixelLabel(this, width - 28, 48, this.viewFacing.toUpperCase(), 2);
+    this.facingHud.image.setOrigin(1, 0).setDepth(21);
     this.banner = new PixelLabel(this, width / 2, height / 2 - 40, 'WAVE CLEAR', 3);
     this.banner.image.setOrigin(0.5);
     this.banner.setVisible(false);

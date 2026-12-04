@@ -19,6 +19,8 @@ import { COLOR, mix } from './palette';
 import { rasterize, TrixelSprite } from './rasterizer';
 import { TrixelFacing } from './view';
 
+const HUD_KEYS = ['hearts'] as const;
+
 const TEXTURE_KEYS = [
     'ship',
     'thrusters',
@@ -40,12 +42,32 @@ const TEXTURE_KEYS = [
 
 let bakedFacing: TrixelFacing | null = null;
 
-/** Build the trixel textures for one facing. Later, a turn of the view rebakes from the same volumes. */
+const TRIXEL_ANIMS = [
+    { key: 'thrust', texture: 'thrusters', start: 0, end: 3, frameRate: 10, repeat: -1 },
+    { key: 'laser', texture: 'laser', start: 0, end: 3, frameRate: 8, repeat: -1 },
+    { key: 'turretLaser', texture: 'turretLaser', start: 0, end: 3, frameRate: 10, repeat: -1 },
+    { key: 'turret', texture: 'fturret', start: 0, end: 2, frameRate: 8, repeat: -1 },
+    { key: 'scout', texture: 'enemy-scout', start: 0, end: 1, frameRate: 8, repeat: -1 },
+    { key: 'raider', texture: 'enemy-raider', start: 0, end: 1, frameRate: 10, repeat: -1 },
+    { key: 'tank', texture: 'enemy-tank', start: 0, end: 1, frameRate: 6, repeat: -1 },
+    { key: 'rapid', texture: 'rapid', start: 0, end: 1, frameRate: 6, repeat: -1 },
+    { key: 'shield', texture: 'shield', start: 0, end: 1, frameRate: 5, repeat: -1 },
+    { key: 'spread', texture: 'spread', start: 0, end: 1, frameRate: 6, repeat: -1 },
+    { key: 'heart', texture: 'heart', start: 0, end: 1, frameRate: 6, repeat: -1 },
+    { key: 'explode', texture: 'explosion', start: 0, end: 7, frameRate: 16, repeat: 0 },
+] as const;
+
+/** Build the trixel textures for one facing. A view turn rebakes the world; HUD hearts stay east. */
 export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing): void {
     if (bakedFacing === facing && scene.textures.exists('ship')) {
         return;
     }
+    dropTrixelAnims(scene);
+    const keepHud = scene.textures.exists('hearts');
     for (const key of TEXTURE_KEYS) {
+        if (keepHud && (HUD_KEYS as readonly string[]).includes(key)) {
+            continue;
+        }
         if (scene.textures.exists(key)) {
             scene.textures.remove(key);
         }
@@ -63,10 +85,52 @@ export function ensureTrixelTextures(scene: Phaser.Scene, facing: TrixelFacing):
     addSheet(scene, 'laser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, false), facing)));
     addSheet(scene, 'turretLaser', [0, 1, 2, 3].map((frame) => rasterize(buildLaser(frame, true), facing)));
     addSheet(scene, 'explosion', [0, 1, 2, 3, 4, 5, 6, 7].map((frame) => rasterize(buildExplosion(frame), facing)));
-    addSheet(scene, 'hearts', heartFrames(facing));
+    if (!keepHud) {
+        addSheet(scene, 'hearts', heartFrames('east'));
+    }
     addImage(scene, 'space', buildFarField(facing));
     addImage(scene, 'space-near', buildNearField(facing));
     bakedFacing = facing;
+    rebuildTrixelAnims(scene);
+}
+
+function dropTrixelAnims(scene: Phaser.Scene): void {
+    for (const def of TRIXEL_ANIMS) {
+        if (scene.anims.exists(def.key)) {
+            scene.anims.remove(def.key);
+        }
+    }
+}
+
+export function rebuildTrixelAnims(scene: Phaser.Scene): void {
+    dropTrixelAnims(scene);
+    for (const def of TRIXEL_ANIMS) {
+        if (!scene.textures.exists(def.texture)) {
+            continue;
+        }
+        scene.anims.create({
+            key: def.key,
+            frames: scene.anims.generateFrameNumbers(def.texture, { start: def.start, end: def.end }),
+            frameRate: def.frameRate,
+            repeat: def.repeat,
+        });
+    }
+}
+
+export function rebindTrixelSprite(gameObject: Phaser.GameObjects.GameObject): void {
+    const sprite = gameObject as Phaser.GameObjects.Sprite;
+    const key = sprite.texture?.key;
+    if (!key || !(TEXTURE_KEYS as readonly string[]).includes(key) || (HUD_KEYS as readonly string[]).includes(key)) {
+        return;
+    }
+    if (typeof sprite.setTexture !== 'function') {
+        return;
+    }
+    const anim = sprite.anims?.currentAnim?.key;
+    sprite.setTexture(key);
+    if (anim && sprite.scene.anims.exists(anim) && typeof sprite.play === 'function') {
+        sprite.play(anim, true);
+    }
 }
 
 export function spriteToCanvas(sprite: TrixelSprite): HTMLCanvasElement {

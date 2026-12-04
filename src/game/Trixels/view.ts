@@ -14,6 +14,11 @@ export function nextFacing(facing: TrixelFacing): TrixelFacing {
     return TRIXEL_FACINGS[(index + 1) % TRIXEL_FACINGS.length];
 }
 
+export function prevFacing(facing: TrixelFacing): TrixelFacing {
+    const index = TRIXEL_FACINGS.indexOf(facing);
+    return TRIXEL_FACINGS[(index + TRIXEL_FACINGS.length - 1) % TRIXEL_FACINGS.length];
+}
+
 export function viewExtents(volume: TrixelVolume, facing: TrixelFacing): { uMax: number; vMax: number; dMax: number } {
     if (facing === 'east' || facing === 'west') {
         return { uMax: volume.sizeX, vMax: volume.sizeY, dMax: volume.sizeZ };

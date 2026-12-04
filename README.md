@@ -8,9 +8,12 @@ Side-scrolling space shooter. The ship, enemies, shots, and HUD hearts are drawn
 
 The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P (or the PAUSE label) opens a pause menu with resume, settings, and title.
 
+A and D turn the view 90°, FEZ-style: play freezes, the world squashes onto the Y axis, then the same trixel volumes are drawn from the next face. D is clockwise (east → south → west → north). A is the other way. Positions and hitboxes stay in the side-scroller plane; only the art rebakes. HUD hearts stay on the east face so the quarter-break order does not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
+
 | Action | Keyboard |
 | --- | --- |
 | Move | Arrow keys, including diagonals |
+| Turn view | A and D |
 | Fire | Hold Space or Enter |
 | Pause | Esc or P |
 | Restart | Space or tap, after the game-over panel is up |
