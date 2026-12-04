@@ -25,9 +25,8 @@ const PITY_KILLS = 3;
 
 export type DropContext = {
   level: number;
-  canGainHeart: boolean;
-  canGainWing: boolean;
   heading: Heading;
+  kinds: PowerUpKind[];
 };
 
 export function dropChance(level: number): number {
@@ -99,13 +98,16 @@ export class PowerUpGroup extends Phaser.Physics.Arcade.Group {
 
   tryDrop(x: number, y: number, context: DropContext): boolean {
     this.killsSinceDrop += 1;
+    if (context.kinds.length === 0) {
+      return false;
+    }
     const pity = this.killsSinceDrop >= PITY_KILLS;
     if (this.countActive(true) > 0 || (!pity && Math.random() > dropChance(context.level))) {
       return false;
     }
-    const kind = this.pickKind(context);
+    const kind = pickDropKind(context);
     const pickup = this.getFirstDead(false) as PowerUp | null;
-    if (!pickup) {
+    if (!kind || !pickup) {
       return false;
     }
     pickup.spawn(x, y, kind, context.heading);
@@ -122,14 +124,30 @@ export class PowerUpGroup extends Phaser.Physics.Arcade.Group {
     return pickup;
   }
 
-  private pickKind(context: DropContext): PowerUpKind {
-    const heartUnlocked = context.canGainHeart && context.level >= HEART_DROP_LEVEL;
-    if (heartUnlocked && Math.random() < HEART_DROP_WEIGHT) {
-      return 'heart';
-    }
-    if (context.canGainWing && Math.random() < WING_DROP_WEIGHT) {
-      return 'wing';
-    }
-    return TIMED_POWER_UP_KINDS[Phaser.Math.Between(0, TIMED_POWER_UP_KINDS.length - 1)];
+}
+
+export function pickDropKind(context: DropContext): PowerUpKind | null {
+  const kinds = context.kinds;
+  if (kinds.length === 0) {
+    return null;
   }
+  const wantHeart = kinds.includes('heart') && context.level >= HEART_DROP_LEVEL;
+  const wantWing = kinds.includes('wing');
+  if (wantHeart && Math.random() < HEART_DROP_WEIGHT) {
+    return 'heart';
+  }
+  if (wantWing && Math.random() < WING_DROP_WEIGHT) {
+    return 'wing';
+  }
+  const timed = TIMED_POWER_UP_KINDS.filter((kind) => kinds.includes(kind));
+  if (timed.length > 0) {
+    return timed[Phaser.Math.Between(0, timed.length - 1)];
+  }
+  if (wantHeart) {
+    return 'heart';
+  }
+  if (wantWing) {
+    return 'wing';
+  }
+  return kinds[0] ?? null;
 }

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'marknduncan.com.app.droidblaster',
-  appName: 'Droid Blaster',
+  appName: 'Last Keel',
   webDir: 'dist',
   android: {
     allowMixedContent: false,

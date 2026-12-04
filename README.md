@@ -1,6 +1,6 @@
-# Droid Blaster
+# Last Keel
 
-Working title — fine as a stand-in until we pick a real name. The on-screen string lives in `src/game/brand.ts`. Package and app ids stay `droid-blaster`.
+Series name on screen is **LAST KEEL**. Package and app ids stay `droid-blaster`. Change the title in `src/game/brand.ts`.
 
 Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds and haze are painted into the wallpaper, not cube sprites, so they cannot be mistaken for targets. Soft space dust drifts in two speeds, under and just in front of the stars. Stars drift at mixed speeds. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
 
@@ -51,7 +51,7 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 | Gold — gold nugget | Adds that ship's score as gold. Every kill drops one. Drifts back along the shot axis — fly into it or miss it | Lasts until you pick it up or it leaves the field |
 | Data cube — glass cube | A log from Anvil. Drifts along the shot axis, missable. Read in the hangar under DATA | Lasts the run |
 
-Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
+Timed pickups of the same kind refresh their timer. Different kinds stack. A powerup only drops if it would upgrade the current hull, gun, shield, hearts, or wings. Gold and data cubes still drop on every kill that should grant them.
 
 The hangar is the Tyrian-style shop, open at the start of each sector. Where you fly next stays a surprise until the briefing and data cubes tell it. Destroyed ships drop gold that drifts back along the movement axis so it can cross the ship. Fly into it to collect it — it does not pull toward the ship unless you buy MAGNET later in the hangar. Some waves also drop a data cube. It drifts back along the shot axis the same way gold does. Fly into that too, then open DATA: cubes are listed by title, marked NEW until read, and can be opened again. Each cube has a speaker line (From Ren., From Anvil., and so on). That is how the story of Anvil, Ren, and Keel ore is told. Kills do not add gold by themselves. The HUD shows how much gold you are holding. Start with 150 gold. Hangar prices are high enough that you cannot buy everything in the first sector. Spend gold on a stronger front gun (four power levels), spread, a shield that soaks hits then recharges (hearts are armor), a gold magnet, or an extra heart container. FLY starts the sector.
 

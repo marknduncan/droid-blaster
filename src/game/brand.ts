@@ -1,5 +1,5 @@
-/** On-screen name. Stand-in until we pick a real one. Package and app ids stay droid-blaster. */
-export const GAME_TITLE = 'Droid Blaster';
+/** On-screen series name. Package and app ids stay droid-blaster. */
+export const GAME_TITLE = 'LAST KEEL';
 
 export const HOW_TO_TITLE = 'HOW TO PLAY';
 

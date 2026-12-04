@@ -42,6 +42,7 @@ import { SpaceDust } from './SpaceDust';
 import { StarField } from './StarField';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import {
+  DropContext,
   POWER_UP_DURATION_MS,
   PowerUp,
   PowerUpGroup,
@@ -78,7 +79,7 @@ export class PlayScene extends Phaser.Scene {
   private score = 0;
   private level = 1;
   private hp = HEART_START_HP;
-  private heartCount = HEART_START_COUNT;
+  heartCount = HEART_START_COUNT;
   private nextFireAt = 0;
   private invulnerableUntil = 0;
   private buffUntil: Record<TimedPowerUpKind, number> = { rapid: 0, shield: 0, spread: 0 };
@@ -649,15 +650,32 @@ export class PlayScene extends Phaser.Scene {
       this.cubes.drop(x, y, this.pendingCube.id, this.heading());
       this.pendingCube = undefined;
     }
-    this.powerUps.tryDrop(x, y, {
-      level: this.level,
-      canGainHeart: this.heartCount < HEART_MAX_COUNT,
-      canGainWing: canFitWing(this.loadout),
-      heading: this.heading(),
-    });
+    this.powerUps.tryDrop(x, y, this.dropContext());
     if (this.enemies.countActive(true) === 0) {
       this.beginNextWave();
     }
+  }
+
+  dropContext(): DropContext {
+    const spec = hullSpec(this.loadout.hull);
+    const kinds: PowerUpKind[] = [];
+    if (this.heartCount < HEART_MAX_COUNT) {
+      kinds.push('heart');
+    }
+    if (canFitWing(this.loadout)) {
+      kinds.push('wing');
+    }
+    if (!this.loadout.spread && !spec.spread && !this.hasBuff('spread')) {
+      kinds.push('spread');
+    }
+    if (!this.loadout.shield && !this.hasBuff('shield')) {
+      kinds.push('shield');
+    }
+    const cooldown = Math.round(GUN_COOLDOWN_MS[this.loadout.gun] * spec.fireScale);
+    if (!this.hasBuff('rapid') && cooldown > RAPID_COOLDOWN_MS) {
+      kinds.push('rapid');
+    }
+    return { level: this.level, heading: this.heading(), kinds };
   }
 
   private addHeartContainer() {
@@ -1045,7 +1063,7 @@ export class PlayScene extends Phaser.Scene {
     const cube = this.readingCube;
     const cubeLines = cube ? [`From ${cube.from}.`, ...cube.lines] : [];
     const lines = phase === 'win' ? WIN_LINES : phase === 'after' ? sector.after : phase === 'cube' ? cubeLines : sector.brief;
-    const title = phase === 'win' ? 'THE CORE' : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
+    const title = phase === 'win' ? 'PRINT CORE' : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
     this.pauseTitle.setText(title);
     this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
     this.pauseTitle.setVisible(true);

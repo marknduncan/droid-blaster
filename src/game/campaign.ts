@@ -30,7 +30,7 @@ export type Sector = {
 
 export type Slot = { across: number; depth: number };
 
-export const WIN_LINES = ['The core is cold.', 'Anvil goes quiet.', 'Keel goes free.'];
+export const WIN_LINES = ['The print is cold.', 'Anvil goes quiet.', 'Keel goes free.'];
 
 export const SECTORS: Sector[] = [
   {
@@ -40,11 +40,12 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: [
-      'Anvil prints droids from keel ring junk.',
-      'They shot Ren.',
-      'You fly the last honest ship.',
+      'Anvil locked the keel ring.',
+      'They shot Ren at the yard.',
+      'You take the last honest ship.',
+      'Break the warden and get out.',
     ],
-    after: ['The warden falls.', 'Ren was right.', 'Foundry heat is ahead.'],
+    after: ['The ring goes quiet.', 'Ren was right.', 'Heat waits down the wake.'],
     waves: [
       { name: 'RING MICE', formation: 'line', ships: ['scout', 'scout', 'scout', 'scout'] },
       { name: 'LOOSE BOLTS', formation: 'stagger', ships: ['scout', 'scout', 'scout', 'scout', 'scout'] },
@@ -76,15 +77,19 @@ export const SECTORS: Sector[] = [
     music: 'foundry',
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
-    brief: ['The smelter wakes.', 'Anvil cooks keel ore.', 'Cut through the line.'],
-    after: ['The smelter goes dark.', 'The glass run opens.'],
+    brief: [
+      'Anvil cooks keel ore here.',
+      'Hulls walk off the line and hunt.',
+      'Cut the smelter before it prints more.',
+    ],
+    after: ['The smelter goes dark.', 'A glass road hides the rest.'],
     waves: [
       { name: 'SPARKS', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
       { name: 'HOT WING', formation: 'stagger', ships: ['raider', 'raider', 'raider'] },
       { name: 'SMELT LINE', formation: 'wall', ships: ['tank', 'gunner', 'gunner', 'tank'] },
       { name: 'DIVE CUT', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider'] },
       { name: 'SLAG WALL', formation: 'wall', ships: ['tank', 'tank', 'tank'] },
-      { name: 'SMELTER', formation: 'boss', ships: ['smelter'] },
+      { name: 'THE SMELTER', formation: 'boss', ships: ['smelter'] },
     ],
     cubes: [
       {
@@ -99,7 +104,7 @@ export const SECTORS: Sector[] = [
         wave: 5,
         title: 'SMELT MEMO',
         from: 'REN',
-        lines: ['The glass run hides a mirror to the core.', 'Do not slow down.'],
+        lines: ['A glass road hides the core.', 'Do not slow down.', 'Finish the line.'],
       },
     ],
   },
@@ -109,8 +114,12 @@ export const SECTORS: Sector[] = [
     music: 'glass',
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
-    brief: ['This is a mirror corridor.', 'Anvil hides the core.', 'Shots bend back.'],
-    after: ['The knight cracks.', 'The core gate looms.'],
+    brief: [
+      'This corridor bends shots.',
+      'Anvil hid the core behind glass.',
+      'Break the knight and take the gate.',
+    ],
+    after: ['The knight cracks.', 'The print core is open.'],
     waves: [
       { name: 'SHARDS', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
       { name: 'MIRROR LINE', formation: 'pincer', ships: ['raider', 'gunner', 'gunner', 'raider'] },
@@ -132,7 +141,7 @@ export const SECTORS: Sector[] = [
         wave: 5,
         title: 'KNIGHT LOG',
         from: 'KNIGHT',
-        lines: ['The gate is open.', 'Anvil ends keel unless you do.'],
+        lines: ['The gate is open.', 'Anvil ends keel.', 'You fly into it.'],
       },
     ],
   },
@@ -142,7 +151,11 @@ export const SECTORS: Sector[] = [
     music: 'core',
     spaceKey: 'space-core',
     tint: 0xe07070,
-    brief: ['The core prints the last fleet.', 'End the line.'],
+    brief: [
+      'The core prints the last fleet.',
+      'Anvil means to end keel.',
+      'Cut the print.',
+    ],
     after: WIN_LINES,
     waves: [
       { name: 'OPENERS', formation: 'stagger', ships: ['gunner', 'raider', 'tank', 'raider', 'gunner'] },
@@ -150,7 +163,7 @@ export const SECTORS: Sector[] = [
       { name: 'BATTERY', formation: 'wall', ships: ['tank', 'tank', 'tank', 'tank'] },
       { name: 'RAIDERS IN', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
       { name: 'LAST WATCH', formation: 'stagger', ships: ['tank', 'raider', 'gunner', 'raider', 'tank'] },
-      { name: 'THE CORE', formation: 'boss', ships: ['core'] },
+      { name: 'PRINT CORE', formation: 'boss', ships: ['core'] },
     ],
     cubes: [
       {

@@ -83,8 +83,12 @@ type PlayHook = {
   cubes: { getChildren: () => CubeHook[] };
   powerUps: {
     drop: (x: number, y: number, kind: string, heading: 'right' | 'up') => PowerHook | null;
+    tryDrop: (x: number, y: number, context: { level: number; heading: 'right' | 'up'; kinds: string[] }) => boolean;
+    killsSinceDrop: number;
     getChildren: () => PowerHook[];
   };
+  dropContext: () => { level: number; heading: 'right' | 'up'; kinds: string[] };
+  heartCount: number;
   defeatEnemy: (enemy: EnemyHook) => void;
   collectGold: (nugget: GoldHook) => void;
   collectCube: (cube: CubeHook) => void;
@@ -654,6 +658,59 @@ test('a wing drop drifts along the shot axis and fits a companion', async ({ pag
     };
   });
   expect(collected).toEqual({ ok: true, owned: 1, drones: 1 });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('powerups that would not upgrade the ship are not dropped', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const sampled = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const disable = () => {
+      scene.powerUps.getChildren().forEach((child) => {
+        const sprite = child as unknown as { active: boolean; disableBody: (a: boolean, b: boolean) => void };
+        if (sprite.active) {
+          sprite.disableBody(true, true);
+        }
+      });
+    };
+    const roll = (times: number) => {
+      const seen: string[] = [];
+      for (let i = 0; i < times; i += 1) {
+        disable();
+        scene.powerUps.killsSinceDrop = 99;
+        scene.powerUps.tryDrop(960, 280, scene.dropContext());
+        const pickup = scene.powerUps.getChildren().find((child) => child.active);
+        if (pickup) {
+          seen.push(pickup.kind);
+        }
+      }
+      disable();
+      return seen;
+    };
+    scene.loadout.spread = true;
+    scene.loadout.shield = true;
+    scene.loadout.gun = 3;
+    scene.heartCount = 8;
+    scene.loadout.wings = [
+      { owned: true, gun: 2 },
+      { owned: true, gun: 2 },
+    ];
+    const none = scene.dropContext().kinds;
+    const blocked = roll(25);
+    scene.loadout.spread = false;
+    scene.loadout.shield = false;
+    scene.loadout.gun = 0;
+    scene.heartCount = 4;
+    scene.loadout.wings = [
+      { owned: false, gun: 0 },
+      { owned: false, gun: 0 },
+    ];
+    const open = scene.dropContext().kinds;
+    return { none, blocked, open };
+  });
+  expect(sampled.none).toEqual([]);
+  expect(sampled.blocked).toEqual([]);
+  expect(sampled.open.sort()).toEqual(['heart', 'rapid', 'shield', 'spread', 'wing'].sort());
   expect(crashLines(errors)).toEqual([]);
 });
 
