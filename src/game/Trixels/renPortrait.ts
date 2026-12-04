@@ -1,7 +1,7 @@
 import { COLOR, type RGB } from './palette';
 
-// Ren in her rescue suit. One character per pixel keeps the silhouette and
-// the expression identical when the recording is recolored for playback.
+// Ren as she looked on the old distress call. One character per pixel keeps
+// the silhouette when that plate is recolored for blue playback.
 export const REN_PORTRAIT = {
     cellSize: 1,
     colors: {

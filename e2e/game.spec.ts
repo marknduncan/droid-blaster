@@ -221,6 +221,21 @@ test('boots to the splash instead of a run', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('portraits only confirm names the story has proven', () => {
+  expect(SOURCES.recording).toEqual({ name: 'Ren / recorded call', portrait: 'ren-recording' });
+  expect(SOURCES.copilot).toEqual({ name: '? / copilot', portrait: 'unknown' });
+  expect(Object.keys(SOURCES)).not.toContain('ren');
+  for (const [id, source] of Object.entries(SOURCES)) {
+    if (source.portrait === 'ren' || source.portrait === 'ren-recording') {
+      expect(id).toBe('recording');
+    }
+  }
+  for (const page of [...RETURN_TO_PORT, ...SECTORS.flatMap(s => [...s.brief, ...s.cubes.map(c => c.entry)])]) {
+    if (page.source === 'recording') expect(SOURCES[page.source].portrait).toBe('ren-recording');
+    if (page.source === 'copilot') expect(SOURCES[page.source].portrait).toBe('unknown');
+  }
+});
+
 test('every line and punctuation mark fits the reader beside the portrait', () => {
   const pages = [...RETURN_TO_PORT, ...SECTORS.flatMap(sector => [
     ...sector.brief,

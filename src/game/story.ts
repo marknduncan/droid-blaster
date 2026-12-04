@@ -1,10 +1,11 @@
 import type { PortraitId } from './Trixels/portraits';
 
-// The recording and the live copilot are the same person, on different channels.
+// Portraits only confirm an identity when the story does. Ren's face belongs
+// to the old call. The seat beside you claims her name, so it stays a "?".
 export const SOURCES = {
   log: { name: 'Flight log', portrait: null },
   recording: { name: 'Ren / recorded call', portrait: 'ren-recording' },
-  ren: { name: 'Ren / copilot', portrait: 'ren' },
+  copilot: { name: '? / copilot', portrait: 'unknown' },
   pilot: { name: 'You / rescue pilot', portrait: 'pilot' },
   port: { name: 'Port control', portrait: 'port' },
   skipper: { name: 'Linnet skipper', portrait: 'skipper' },
@@ -18,6 +19,11 @@ export const SOURCES = {
 } as const satisfies Record<string, { name: string; portrait: PortraitId | null }>;
 
 export type StoryPage = { source: keyof typeof SOURCES; text: string };
+
+/** Confirmed faces only. Uncertain or claimed names use unknown or none. */
+export function portraitFor(source: keyof typeof SOURCES): PortraitId | null {
+  return SOURCES[source].portrait;
+}
 
 // Balance short paragraphs across the same number of rows as a greedy wrap.
 // This avoids leaving the last word alone without shrinking the type.

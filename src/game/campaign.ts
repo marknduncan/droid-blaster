@@ -44,12 +44,12 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: [
-      { source: 'log', text: 'On rescue watch, you hear a distress call from Breakwater Yard. Beside you, Ren wakes to the sound of her own voice.' },
+      { source: 'log', text: "On rescue watch, you hear a distress call from Breakwater Yard. Beside you, your copilot wakes to the sound of Ren's voice." },
       { source: 'recording', text: 'My canopy is gone. I can see the yard lights.' },
-      { source: 'ren', text: "Hear that cough? That's me, six years ago. You came for me." },
+      { source: 'copilot', text: "Hear that cough? That's me, six years ago. You came for me." },
       { source: 'pilot', text: 'If you can hear us, key your radio twice.' },
       { source: 'log', text: 'Two clicks cut across the recording.' },
-      { source: 'ren', text: "They're inside the yard. Get us past the Warden." },
+      { source: 'copilot', text: "They're inside the yard. Get us past the Warden." },
     ],
     waves: [
       { name: 'RING MICE', formation: 'line', ships: ['scout', 'scout', 'scout', 'scout'] },
@@ -82,9 +82,9 @@ export const SECTORS: Sector[] = [
     tint: 0xe0a050,
     brief: [
       { source: 'log', text: 'With the Warden down, you trace the clicks to a missing rescue tug, the Linnet.' },
-      { source: 'ren', text: "The yard can sell an empty ship, but not an occupied one. The Linnet found survivors on ships they'd already sold." },
+      { source: 'copilot', text: "The yard can sell an empty ship, but not an occupied one. The Linnet found survivors on ships they'd already sold." },
       { source: 'log', text: 'Her last report listed twelve aboard. Before she could reach port, the yard seized her.' },
-      { source: 'ren', text: 'There, on the scrap belt. Still marked empty. Stop that cutter before it opens her cabin.' },
+      { source: 'copilot', text: 'There, on the scrap belt. Still marked empty. Stop that cutter before it opens her cabin.' },
     ],
     waves: [
       { name: 'SPARKS', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
@@ -117,7 +117,7 @@ export const SECTORS: Sector[] = [
     tint: 0x88a0e0,
     brief: [
       { source: 'log', text: 'As the cutter stops, a hand wipes frost off a cabin window. The crew is alive, but the tow locks still hold.' },
-      { source: 'ren', text: "There it is again, the same cough. They're playing my call on a loop to bring more rescuers here." },
+      { source: 'copilot', text: "There it is again, the same cough. They're playing my call on a loop to bring more rescuers here." },
       { source: 'pilot', text: "Let's silence Glass Relay. If anyone else is out here, I want to hear them." },
     ],
     waves: [
@@ -151,7 +151,7 @@ export const SECTORS: Sector[] = [
     tint: 0xe07070,
     brief: [
       { source: 'log', text: 'In the quiet after the relay goes down, you hear a click. Then another, farther out.' },
-      { source: 'ren', text: "Different beacons. The other crews are alive, and every tow cable leads back to that carrier." },
+      { source: 'copilot', text: "Different beacons. The other crews are alive, and every tow cable leads back to that carrier." },
       { source: 'pilot', text: 'Just the lock controller, then. Leave the carrier whole.' },
     ],
     waves: [
