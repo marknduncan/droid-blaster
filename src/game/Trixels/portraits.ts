@@ -5,7 +5,7 @@ import { REN_PORTRAIT } from './renPortrait';
 
 /**
  * Comms portraits on a common 96-pixel canvas. Faces share Ren's fidelity;
- * archive seals and the unknown mark stay emblematic.
+ * archive seals stay emblematic; unknown remains available if needed.
  */
 export const PORTRAIT_IDS = [
     'ren', 'pilot', 'port', 'skipper', 'dispatcher', 'steward',
@@ -23,7 +23,7 @@ const plates: Record<Exclude<PortraitId, 'ren-recording'>, PortraitPlate> = {
 };
 
 export function buildPortrait(id: PortraitId): TrixelSprite {
-    // Past Ren keeps her face on the recording. Present claims do not.
+    // Past Ren uses the blue recording plate. Present Ren uses full color.
     const plateId = id === 'ren-recording' ? 'ren' : id;
     const { colors, rows, cellSize } = plates[plateId];
     const inks: Record<string, RGB> = { ...colors };

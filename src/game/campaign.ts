@@ -44,7 +44,7 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space',
     tint: 0xe8d4a8,
     brief: [
-      { source: 'log', text: "On rescue watch, you hear a distress call from Breakwater Yard. Beside you, your copilot wakes to the sound of Ren's voice." },
+      { source: 'log', text: 'On rescue watch, you hear a distress call from Breakwater Yard. Beside you, Ren wakes to the sound of her own voice.' },
       { source: 'recording', text: 'My canopy is gone. I can see the yard lights.' },
       { source: 'copilot', text: "Hear that cough? That's me, six years ago. You came for me." },
       { source: 'pilot', text: 'If you can hear us, key your radio twice.' },

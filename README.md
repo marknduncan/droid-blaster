@@ -1,6 +1,6 @@
 # ANTARES
 
-You fly rescue watch near the red star Antares. An old distress call comes over the radio in Ren's voice. Your copilot hears it too. The recording is bait, but someone is tapping over it.
+You fly rescue watch near the red star Antares. An old distress call comes over the radio in your copilot's voice. Ren is sitting next to you. The recording is bait, but someone is tapping over it.
 
 Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cubes on one grid. HUD labels are 2D pixels. A run is four named sectors. Each sector is several unique waves plus a boss, with a short briefing and a hangar stop only between sectors. Distant worlds and haze are painted into the wallpaper, not cube sprites, so they cannot be mistaken for targets. Soft space dust drifts in two speeds, under and just in front of the stars. Stars drift at mixed speeds. The wallpaper, tint, meteors, and music shift as you go. Capacitor packages the Phaser build for iOS and Android.
 
@@ -29,9 +29,9 @@ Clearing a wave keeps you in the sector. Health, active buffs, and pickups on th
 
 ## Story and world progression
 
-The yard can sell an abandoned ship, not an occupied one. The tug *Linnet* picked up survivors from ships already sold as empty. Before its skipper could bring them to port, the yard seized the tug. Now the yard plays old distress calls to draw the search crews into the same trap. You and your copilot follow a live reply underneath the recording.
+The yard can sell an abandoned ship, not an occupied one. The tug *Linnet* picked up survivors from ships already sold as empty. Before its skipper could bring them to port, the yard seized the tug. Now the yard plays old distress calls to draw the search crews into the same trap. You and Ren follow a live reply underneath the recording.
 
-Briefings show one speaker at a time, with a portrait and name. The cast uses the same high-detail pixel bust style as Ren. Ren's old transmission shows her face in blue playback. The seat beside you claims her name, so it stays a **?** until the story confirms who that is. Tap **NEXT**, or press Enter or Space, to advance. Tap **BACK**, or press Left, to reread the previous page. Each cube stays together as a signed record.
+Briefings show one speaker at a time, with a portrait and name. The cast uses the same high-detail pixel bust style as Ren. Ren's old transmission shows her face in blue playback; she appears in full color when she speaks beside you. Tap **NEXT**, or press Enter or Space, to advance. Tap **BACK**, or press Left, to reread the previous page. Each cube stays together as a signed record.
 
 1. **Breakwater Yard:** Get past the Warden and identify the tug that answered.
 2. **The Foundry:** Find the *Linnet* on the scrap belt and stop the Hull Cutter while the crew is still aboard.
