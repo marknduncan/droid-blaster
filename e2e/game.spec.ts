@@ -460,7 +460,7 @@ test('a briefing opens before the hangar', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('a data cube sits until collected and is read in the hangar', async ({ page }) => {
+test('a data cube drifts along the shot axis and is read in the hangar', async ({ page }) => {
   const errors = await gotoPlay(page);
   const dropped = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
@@ -469,21 +469,31 @@ test('a data cube sits until collected and is read in the hangar', async ({ page
     if (!enemy) {
       return { ok: false, reason: 'no enemy' };
     }
+    const kill = { x: enemy.x, y: enemy.y };
     scene.defeatEnemy(enemy);
     const cube = scene.cubes.getChildren().find((child) => child.active);
-    return { ok: true, cube, unread: scene.unreadCubes.length };
+    return { ok: true, cube, kill, unread: scene.unreadCubes.length, facing: scene.viewFacing };
   });
   expect(dropped.ok).toBe(true);
   expect(dropped.cube).toMatchObject({ active: true, cubeId: 'keel-yard' });
   expect(dropped.unread).toBe(0);
-  await page.waitForTimeout(400);
-  const sitting = await page.evaluate(() => {
+  expect(dropped.cube?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
+  expect(dropped.cube?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
+  await page.waitForTimeout(500);
+  const drifted = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     const cube = scene.cubes.getChildren().find((child) => child.active);
     return { cube, unread: [...scene.unreadCubes] };
   });
-  expect(sitting.cube).toMatchObject({ active: true, cubeId: 'keel-yard' });
-  expect(sitting.unread).toEqual([]);
+  expect(drifted.cube).toMatchObject({ active: true, cubeId: 'keel-yard' });
+  expect(drifted.unread).toEqual([]);
+  if (dropped.facing === 'up') {
+    expect(drifted.cube?.y ?? 0).toBeGreaterThan(dropped.kill?.y ?? 0);
+    expect(drifted.cube?.x).toBeCloseTo(dropped.kill?.x ?? 0, 0);
+  } else {
+    expect(drifted.cube?.x ?? 0).toBeLessThan(dropped.kill?.x ?? 0);
+    expect(drifted.cube?.y).toBeCloseTo(dropped.kill?.y ?? 0, 0);
+  }
   const read = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     const cube = scene.cubes.getChildren().find((child) => child.active);

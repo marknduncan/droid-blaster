@@ -150,6 +150,27 @@ export function enemyBounds(heading: Heading, width: number, height: number): Pl
   };
 }
 
+/** True once a drifting pickup has left the rear of the field. Incoming off-screen drops stay. */
+export function leftTheRear(sprite: { x: number; y: number; body?: { velocity?: { x: number; y: number } } | null; scene: { scale: { width: number; height: number } } }): boolean {
+  const vx = sprite.body?.velocity?.x ?? 0;
+  const vy = sprite.body?.velocity?.y ?? 0;
+  const width = sprite.scene.scale.width;
+  const height = sprite.scene.scale.height;
+  if (vx < -1) {
+    return sprite.x < -40;
+  }
+  if (vx > 1) {
+    return sprite.x > width + 40;
+  }
+  if (vy < -1) {
+    return sprite.y < -40;
+  }
+  if (vy > 1) {
+    return sprite.y > height + 40;
+  }
+  return sprite.x < -40 || sprite.x > width + 40 || sprite.y < -40 || sprite.y > height + 40;
+}
+
 export function clampToBounds(
   x: number,
   y: number,

@@ -184,7 +184,7 @@ export function buildShieldPickup(frame: number): TrixelVolume {
     return v;
 }
 
-/** Cream data cube with a glass core. Sits until you fly into it. */
+/** Cream data cube with a glass core. Drifts along the shot axis until you fly into it. */
 export function buildDataCube(frame: number): TrixelVolume {
     const v = new TrixelVolume(7, 7, 7);
     v.fill(1, 1, 1, 5, 5, 5, ID.cream);

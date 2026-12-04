@@ -588,12 +588,7 @@ export class PlayScene extends Phaser.Scene {
     this.scoreText.setText(String(this.score));
     this.golds.drop(x, y, points, this.time.now, this.heading());
     if (this.pendingCube) {
-      const { width, height } = this.scale;
-      this.cubes.drop(
-        Phaser.Math.Clamp(x - 48, 80, width - 80),
-        Phaser.Math.Clamp(y + 24, 100, height - 100),
-        this.pendingCube.id,
-      );
+      this.cubes.drop(x, y, this.pendingCube.id, this.heading());
       this.pendingCube = undefined;
     }
     this.powerUps.tryDrop(x, y, {

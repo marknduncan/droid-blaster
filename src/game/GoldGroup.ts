@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Heading, headingVec } from './layout';
+import { Heading, headingVec, leftTheRear } from './layout';
 
 const DRIFT = 140;
 const MAGNET_START = 70;
@@ -46,9 +46,7 @@ export class Gold extends Phaser.Physics.Arcade.Sprite {
     if (!this.active) {
       return;
     }
-    const width = this.scene.scale.width;
-    const height = this.scene.scale.height;
-    if (this.x < -40 || this.x > width + 40 || this.y < -40 || this.y > height + 40) {
+    if (leftTheRear(this)) {
       this.disableBody(true, true);
     }
   }
