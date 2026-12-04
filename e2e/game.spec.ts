@@ -288,6 +288,17 @@ test('the hangar opens before the first wave', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('credits is on the splash', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  const shown = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as { showCredits: () => void; screen?: string };
+    scene.showCredits();
+    return scene.screen;
+  });
+  expect(shown).toBe('credits');
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('how to is on the splash after play', async ({ page }) => {
   const errors = await gotoTitle(page);
   const shown = await page.evaluate(() => {

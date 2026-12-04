@@ -9,3 +9,11 @@ export const HOW_TO_LINES = [
   'FLY INTO GOLD AND CUBES',
   'READ CUBES IN HANGAR',
 ];
+
+/** Pixel font is A-Z 0-9 . - ! so keep lines in that set. */
+export const CREDITS_LINES = [
+  'MUSIC BY JUHANI JUNKALA',
+  'RETRO GAME MUSIC PACK',
+  'CC0 PUBLIC DOMAIN',
+  'TITLE KEEL FOUNDRY GLASS CORE',
+];

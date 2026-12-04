@@ -24,7 +24,7 @@ const SFX_KEYS = ['laser', 'explode', 'shiphit', ...Object.values(PICKUP_SFX)] a
 
 export function preloadGameAudio(scene: Phaser.Scene): void {
   scene.load.audio(TITLE_MUSIC, ['assets/music-title.ogg', 'assets/music-title.m4a']);
-  scene.load.audio(STAGE_MUSIC.overview, ['assets/Space-Heroes.ogg', 'assets/Space-Heroes.m4a']);
+  scene.load.audio(STAGE_MUSIC.overview, ['assets/music-keel.ogg', 'assets/music-keel.m4a']);
   scene.load.audio(STAGE_MUSIC.foundry, ['assets/music-foundry.ogg', 'assets/music-foundry.m4a']);
   scene.load.audio(STAGE_MUSIC.glass, ['assets/music-glass.ogg', 'assets/music-glass.m4a']);
   scene.load.audio(STAGE_MUSIC.core, ['assets/music-core.ogg', 'assets/music-core.m4a']);

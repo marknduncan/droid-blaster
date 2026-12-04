@@ -1,0 +1,13 @@
+Music from Juhani Junkala's Retro Game Music Pack
+(also listed as 5 Chiptunes (Action) on OpenGameArt).
+
+License: CC0 1.0. Credit is not required.
+
+  Title Screen  -> splash
+  Level 1       -> Keel Ring
+  Level 2       -> Foundry Wake
+  Level 3       -> Glass Run
+  Ending        -> Core Gate
+
+Source: https://opengameart.org/content/5-chiptunes-action
+Author: Juhani Junkala (SubspaceAudio)
