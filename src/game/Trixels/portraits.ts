@@ -1,9 +1,10 @@
 import { COLOR, mix, type RGB } from './palette';
 import { fillRect, type TrixelSprite } from './rasterizer';
+import { REN_PORTRAIT } from './renPortrait';
 
 /**
- * Hand-inked comms portraits. A cell is three hard pixels, giving the faces a
- * finer grid than the ships, with the same cream top light and ink shadows.
+ * Comms portraits on a common 96-pixel canvas. Most plates use 3-pixel
+ * cells; a finer plate can opt in to drawing single pixels.
  * The sheets are in screen space: no world-facing transform is appropriate.
  */
 export const PORTRAIT_IDS = [
@@ -12,8 +13,7 @@ export const PORTRAIT_IDS = [
 ] as const;
 export type PortraitId = (typeof PORTRAIT_IDS)[number];
 
-const CELL = 3;
-const GRID = 32;
+const PORTRAIT_SIZE = 96;
 
 // k/d/n/i: ink through ivory; g/r/b: signal paints. Each face has its own
 // three-value skin ramp (u/s/f), and each uniform its own cloth ramp (a/A/L).
@@ -36,49 +36,18 @@ const cloth = {
     ivory: [mix(metal, cream, 0.33), mix(metal, cream, 0.68), cream],
 } as const;
 
-function plate(face: Ramp, coat: Ramp, drawing: string) {
+type PortraitPlate = { cellSize: number; colors: Record<string, RGB>; rows: string[] };
+
+function plate(face: Ramp, coat: Ramp, drawing: string): PortraitPlate {
     return {
+        cellSize: 3,
         colors: { ...paint, u: face[0], s: face[1], f: face[2], a: coat[0], A: coat[1], L: coat[2] },
         rows: drawing.trim().split('\n').map((row) => row.trim()),
     };
 }
 
 const plates = {
-    // Ren: a sweep of blue-black hair pinned with two brass slides, one
-    // exposed comms cup, and a flight scarf tucked into her rescue jacket.
-    ren: plate(skin.bronze, cloth.red, `
-        .............kkkkkkk
-        ..........kkkdddddddkk
-        ........kkdddnnnddddddkk
-        .......kdddnnnddddddddddkk
-        ......kddnnnddddddddkkdddkk
-        ......kdddddddddddkkkskdddk
-        .....kdddggdddddkksffsskdkk
-        .....kddggddddkksffffsskddk
-        .....kdggdddkksffffffsssddk
-        .....kddddksfffffffsssussdk
-        .....kddksuuusffffsuukussdk
-        ......kdusffkkffffsffkssudk
-        .....kddussikksfffsikkssuggk
-        .....kddusffffsfffsffsssgLgk
-        ......kkusffffsfffsffsssggdk
-        .......kusffffssuussfssuddk
-        ........kusffffffffffsukkk
-        .........kusfffuussfsuk
-        ..........kusfffsssfsuk
-        ...........kussffffsuk
-        ...........kuussssuukk
-        ..........kAgssuuugggAk
-        .........kAAgLgggggggAAk
-        .......kkaAAdgLLggggdAAakk
-        .....kkLAAAdddgLgggdAAaaALkk
-        ...kkLAAAddgdddgLgdAAAaaAALLkk
-        ..kLLAAAaddgddddddAAAaaAAAALLAk
-        .kLAAAAaadggdddddAAAaaAAAiiLAAAk
-        .kAAAAaaadgdddddAAAaaAAAggiAAAAk
-        kLAAAaaaAddddddAAAaaAAAAAAAaaAAk
-        kAAAaaaAAdddddAAAaaAAAAAAAaaaAak
-        kaAaaaAAAddddAAAaaAAAAAAAaaaaaak`),
+    ren: REN_PORTRAIT,
 
     // Search-and-rescue pressure shell, cross, mirrored visor and chin seal.
     pilot: plate(skin.warm, cloth.ivory, `
@@ -422,11 +391,11 @@ const plates = {
         .kiiiiiiiiiiiiiAAAAAiink
         .knnnnnnnnnnnnnnnnnnnnk
         ..kkkkkkkkkkkkkkkkkkkk`),
-} satisfies Record<Exclude<PortraitId, 'ren-recording'>, ReturnType<typeof plate>>;
+} satisfies Record<Exclude<PortraitId, 'ren-recording'>, PortraitPlate>;
 
 export function buildPortrait(id: PortraitId): TrixelSprite {
     const recorded = id === 'ren-recording';
-    const { colors, rows } = plates[recorded ? 'ren' : id];
+    const { colors, rows, cellSize } = plates[recorded ? 'ren' : id];
     const inks: Record<string, RGB> = { ...colors };
     if (recorded) {
         // The archive monitor reproduces the same portrait in blue phosphor.
@@ -436,12 +405,12 @@ export function buildPortrait(id: PortraitId): TrixelSprite {
                 : mix(glass, cream, (light - 0.44) / 0.56);
         }
     }
-    const size = GRID * CELL;
+    const size = PORTRAIT_SIZE;
     const pixels = new Uint8ClampedArray(size * size * 4);
     rows.forEach((row, y) => {
         [...row].forEach((mark, x) => {
             if (mark !== '.') {
-                fillRect(pixels, size, size, x * CELL, y * CELL, CELL, CELL, inks[mark]);
+                fillRect(pixels, size, size, x * cellSize, y * cellSize, cellSize, cellSize, inks[mark]);
             }
         });
     });
