@@ -4,7 +4,7 @@ import { FieldTheme } from './Trixels/models';
 import { COLOR, mix, RGB } from './Trixels/palette';
 import { mulberry32 } from './Trixels/random';
 
-type Shape = 'mound' | 'mesa' | 'span' | 'shard';
+type Shape = 'mesa' | 'span' | 'shard';
 
 type Land = {
   x: number;
@@ -79,10 +79,6 @@ export class TerrainLayer {
 }
 
 function stamp(gfx: Phaser.GameObjects.Graphics, piece: Land, x: number, y: number) {
-  if (piece.shape === 'mound') {
-    gfx.fillEllipse(x, y, piece.w, piece.h);
-    return;
-  }
   if (piece.shape === 'mesa') {
     gfx.fillRoundedRect(x - piece.w / 2, y - piece.h / 2, piece.w, piece.h, 8);
     return;
@@ -106,18 +102,6 @@ function buildLand(theme: FieldTheme, width: number, height: number): Land[] {
   const rock = toColor(mix(COLOR.metal, COLOR.sky, 0.22));
   const shade = toColor(mix(COLOR.ink, COLOR.sky, 0.12));
   const land: Land[] = [];
-  for (let i = 0; i < 8; i += 1) {
-    land.push({
-      x: rand() * width,
-      y: height * (0.68 + rand() * 0.28),
-      w: 120 + rand() * 160,
-      h: 16 + rand() * 22,
-      shape: 'mound',
-      parallax: 0.22 + rand() * 0.08,
-      color: i % 2 === 0 ? rock : shade,
-      alpha: 0.12 + rand() * 0.06,
-    });
-  }
   const extra = extrasFor(theme);
   for (let i = 0; i < 5; i += 1) {
     const shape = extra[i % extra.length];
@@ -142,12 +126,12 @@ function extrasFor(theme: FieldTheme): Shape[] {
     return ['mesa', 'mesa', 'span'];
   }
   if (theme === 'glass') {
-    return ['shard', 'shard', 'mound'];
+    return ['shard', 'shard', 'span'];
   }
   if (theme === 'core') {
     return ['span', 'mesa', 'span'];
   }
-  return ['span', 'mound', 'mesa'];
+  return ['span', 'mesa', 'span'];
 }
 
 function seedFor(theme: FieldTheme) {

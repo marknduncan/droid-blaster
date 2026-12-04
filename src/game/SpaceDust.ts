@@ -13,13 +13,10 @@ type Speck = {
   phase: number;
   color: number;
   near: boolean;
-  wisp: boolean;
-  w: number;
-  h: number;
 };
 
 /**
- * Cosmic dust: faint motes and wisps. Far dust sits under the stars;
+ * Cosmic dust: faint motes. Far dust sits under the stars;
  * near dust sits in front of them and still under the ships.
  */
 export class SpaceDust {
@@ -38,7 +35,7 @@ export class SpaceDust {
   }
 
   get moteCount() {
-    return this.specks.filter((speck) => !speck.wisp).length;
+    return this.specks.length;
   }
 
   setTheme(theme: FieldTheme) {
@@ -70,19 +67,10 @@ export class SpaceDust {
   private paint(now: number) {
     this.far.clear();
     this.near.clear();
-    const { width, height } = this.scene.scale;
     for (const speck of this.specks) {
       const pulse = 0.82 + 0.18 * Math.sin(now * 0.0014 + speck.phase);
       const gfx = speck.near ? this.near : this.far;
       gfx.fillStyle(speck.color, speck.alpha * pulse);
-      if (speck.wisp) {
-        for (const ox of [-width, 0, width]) {
-          for (const oy of [-height, 0, height]) {
-            gfx.fillEllipse(speck.x + ox, speck.y + oy, speck.w, speck.h);
-          }
-        }
-        continue;
-      }
       gfx.fillRect(Math.round(speck.x), Math.round(speck.y), speck.size, speck.size);
     }
   }
@@ -92,7 +80,6 @@ function buildSpecks(theme: FieldTheme, width: number, height: number): Speck[] 
   const rand = mulberry32(seedFor(theme));
   const cream = toColor(mix(COLOR.cream, COLOR.sky, 0.48));
   const accent = toColor(mix(accentFor(theme), COLOR.sky, 0.7));
-  const veil = toColor(mix(accentFor(theme), COLOR.sky, 0.82));
   const specks: Speck[] = [];
   for (let i = 0; i < 96; i += 1) {
     specks.push(
@@ -133,20 +120,6 @@ function buildSpecks(theme: FieldTheme, width: number, height: number): Speck[] 
       }),
     );
   }
-  for (let i = 0; i < 8; i += 1) {
-    specks.push(
-      mote(rand, width, height, {
-        near: false,
-        speed: 0.28 + rand() * 0.22,
-        size: 1,
-        alpha: 0.07 + rand() * 0.04,
-        color: veil,
-        wisp: true,
-        w: 48 + rand() * 70,
-        h: 10 + rand() * 16,
-      }),
-    );
-  }
   return specks;
 }
 
@@ -160,9 +133,6 @@ function mote(
     size: number;
     alpha: number;
     color: number;
-    wisp?: boolean;
-    w?: number;
-    h?: number;
     x?: number;
     y?: number;
   },
@@ -176,9 +146,6 @@ function mote(
     phase: rand() * Math.PI * 2,
     color: given.color,
     near: given.near,
-    wisp: given.wisp === true,
-    w: given.w ?? 0,
-    h: given.h ?? 0,
   };
 }
 

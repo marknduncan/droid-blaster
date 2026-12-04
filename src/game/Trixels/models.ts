@@ -273,10 +273,9 @@ export function buildFarField(theme: FieldTheme = 'keel'): TrixelSprite {
     return field;
 }
 
-/** Planets, haze, and distant land. Mixed toward sky so they stay behind the fight. */
+/** Planets and haze. Mixed toward sky so they stay behind the fight. */
 function paintWorld(field: TrixelSprite, theme: FieldTheme): void {
     paintHaze(field, theme);
-    paintLandmasses(field, theme);
     if (theme === 'foundry') {
         paintDisc(field, 520, 420, 150, mix(COLOR.hull, COLOR.sky, 0.55));
         paintDisc(field, 440, 360, 150, mix(COLOR.gold, COLOR.sky, 0.72));
@@ -289,16 +288,12 @@ function paintWorld(field: TrixelSprite, theme: FieldTheme): void {
         paintDisc(field, 320, 350, 110, mix(COLOR.ink, COLOR.sky, 0.35));
         paintDisc(field, 980, 180, 90, mix(COLOR.glass, COLOR.sky, 0.58));
         paintDisc(field, 1020, 150, 70, COLOR.sky);
-        paintEllipse(field, 1240, 430, 70, 28, mix(COLOR.glass, COLOR.sky, 0.78));
-        paintEllipse(field, 1320, 460, 54, 22, mix(COLOR.ink, COLOR.sky, 0.55));
         return;
     }
     if (theme === 'core') {
         paintDisc(field, 800, 300, 90, mix(COLOR.hull, COLOR.sky, 0.4));
         paintDisc(field, 760, 270, 70, mix(COLOR.ink, COLOR.sky, 0.2));
         paintDisc(field, 220, 420, 160, mix(COLOR.metal, COLOR.sky, 0.5));
-        paintEllipse(field, 980, 500, 180, 22, mix(COLOR.metal, COLOR.sky, 0.62));
-        paintEllipse(field, 1040, 478, 120, 16, mix(COLOR.hull, COLOR.sky, 0.78));
         return;
     }
     const planet = mix(COLOR.glass, COLOR.sky, 0.62);
@@ -330,48 +325,10 @@ function paintHaze(field: TrixelSprite, theme: FieldTheme): void {
     });
 }
 
-function paintLandmasses(field: TrixelSprite, theme: FieldTheme): void {
-    const rand = mulberry32(theme === 'foundry' ? 23 : theme === 'glass' ? 53 : theme === 'core' ? 79 : 13);
-    const rock = mix(COLOR.metal, COLOR.sky, 0.68);
-    const shade = mix(COLOR.ink, COLOR.sky, 0.5);
-    for (let i = 0; i < 14; i += 1) {
-        const x = Math.floor(rand() * FIELD_WIDTH);
-        const rx = 36 + Math.floor(rand() * 90);
-        const ry = 16 + Math.floor(rand() * 28);
-        const y = clamp(Math.floor(FIELD_HEIGHT * (0.52 + rand() * 0.28)), ry + 2, FIELD_HEIGHT - ry - 2);
-        paintWrappedEllipse(field, x, y, rx, ry, i % 2 === 0 ? rock : shade);
-    }
-    const beltY = theme === 'core' ? 240 : theme === 'foundry' ? 210 : 190;
-    for (let i = 0; i < 10; i += 1) {
-        const x = Math.floor(rand() * FIELD_WIDTH);
-        const y = beltY + Math.floor((rand() - 0.5) * 50);
-        paintWrappedDisc(field, x, y, 16 + Math.floor(rand() * 22), mix(COLOR.metal, COLOR.sky, 0.78));
-    }
-}
-
 function paintStacks(field: TrixelSprite, cx: number, cy: number, color: ReturnType<typeof mix>): void {
     paintEllipse(field, cx - 40, cy - 30, 12, 48, color);
     paintEllipse(field, cx - 8, cy - 44, 14, 62, color);
     paintEllipse(field, cx + 28, cy - 22, 11, 40, color);
-}
-
-function paintWrappedDisc(field: TrixelSprite, cx: number, cy: number, radius: number, color: ReturnType<typeof mix>): void {
-    for (const ox of [-FIELD_WIDTH, 0, FIELD_WIDTH]) {
-        paintDisc(field, cx + ox, cy, radius, color);
-    }
-}
-
-function paintWrappedEllipse(
-    field: TrixelSprite,
-    cx: number,
-    cy: number,
-    rx: number,
-    ry: number,
-    color: ReturnType<typeof mix>,
-): void {
-    for (const ox of [-FIELD_WIDTH, 0, FIELD_WIDTH]) {
-        paintEllipse(field, cx + ox, cy, rx, ry, color);
-    }
 }
 
 function paintRing(

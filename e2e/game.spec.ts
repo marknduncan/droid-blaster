@@ -821,7 +821,7 @@ test('terrain sits behind the fight and follows the sector', async ({ page }) =>
     };
   });
   expect(keel.theme).toBe('keel');
-  expect(keel.pieces).toBeGreaterThan(10);
+  expect(keel.pieces).toBeGreaterThan(3);
   expect(keel.terrainDepth).toBeLessThan(1);
   expect(keel.terrainDepth).toBeLessThan(keel.shipDepth);
   await page.locator('#game canvas').screenshot({ path: '/tmp/terrain-keel.png' });
