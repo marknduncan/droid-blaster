@@ -983,7 +983,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseDim.setVisible(true);
     const sector = sectorById(this.sector);
     const cube = this.readingCube;
-    const cubeLines = cube ? [`FROM ${cube.from}`, ...cube.lines] : [];
+    const cubeLines = cube ? [`From ${cube.from}.`, ...cube.lines] : [];
     const lines = phase === 'win' ? WIN_LINES : phase === 'after' ? sector.after : phase === 'cube' ? cubeLines : sector.brief;
     const title = phase === 'win' ? 'THE CORE' : phase === 'cube' ? cube?.title ?? 'DATA' : sector.name;
     this.pauseTitle.setText(title);

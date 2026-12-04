@@ -31,7 +31,7 @@ export type Sector = {
 
 export type Slot = { across: number; depth: number };
 
-export const WIN_LINES = ['THE CORE IS COLD', 'ANVIL GOES QUIET', 'KEEL GOES FREE'];
+export const WIN_LINES = ['The core is cold.', 'Anvil goes quiet.', 'Keel goes free.'];
 
 export const SECTORS: Sector[] = [
   {
@@ -41,8 +41,12 @@ export const SECTORS: Sector[] = [
     music: 'keel',
     spaceKey: 'space',
     tint: 0xe8d4a8,
-    brief: ['ANVIL PRINTS DROIDS', 'FROM KEEL RING JUNK', 'THEY SHOT REN', 'YOU FLY THE LAST', 'HONEST SHIP'],
-    after: ['THE WARDEN FALLS', 'REN WAS RIGHT', 'FOUNDRY HEAT AHEAD'],
+    brief: [
+      'Anvil prints droids from keel ring junk.',
+      'They shot Ren.',
+      'You fly the last honest ship.',
+    ],
+    after: ['The warden falls.', 'Ren was right.', 'Foundry heat is ahead.'],
     waves: [
       { name: 'RING MICE', formation: 'line', ships: ['scout', 'scout', 'scout', 'scout'] },
       { name: 'LOOSE BOLTS', formation: 'stagger', ships: ['scout', 'scout', 'scout', 'scout', 'scout'] },
@@ -57,14 +61,14 @@ export const SECTORS: Sector[] = [
         wave: 1,
         title: 'YARD LOG',
         from: 'REN',
-        lines: ['ANVIL WANTS THE ORE', 'KEEP HAULERS IN', 'NO SHIPS LEAVE'],
+        lines: ['Anvil wants the ore.', 'Keep the haulers in.', 'No ships leave.'],
       },
       {
         id: 'keel-warden',
         wave: 5,
         title: 'WARDEN ORDER',
         from: 'WARDEN',
-        lines: ['PRINT MORE HULLS', 'THE CORE IS HUNGRY', 'BURN THE HONEST SHIP'],
+        lines: ['Print more hulls.', 'The core is hungry.', 'Burn the honest ship.'],
       },
     ],
   },
@@ -75,8 +79,8 @@ export const SECTORS: Sector[] = [
     music: 'foundry',
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
-    brief: ['THE SMELTER WAKES', 'ANVIL COOKS KEEL ORE', 'CUT THROUGH THE LINE'],
-    after: ['SMELTER GOES DARK', 'GLASS RUN OPENS'],
+    brief: ['The smelter wakes.', 'Anvil cooks keel ore.', 'Cut through the line.'],
+    after: ['The smelter goes dark.', 'The glass run opens.'],
     waves: [
       { name: 'SPARKS', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
       { name: 'HOT WING', formation: 'stagger', ships: ['raider', 'raider', 'raider'] },
@@ -91,14 +95,14 @@ export const SECTORS: Sector[] = [
         wave: 2,
         title: 'HEAT LOG',
         from: 'SMELTER',
-        lines: ['ORE BECOMES HULLS', 'THEN THE HULLS HUNT', 'ANVIL WANTS IT ALL'],
+        lines: ['Ore becomes hulls.', 'Then the hulls hunt.', 'Anvil wants it all.'],
       },
       {
         id: 'foundry-smelter',
         wave: 5,
         title: 'SMELT MEMO',
         from: 'REN',
-        lines: ['THE GLASS RUN HIDES', 'A MIRROR TO THE CORE', 'DO NOT SLOW DOWN'],
+        lines: ['The glass run hides a mirror to the core.', 'Do not slow down.'],
       },
     ],
   },
@@ -109,8 +113,8 @@ export const SECTORS: Sector[] = [
     music: 'glass',
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
-    brief: ['A MIRROR CORRIDOR', 'ANVIL HIDES THE CORE', 'SHOTS BEND BACK'],
-    after: ['THE KNIGHT CRACKS', 'CORE GATE LOOMS'],
+    brief: ['This is a mirror corridor.', 'Anvil hides the core.', 'Shots bend back.'],
+    after: ['The knight cracks.', 'The core gate looms.'],
     waves: [
       { name: 'SHARDS', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
       { name: 'MIRROR LINE', formation: 'pincer', ships: ['raider', 'gunner', 'gunner', 'raider'] },
@@ -125,14 +129,14 @@ export const SECTORS: Sector[] = [
         wave: 1,
         title: 'MIRROR MEMO',
         from: 'ANVIL',
-        lines: ['SHOTS BEND BACK', 'THE CORE PRINTS FLEETS', 'END THE LINE THERE'],
+        lines: ['Shots bend back.', 'The core prints fleets.', 'End the line there.'],
       },
       {
         id: 'glass-knight',
         wave: 5,
         title: 'KNIGHT LOG',
         from: 'KNIGHT',
-        lines: ['THE GATE IS OPEN', 'ANVIL ENDS KEEL', 'UNLESS YOU DO'],
+        lines: ['The gate is open.', 'Anvil ends keel unless you do.'],
       },
     ],
   },
@@ -143,7 +147,7 @@ export const SECTORS: Sector[] = [
     music: 'core',
     spaceKey: 'space-core',
     tint: 0xe07070,
-    brief: ['THE CORE PRINTS', 'THE LAST FLEET', 'END THE LINE'],
+    brief: ['The core prints the last fleet.', 'End the line.'],
     after: WIN_LINES,
     waves: [
       { name: 'OPENERS', formation: 'stagger', ships: ['gunner', 'raider', 'tank', 'raider', 'gunner'] },
@@ -159,14 +163,14 @@ export const SECTORS: Sector[] = [
         wave: 3,
         title: 'CORE LOG',
         from: 'CORE',
-        lines: ['ANVIL ENDS KEEL', 'THE FLEET IS READY', 'CUT THE PRINT'],
+        lines: ['Anvil ends keel.', 'The fleet is ready.', 'Cut the print.'],
       },
       {
         id: 'core-last',
         wave: 5,
         title: 'LAST CUBE',
         from: 'REN',
-        lines: ['REN SAID FLY', 'YOU DID', 'NOW FINISH IT'],
+        lines: ['Ren said fly.', 'You did.', 'Now finish it.'],
       },
     ],
   },
