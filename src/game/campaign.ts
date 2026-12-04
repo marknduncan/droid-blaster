@@ -19,7 +19,6 @@ export type DataCubeDef = {
 export type Sector = {
   id: number;
   name: string;
-  nav: string;
   music: 'overview' | 'foundry' | 'glass' | 'core';
   spaceKey: string;
   tint: number;
@@ -37,7 +36,6 @@ export const SECTORS: Sector[] = [
   {
     id: 1,
     name: 'KEEL RING',
-    nav: 'KEEL',
     music: 'overview',
     spaceKey: 'space',
     tint: 0xe8d4a8,
@@ -75,7 +73,6 @@ export const SECTORS: Sector[] = [
   {
     id: 2,
     name: 'FOUNDRY WAKE',
-    nav: 'HEAT',
     music: 'foundry',
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
@@ -109,7 +106,6 @@ export const SECTORS: Sector[] = [
   {
     id: 3,
     name: 'GLASS RUN',
-    nav: 'GLASS',
     music: 'glass',
     spaceKey: 'space-glass',
     tint: 0x88a0e0,
@@ -143,7 +139,6 @@ export const SECTORS: Sector[] = [
   {
     id: 4,
     name: 'CORE GATE',
-    nav: 'CORE',
     music: 'core',
     spaceKey: 'space-core',
     tint: 0xe07070,
@@ -186,10 +181,6 @@ export function isLastSector(id: number): boolean {
 
 export function cubeForWave(sectorId: number, waveIndex: number): DataCubeDef | undefined {
   return sectorById(sectorId).cubes.find((cube) => cube.wave === waveIndex);
-}
-
-export function navLine(sectorId: number): string {
-  return SECTORS.map((sector) => (sector.id === sectorId ? `>${sector.nav}` : sector.nav)).join('  ');
 }
 
 export function cubeById(id: string): DataCubeDef | undefined {

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
-import { cubeById, cubeForWave, DataCubeDef, isLastSector, navLine, sectorById, slotsFor, WIN_LINES } from './campaign';
+import { cubeById, cubeForWave, DataCubeDef, isLastSector, sectorById, slotsFor, WIN_LINES } from './campaign';
 import { Enemy } from './Enemy';
 import { HOW_TO_LINES } from './brand';
 import {
@@ -122,7 +122,6 @@ export class PlayScene extends Phaser.Scene {
   private settingsMenu!: PixelMenu;
   private shopMenu!: PixelMenu;
   private shopCredits!: PixelLabel;
-  private shopNav!: PixelLabel;
   private dataMenu!: PixelMenu;
   private cubeIcons: Phaser.GameObjects.Sprite[] = [];
   private overMenu!: PixelMenu;
@@ -793,9 +792,6 @@ export class PlayScene extends Phaser.Scene {
     this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 96, 'GOLD 0', 2);
     this.shopCredits.image.setOrigin(0.5).setDepth(202);
     this.shopCredits.setVisible(false);
-    this.shopNav = new PixelLabel(this, width / 2, height / 2 - 128, navLine(1), 2);
-    this.shopNav.image.setOrigin(0.5).setDepth(202);
-    this.shopNav.setVisible(false);
     this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 64, this.shopItems(), 2, 30);
     this.shopMenu.setVisible(false);
     this.dataMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 64, [], 2, 30);
@@ -922,7 +918,6 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
-    this.shopNav.setVisible(false);
     this.dataMenu.setVisible(false);
     this.hideCubeIcons();
     this.hideHowTo();
@@ -1000,7 +995,6 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
-    this.shopNav.setVisible(false);
     this.dataMenu.setVisible(false);
     this.hideHowTo();
     this.syncCubeIcons(phase === 'cube');
@@ -1077,8 +1071,6 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.dataMenu.setVisible(false);
     this.syncGoldHud();
-    this.shopNav.setText(navLine(this.sector));
-    this.shopNav.setVisible(true);
     this.shopCredits.setVisible(true);
     this.shopMenu.setItems(this.shopItems());
     this.shopMenu.setVisible(true);
@@ -1190,7 +1182,6 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setVisible(true);
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
-    this.shopNav.setVisible(false);
     this.dataMenu.setItems(this.dataItems());
     this.dataMenu.setVisible(true);
     this.syncCubeIcons(true);
@@ -1250,7 +1241,6 @@ export class PlayScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.shopMenu.setVisible(false);
     this.shopCredits.setVisible(false);
-    this.shopNav.setVisible(false);
     this.dataMenu.setVisible(false);
     this.hideCubeIcons();
     this.overTitle.setVisible(false);
