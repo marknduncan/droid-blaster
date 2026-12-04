@@ -31,7 +31,7 @@ Clearing a wave keeps you in the sector. Health, active buffs, and pickups on th
 
 The yard can sell an abandoned ship, not an occupied one. The tug *Linnet* picked up survivors from ships already sold as empty. Before its skipper could bring them to port, the yard seized the tug. Now the yard plays old distress calls to draw the search crews into the same trap. You and your copilot follow a live reply underneath the recording.
 
-Briefings show one speaker at a time, with a portrait and name. **Flight log** cards narrate what you see. Ren's old transmission shows her face in blue playback. The seat beside you claims her name, so it stays a **?** until the story confirms who that is. Tap **NEXT**, or press Enter or Space, to advance. Tap **BACK**, or press Left, to reread the previous page. Each cube stays together as a signed record.
+Briefings show one speaker at a time, with a portrait and name. The cast uses the same high-detail pixel bust style as Ren. Ren's old transmission shows her face in blue playback. The seat beside you claims her name, so it stays a **?** until the story confirms who that is. Tap **NEXT**, or press Enter or Space, to advance. Tap **BACK**, or press Left, to reread the previous page. Each cube stays together as a signed record.
 
 1. **Breakwater Yard:** Get past the Warden and identify the tug that answered.
 2. **The Foundry:** Find the *Linnet* on the scrap belt and stop the Hull Cutter while the crew is still aboard.
