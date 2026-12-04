@@ -469,7 +469,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   private syncHealthBar() {
-    if (!this.active || this.maxHp <= 1 || this.hp <= 0) {
+    if (!this.active || this.maxHp <= 1 || this.hp <= 0 || this.hp >= this.maxHp) {
       this.hideHealthBar();
       return;
     }

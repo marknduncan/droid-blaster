@@ -38,7 +38,7 @@ Clearing a wave keeps you in the sector. Health, active buffs, and pickups on th
 | Mirror Knight | Glass Run boss. Orbits and aims | 38 | 1600 |
 | The Core | Final boss. Dark hull, burst fire | 48 | 2400 |
 
-Keel Ring is scouts and gunners, then the Warden. Foundry Wake brings raiders and tanks, then the Smelter. Glass Run is fast and heavy, then the Mirror Knight. Core Gate is the full mix, then The Core. Gunners, raiders, tanks, and bosses show a hull-red bar for remaining hits. Raiders can cross the left half and hurt on contact.
+Keel Ring is scouts and gunners, then the Warden. Foundry Wake brings raiders and tanks, then the Smelter. Glass Run is fast and heavy, then the Mirror Knight. Core Gate is the full mix, then The Core. Gunners, raiders, tanks, and bosses show a hull-red bar for remaining hits after they take damage. Full health stays clean. Raiders can cross the left half and hurt on contact.
 
 Destroyed enemies drop a pickup more often on early waves, and only one can be on the field at a time. It drifts toward the rear of the field. Fly into it to collect it. Gold, timed pickups, hearts, and data cubes each play a chime. Active pickups and their remaining seconds are shown at the top. A pickup that is still out when the wave clears stays for the next level.
 

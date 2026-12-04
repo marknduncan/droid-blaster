@@ -27,6 +27,7 @@ type EnemyHook = {
   homeX: number;
   homeY: number;
   takeHit: () => boolean;
+  healthBar?: { visible: boolean } | null;
   arm: (
     kind: string,
     level: number,
@@ -211,6 +212,7 @@ test('a remaining-HP hit flashes white and does not crash', async ({ page }) => 
       return { ok: false, reason: 'no enemy' };
     }
     enemy.arm('gunner', 2, enemy.x, enemy.y, enemy.homeX, enemy.homeY, scene.time.now);
+    const full = enemy.healthBar?.visible ?? false;
     try {
       const died = enemy.takeHit();
       return {
@@ -221,6 +223,8 @@ test('a remaining-HP hit flashes white and does not crash', async ({ page }) => 
         tintMode: enemy.tintMode,
         tint: enemy.tint,
         active: enemy.active,
+        full,
+        damaged: enemy.healthBar?.visible ?? false,
       };
     } catch (error) {
       return { ok: false, error: String(error) };
@@ -234,6 +238,8 @@ test('a remaining-HP hit flashes white and does not crash', async ({ page }) => 
     active: true,
     tintMode: 1,
     tint: 0xffffff,
+    full: false,
+    damaged: true,
   });
   expect(crashLines(errors)).toEqual([]);
 });
