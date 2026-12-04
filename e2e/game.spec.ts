@@ -25,11 +25,15 @@ type EnemyHook = {
 type PlayHook = {
   enemies: { getChildren: () => EnemyHook[] };
   time: { now: number };
-  overlayKind: 'none' | 'pause' | 'settings';
+  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto';
+  flyFromHangar: () => void;
+  turnView: () => void;
+  endRun: () => void;
   physics: { world: { isPaused: boolean } };
   turning: boolean;
   viewFacing: 'right' | 'up';
   ship: { x: number; y: number; angle: number };
+  loadout: { credits: number; gun: number; spread: boolean; shield: boolean };
 };
 
 declare global {
@@ -70,9 +74,11 @@ async function gotoTitle(page: Page): Promise<string[]> {
 async function gotoPlay(page: Page): Promise<string[]> {
   const errors = await gotoTitle(page);
   await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
+  await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').flyFromHangar());
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');
-    return Boolean(scene?.enemies?.getChildren?.().length);
+    return scene?.overlayKind === 'none' && Boolean(scene.enemies.getChildren().some((enemy) => enemy.active));
   });
   return errors;
 }
@@ -89,17 +95,26 @@ test('boots to the splash instead of a run', async ({ page }) => {
 
 test('play from the splash starts a wave', async ({ page }) => {
   const errors = await gotoTitle(page);
-  await page.locator('#game canvas').click();
+  await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('play'));
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
+  await page.waitForTimeout(550);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster?.scene.getScene('play');
+    return scene?.overlayKind === 'none' && Boolean(scene.enemies.getChildren().some((enemy) => enemy.active));
+  });
   const play = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     return {
       play: window.__droidBlaster!.scene.isActive('play'),
+      overlay: scene.overlayKind,
       alive: scene.enemies.getChildren().some((enemy) => enemy.active),
     };
   });
   expect(play.play).toBe(true);
+  expect(play.overlay).toBe('none');
   expect(play.alive).toBe(true);
   expect(crashLines(errors)).toEqual([]);
 });
@@ -170,7 +185,7 @@ test('a remaining-HP hit flashes white and does not crash', async ({ page }) => 
 
 test('A toggles between side-scroller and vertical shmup', async ({ page }) => {
   const errors = await gotoPlay(page);
-  await page.locator('#game canvas').click();
+  await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
   const before = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
     return { facing: scene.viewFacing, turning: scene.turning, x: scene.ship.x, y: scene.ship.y };
@@ -191,6 +206,8 @@ test('A toggles between side-scroller and vertical shmup', async ({ page }) => {
   expect(vertical.y).toBeGreaterThan(400);
   expect(vertical.x).toBeGreaterThan(400);
   expect([270, -90]).toContain(vertical.angle);
+  await page.keyboard.up('KeyA');
+  await page.waitForTimeout(50);
   await page.keyboard.press('KeyA');
   await page.waitForFunction(() => {
     const scene = window.__droidBlaster?.scene.getScene('play');
@@ -199,9 +216,47 @@ test('A toggles between side-scroller and vertical shmup', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('the hangar opens before the first wave', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.start('play'));
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'shop');
+  const hangar = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return {
+      overlay: scene.overlayKind,
+      alive: scene.enemies.getChildren().some((enemy) => enemy.active),
+      credits: scene.loadout.credits,
+    };
+  });
+  expect(hangar).toEqual({ overlay: 'shop', alive: false, credits: 400 });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('how to is on the splash after play', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  const shown = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as { showHowTo: () => void; screen?: string };
+    scene.showHowTo();
+    return (scene as unknown as { screen: string }).screen;
+  });
+  expect(shown).toBe('howto');
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('how to is on the game over menu', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').endRun());
+  await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const overlay = await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').overlayKind);
+  expect(overlay).toBe('howto');
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('esc opens the pause menu', async ({ page }) => {
   const errors = await gotoPlay(page);
-  await page.locator('#game canvas').click();
+  await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('Escape');
   const paused = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');

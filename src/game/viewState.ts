@@ -9,7 +9,11 @@ export function currentHeading(): PlayHeading {
   return heading;
 }
 
-export function toggleHeading(): PlayHeading {
-  heading = heading === 'right' ? 'up' : 'right';
+export function setHeading(next: PlayHeading): PlayHeading {
+  heading = next;
   return heading;
+}
+
+export function toggleHeading(): PlayHeading {
+  return setHeading(heading === 'right' ? 'up' : 'right');
 }

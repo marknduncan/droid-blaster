@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { captureMenuKeys } from './keys';
 import { Enemy, waveRoster } from './Enemy';
+import { HOW_TO_LINES } from './brand';
 import {
   frameForPips,
   HEART_MAX_COUNT,
@@ -10,6 +11,15 @@ import {
   heartMaxHp,
   pipsForHeart,
 } from './hearts';
+import {
+  freshLoadout,
+  GUN_COOLDOWN_MS,
+  HEART_COST,
+  Loadout,
+  nextGunCost,
+  SHIELD_COST,
+  SPREAD_COST,
+} from './loadout';
 import { SkyDressing } from './SkyDressing';
 import { LaserGroup, PlayerLaser } from './LaserGroup';
 import {
@@ -22,7 +32,7 @@ import {
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelMenu } from './PixelMenu';
 import { spinView } from './spinView';
-import { currentHeading, toggleHeading } from './viewState';
+import { currentHeading, PlayHeading, setHeading } from './viewState';
 import {
   enemyBounds,
   fromField,
@@ -41,7 +51,6 @@ import { TurretLaser, TurretLaserGroup } from './TurretLaserGroup';
 type Mode = 'play' | 'wave' | 'over';
 
 const MOVE_SPEED = 420;
-const FIRE_COOLDOWN_MS = 280;
 const RAPID_COOLDOWN_MS = 90;
 const SHOT_SPEED = 640;
 
@@ -74,21 +83,29 @@ export class PlayScene extends Phaser.Scene {
   private overlay!: Phaser.GameObjects.Rectangle;
   private overTitle!: PixelLabel;
   private overScore!: PixelLabel;
-  private overHint!: PixelLabel;
   private cursorKeys!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private enterKey!: Phaser.Input.Keyboard.Key;
   private overReadyAt = 0;
+  private turnHeld = false;
   private acceptRestartKey = false;
   private waveEvent?: Phaser.Time.TimerEvent;
   private laserSound!: Phaser.Sound.BaseSound;
   private explodeSound!: Phaser.Sound.BaseSound;
   private hitSound!: Phaser.Sound.BaseSound;
-  private overlayKind: 'none' | 'pause' | 'settings' = 'none';
+  overlayKind: 'none' | 'pause' | 'settings' | 'shop' | 'howto' = 'none';
+  private shopReadyAt = 0;
   private pauseDim!: Phaser.GameObjects.Rectangle;
   private pauseTitle!: PixelLabel;
   private pauseMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
+  private shopMenu!: PixelMenu;
+  private shopCredits!: PixelLabel;
+  private overMenu!: PixelMenu;
+  private howToLabels: PixelLabel[] = [];
+  private howToBack!: PixelMenu;
+  private howToFrom: 'over' | 'title' = 'over';
+  private loadout: Loadout = freshLoadout();
   private turning = false;
+  private playHeading: PlayHeading = currentHeading();
   viewFacing: 'right' | 'up' = currentHeading();
 
   constructor() {
@@ -168,13 +185,12 @@ export class PlayScene extends Phaser.Scene {
     this.createGameOver();
     this.createPause();
     this.cursorKeys = this.input.keyboard!.createCursorKeys();
-    this.enterKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
 
-    this.input.on('pointerup', this.restartFromGameOver, this);
     captureMenuKeys(this);
-    this.input.keyboard?.on('keydown', this.onMenuKey, this);
-
     this.startRun();
+    this.input.keyboard?.on('keydown', this.onMenuKey, this);
+    this.input.keyboard?.on('keydown-A', this.onTurnKey, this);
+    this.input.keyboard?.on('keyup-A', this.onTurnKeyUp, this);
   }
 
   update() {
@@ -227,6 +243,9 @@ export class PlayScene extends Phaser.Scene {
     this.closeMenus();
     this.banner.setVisible(false);
     this.powerUps.resetPity();
+    this.loadout = freshLoadout();
+    this.playHeading = currentHeading();
+    this.viewFacing = this.playHeading;
     this.applyLayout();
     const home = shipHome(this.heading(), this.scale.width, this.scale.height);
     this.ship.setPosition(home.x, home.y);
@@ -234,8 +253,8 @@ export class PlayScene extends Phaser.Scene {
     this.thruster.setVisible(true);
     this.ship.setVelocity(0, 0);
     this.clearActors();
-    this.spawnWave();
     playMusic(this);
+    this.openShop('HANGAR');
   }
 
   private spawnWave() {
@@ -317,13 +336,13 @@ export class PlayScene extends Phaser.Scene {
     if (!this.wantsFire() || this.time.now < this.nextFireAt) {
       return;
     }
-    const cooldown = this.hasBuff('rapid') ? RAPID_COOLDOWN_MS : FIRE_COOLDOWN_MS;
+    const cooldown = this.hasBuff('rapid') ? RAPID_COOLDOWN_MS : GUN_COOLDOWN_MS[this.loadout.gun];
     this.nextFireAt = this.time.now + cooldown;
     this.shoot();
   }
 
   private wantsFire() {
-    return this.cursorKeys.space.isDown || this.enterKey.isDown;
+    return this.cursorKeys.space.isDown;
   }
 
   private shoot() {
@@ -332,7 +351,7 @@ export class PlayScene extends Phaser.Scene {
     const x = this.ship.x + forward.x * this.ship.width * 0.46;
     const y = this.ship.y + forward.y * this.ship.height * 0.46;
     this.lasers.fire(x, y, forward.x * SHOT_SPEED, forward.y * SHOT_SPEED);
-    if (this.hasBuff('spread')) {
+    if (this.hasBuff('spread') || this.loadout.spread) {
       this.lasers.fire(
         x,
         y,
@@ -377,6 +396,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.explodeAt(x, y);
     this.score += points;
+    this.loadout.credits += points;
     this.scoreText.setText(String(this.score));
     this.powerUps.tryDrop(x, y, {
       level: this.level,
@@ -461,20 +481,11 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.mode = 'wave';
-    this.banner.setText('Wave clear');
-    this.banner.setVisible(true);
     this.waveEvent?.remove(false);
-    this.waveEvent = this.time.delayedCall(800, () => {
-      if (this.mode !== 'wave') {
-        return;
-      }
-      this.banner.setVisible(false);
-      this.level += 1;
-      this.levelText.setText(String(this.level));
-      this.keepPickupsOnField();
-      this.spawnWave();
-      this.mode = 'play';
-    });
+    this.level += 1;
+    this.levelText.setText(String(this.level));
+    this.keepPickupsOnField();
+    this.openShop('WAVE CLEAR');
   }
 
   private endRun() {
@@ -494,25 +505,18 @@ export class PlayScene extends Phaser.Scene {
     this.overTitle.setVisible(true);
     this.overScore.setText(`SCORE ${this.score}`);
     this.overScore.setVisible(true);
-    this.overHint.setVisible(true);
+    this.overMenu.setVisible(true);
     this.overReadyAt = this.time.now + 450;
   }
 
   private watchRestartKey() {
-    const held = this.cursorKeys.space.isDown || this.enterKey.isDown;
+    const held = this.cursorKeys.space.isDown;
     if (!held && this.time.now >= this.overReadyAt) {
       this.acceptRestartKey = true;
     }
     if (this.acceptRestartKey && held) {
       this.startRun();
     }
-  }
-
-  private restartFromGameOver() {
-    if (this.mode !== 'over' || this.time.now < this.overReadyAt) {
-      return;
-    }
-    this.startRun();
   }
 
   private hasBuff(kind: TimedPowerUpKind) {
@@ -624,9 +628,38 @@ export class PlayScene extends Phaser.Scene {
     this.pauseMenu.setVisible(false);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
     this.settingsMenu.setVisible(false);
+    this.shopCredits = new PixelLabel(this, width / 2, height / 2 - 64, 'CREDITS 0', 2);
+    this.shopCredits.image.setOrigin(0.5).setDepth(202);
+    this.shopCredits.setVisible(false);
+    this.shopMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.shopItems());
+    this.shopMenu.setVisible(false);
+    this.howToBack = new PixelMenu(this, width / 2 - 40, height - 88, [
+      { id: 'back', text: () => 'BACK', activate: () => this.closeHowTo() },
+    ]);
+    this.howToBack.setVisible(false);
+    HOW_TO_LINES.forEach((line, index) => {
+      const label = new PixelLabel(this, width / 2, 168 + index * 40, line, 2);
+      label.image.setOrigin(0.5).setDepth(202);
+      label.setVisible(false);
+      this.howToLabels.push(label);
+    });
   }
 
   private onMenuKey(event: KeyboardEvent) {
+    if (this.overlayKind === 'howto') {
+      if (this.isPauseKey(event)) {
+        this.closeHowTo();
+        return;
+      }
+      this.howToBack.handleKey(event);
+      return;
+    }
+    if (this.overlayKind === 'shop') {
+      if (this.time.now >= this.shopReadyAt) {
+        this.shopMenu.handleKey(event);
+      }
+      return;
+    }
     if (this.isPauseKey(event)) {
       if (this.overlayKind === 'settings') {
         this.openPause();
@@ -643,6 +676,10 @@ export class PlayScene extends Phaser.Scene {
       this.openPause();
       return;
     }
+    if (this.mode === 'over') {
+      this.overMenu.handleKey(event);
+      return;
+    }
     if (this.overlayKind === 'pause') {
       this.pauseMenu.handleKey(event);
       return;
@@ -651,16 +688,13 @@ export class PlayScene extends Phaser.Scene {
       this.settingsMenu.handleKey(event);
       return;
     }
-    if (this.overlayKind !== 'none' || this.mode === 'over' || this.turning) {
+    if (this.overlayKind !== 'none' || this.turning) {
       return;
-    }
-    if (this.isTurnKey(event)) {
-      this.turnView();
     }
   }
 
   private openPause() {
-    if (this.mode === 'over') {
+    if (this.mode === 'over' || this.overlayKind === 'shop') {
       return;
     }
     this.overlayKind = 'pause';
@@ -685,39 +719,204 @@ export class PlayScene extends Phaser.Scene {
   private closeMenus() {
     this.overlayKind = 'none';
     this.pauseDim.setVisible(false);
+    this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 120);
     this.pauseTitle.setVisible(false);
     this.pauseMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
+    this.shopMenu.setVisible(false);
+    this.shopCredits.setVisible(false);
+    this.hideHowTo();
     if (!this.turning && this.physics.world.isPaused) {
       this.physics.world.resume();
     }
   }
 
-  private isTurnKey(event: KeyboardEvent) {
-    return event.code === 'KeyA' || event.key === 'a' || event.key === 'A';
+  flyFromHangar() {
+    if (this.overlayKind !== 'shop') {
+      return;
+    }
+    this.closeMenus();
+    this.nextFireAt = this.time.now + 280;
+    if (this.loadout.shield) {
+      this.buffUntil.shield = this.time.now + POWER_UP_DURATION_MS.shield;
+    }
+    this.spawnWave();
+    this.mode = 'play';
   }
 
-  private turnView() {
+  private tryFlyFromHangar() {
+    if (this.time.now < this.shopReadyAt) {
+      return;
+    }
+    this.flyFromHangar();
+  }
+
+  private openShop(title: string) {
+    this.overlayKind = 'shop';
+    this.mode = 'wave';
+    this.shopReadyAt = this.time.now + 500;
+    this.physics.world.pause();
+    this.pauseDim.setVisible(true);
+    this.pauseTitle.setText(title);
+    this.pauseTitle.setVisible(true);
+    this.pauseMenu.setVisible(false);
+    this.settingsMenu.setVisible(false);
+    this.shopCredits.setText(`CREDITS ${this.loadout.credits}`);
+    this.shopCredits.setVisible(true);
+    this.shopMenu.setItems(this.shopItems());
+    this.shopMenu.setVisible(true);
+  }
+
+  private shopItems() {
+    const gunCost = nextGunCost(this.loadout.gun);
+    const gunText =
+      gunCost === null ? `GUN  LV${this.loadout.gun + 1}  MAX` : `GUN  LV${this.loadout.gun + 1}  ${gunCost}`;
+    const heartText = this.heartCount >= HEART_MAX_COUNT ? 'HEART  MAX' : `HEART  +1  ${HEART_COST}`;
+    return [
+      { id: 'fly', text: () => 'FLY', activate: () => this.tryFlyFromHangar() },
+      {
+        id: 'gun',
+        text: () => gunText,
+        activate: () => this.buyGun(),
+      },
+      {
+        id: 'spread',
+        text: () => (this.loadout.spread ? 'SPREAD  FITTED' : `SPREAD  ${SPREAD_COST}`),
+        activate: () => this.buySpread(),
+      },
+      {
+        id: 'shield',
+        text: () => (this.loadout.shield ? 'SHIELD  FITTED' : `SHIELD  ${SHIELD_COST}`),
+        activate: () => this.buyShield(),
+      },
+      {
+        id: 'heart',
+        text: () => heartText,
+        activate: () => this.buyHeart(),
+      },
+    ];
+  }
+
+  private refreshShop() {
+    this.shopCredits.setText(`CREDITS ${this.loadout.credits}`);
+    this.shopMenu.setItems(this.shopItems());
+  }
+
+  private spend(cost: number): boolean {
+    if (this.loadout.credits < cost) {
+      return false;
+    }
+    this.loadout.credits -= cost;
+    return true;
+  }
+
+  private buyGun() {
+    const cost = nextGunCost(this.loadout.gun);
+    if (cost === null || !this.spend(cost)) {
+      return;
+    }
+    this.loadout.gun += 1;
+    this.refreshShop();
+  }
+
+  private buySpread() {
+    if (this.loadout.spread || !this.spend(SPREAD_COST)) {
+      return;
+    }
+    this.loadout.spread = true;
+    this.refreshShop();
+  }
+
+  private buyShield() {
+    if (this.loadout.shield || !this.spend(SHIELD_COST)) {
+      return;
+    }
+    this.loadout.shield = true;
+    this.refreshShop();
+  }
+
+  private buyHeart() {
+    if (this.heartCount >= HEART_MAX_COUNT || !this.spend(HEART_COST)) {
+      return;
+    }
+    this.addHeartContainer();
+    this.refreshShop();
+  }
+
+  private openHowTo(from: 'over' | 'title') {
+    this.howToFrom = from;
+    this.overlayKind = 'howto';
+    this.pauseDim.setVisible(true);
+    this.pauseTitle.setText('HOW TO');
+    this.pauseTitle.image.setPosition(this.scale.width / 2, 92);
+    this.pauseTitle.setVisible(true);
+    this.pauseMenu.setVisible(false);
+    this.settingsMenu.setVisible(false);
+    this.shopMenu.setVisible(false);
+    this.shopCredits.setVisible(false);
+    this.overTitle.setVisible(false);
+    this.overScore.setVisible(false);
+    this.overMenu.setVisible(false);
+    this.howToLabels.forEach((label) => label.setVisible(true));
+    this.howToBack.setVisible(true);
+  }
+
+  private hideHowTo() {
+    this.howToLabels.forEach((label) => label.setVisible(false));
+    this.howToBack.setVisible(false);
+  }
+
+  private closeHowTo() {
+    this.hideHowTo();
+    if (this.howToFrom === 'over' && this.mode === 'over') {
+      this.overlayKind = 'none';
+      this.pauseDim.setVisible(false);
+      this.pauseTitle.image.setPosition(this.scale.width / 2, this.scale.height / 2 - 120);
+      this.pauseTitle.setVisible(false);
+      this.overTitle.setVisible(true);
+      this.overScore.setVisible(true);
+      this.overMenu.setVisible(true);
+      return;
+    }
+    this.closeMenus();
+  }
+
+  private onTurnKey(event?: KeyboardEvent) {
+    if (event?.repeat || this.turnHeld) {
+      return;
+    }
+    this.turnHeld = true;
+    this.turnView();
+  }
+
+  private onTurnKeyUp() {
+    this.turnHeld = false;
+  }
+
+  turnView() {
     if (this.turning || this.overlayKind !== 'none' || this.mode === 'over') {
       return;
     }
     this.turning = true;
     this.physics.world.pause();
-    this.time.paused = true;
     this.shieldGfx.clear();
     this.enemies.getChildren().forEach((child) => (child as Enemy).hideHealthBar());
     const from = this.heading();
+    const to: PlayHeading = from === 'right' ? 'up' : 'right';
     spinView(
       this,
       this.worldSpinTargets(),
       () => {
-        toggleHeading();
+        this.playHeading = to;
+        setHeading(to);
+        this.viewFacing = to;
         this.applyLayout(from);
       },
       () => {
         this.worldSpinTargets().forEach((target) => target.setScale(1, 1));
         this.fitShipBody();
         this.turning = false;
+        this.turnHeld = false;
         this.time.paused = false;
         if (this.overlayKind === 'none' && this.physics.world.isPaused) {
           this.physics.world.resume();
@@ -745,7 +944,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private heading() {
-    return currentHeading();
+    return this.playHeading;
   }
 
   private applyLayout(from?: ReturnType<PlayScene['heading']>) {
@@ -835,7 +1034,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private syncFacingHud() {
-    this.viewFacing = currentHeading();
+    this.viewFacing = this.playHeading;
   }
 
   private isPauseKey(event: KeyboardEvent) {
@@ -917,18 +1116,21 @@ export class PlayScene extends Phaser.Scene {
     this.overTitle = new PixelLabel(this, width / 2, height / 2 - 70, 'GAME OVER', 4);
     this.overTitle.image.setOrigin(0.5).setDepth(31);
     this.overTitle.setVisible(false);
-    this.overScore = new PixelLabel(this, width / 2, height / 2, 'SCORE 0', 2);
+    this.overScore = new PixelLabel(this, width / 2, height / 2 - 8, 'SCORE 0', 2);
     this.overScore.image.setOrigin(0.5).setDepth(31);
     this.overScore.setVisible(false);
-    this.overHint = new PixelLabel(this, width / 2, height / 2 + 56, 'TAP OR PRESS SPACE TO PLAY AGAIN', 2);
-    this.overHint.image.setOrigin(0.5).setDepth(31);
-    this.overHint.setVisible(false);
+    this.overMenu = new PixelMenu(this, width / 2 - 90, height / 2 + 50, [
+      { id: 'again', text: () => 'PLAY AGAIN', activate: () => this.startRun() },
+      { id: 'howto', text: () => 'HOW TO', activate: () => this.openHowTo('over') },
+      { id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() },
+    ]);
+    this.overMenu.setVisible(false);
   }
 
   private hideGameOver() {
     this.overlay.setVisible(false);
     this.overTitle.setVisible(false);
     this.overScore.setVisible(false);
-    this.overHint.setVisible(false);
+    this.overMenu.setVisible(false);
   }
 }

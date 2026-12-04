@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
-import { GAME_HINT, GAME_TITLE } from './brand';
+import { GAME_HINT, GAME_TITLE, HOW_TO_LINES } from './brand';
 import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
@@ -20,7 +20,12 @@ export class TitleScene extends Phaser.Scene {
   private thruster!: Phaser.GameObjects.Sprite;
   private mainMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
-  private screen: 'main' | 'settings' = 'main';
+  private screen: 'main' | 'settings' | 'howto' = 'main';
+  private howToLabels: PixelLabel[] = [];
+  private howToMenu!: PixelMenu;
+  private howToTitle!: PixelLabel;
+  private gameTitle!: PixelLabel;
+  private hint!: PixelLabel;
   private turning = false;
   private bobTween?: Phaser.Tweens.Tween;
 
@@ -55,17 +60,31 @@ export class TitleScene extends Phaser.Scene {
       ease: 'Sine.inOut',
     });
 
-    const title = new PixelLabel(this, width / 2, 118, GAME_TITLE, 5);
-    title.image.setOrigin(0.5, 0);
-    const hint = new PixelLabel(this, width / 2, height - 64, GAME_HINT, 2);
-    hint.image.setOrigin(0.5, 0);
+    this.gameTitle = new PixelLabel(this, width / 2, 118, GAME_TITLE, 5);
+    this.gameTitle.image.setOrigin(0.5, 0);
+    this.hint = new PixelLabel(this, width / 2, height - 64, GAME_HINT, 2);
+    this.hint.image.setOrigin(0.5, 0);
+    this.howToTitle = new PixelLabel(this, width / 2, 118, 'HOW TO', 4);
+    this.howToTitle.image.setOrigin(0.5, 0);
+    this.howToTitle.setVisible(false);
 
     this.mainMenu = new PixelMenu(this, width / 2 - 70, 310, [
       { id: 'play', text: () => 'PLAY', activate: () => this.startPlay() },
+      { id: 'howto', text: () => 'HOW TO', activate: () => this.showHowTo() },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.showSettings() },
     ]);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, 300, this.settingsItems());
     this.settingsMenu.setVisible(false);
+    HOW_TO_LINES.forEach((line, index) => {
+      const label = new PixelLabel(this, width / 2, 200 + index * 40, line, 2);
+      label.image.setOrigin(0.5);
+      label.setVisible(false);
+      this.howToLabels.push(label);
+    });
+    this.howToMenu = new PixelMenu(this, width / 2 - 40, height - 88, [
+      { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
+    ]);
+    this.howToMenu.setVisible(false);
 
     captureMenuKeys(this);
     this.input.keyboard?.on('keydown', this.onKey, this);
@@ -90,7 +109,7 @@ export class TitleScene extends Phaser.Scene {
 
   private onKey(event: KeyboardEvent) {
     unlockAudio(this);
-    if (event.code === 'Escape' && this.screen === 'settings') {
+    if (event.code === 'Escape' && this.screen !== 'main') {
       this.showMain();
       return;
     }
@@ -98,7 +117,7 @@ export class TitleScene extends Phaser.Scene {
       this.turnView();
       return;
     }
-    const menu = this.screen === 'main' ? this.mainMenu : this.settingsMenu;
+    const menu = this.screen === 'main' ? this.mainMenu : this.screen === 'settings' ? this.settingsMenu : this.howToMenu;
     menu.handleKey(event);
   }
 
@@ -146,13 +165,40 @@ export class TitleScene extends Phaser.Scene {
   private showSettings() {
     this.screen = 'settings';
     this.mainMenu.setVisible(false);
+    this.hideHowTo();
+    this.gameTitle.setVisible(true);
+    this.hint.setVisible(true);
     this.settingsMenu.setItems(this.settingsItems());
     this.settingsMenu.setVisible(true);
+  }
+
+  showHowTo() {
+    this.screen = 'howto';
+    this.mainMenu.setVisible(false);
+    this.settingsMenu.setVisible(false);
+    this.ship.setVisible(false);
+    this.thruster.setVisible(false);
+    this.hint.setVisible(false);
+    this.gameTitle.setVisible(false);
+    this.howToTitle.setVisible(true);
+    this.howToLabels.forEach((label) => label.setVisible(true));
+    this.howToMenu.setVisible(true);
+  }
+
+  private hideHowTo() {
+    this.howToTitle.setVisible(false);
+    this.howToLabels.forEach((label) => label.setVisible(false));
+    this.howToMenu.setVisible(false);
   }
 
   private showMain() {
     this.screen = 'main';
     this.settingsMenu.setVisible(false);
+    this.hideHowTo();
+    this.hint.setVisible(true);
+    this.gameTitle.setVisible(true);
+    this.ship.setVisible(true);
+    this.thruster.setVisible(true);
     this.mainMenu.setVisible(true);
   }
 

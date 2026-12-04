@@ -6,7 +6,7 @@ Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cube
 
 ## Play
 
-The game opens on a splash with **PLAY** and **SETTINGS**. Music and sound volume save in the browser. During a run, Esc or P opens a pause menu with resume, settings, and title.
+The game opens on a splash with **PLAY**, **HOW TO**, and **SETTINGS**. Music and sound volume save in the browser. PLAY opens a hangar: spend credits on gun power, spread, shield, or an extra heart, then **FLY**. The hangar comes back after every wave. Game over offers PLAY AGAIN, HOW TO, and TITLE. Esc or P pauses a run.
 
 A toggles the fight between a left-to-right side-scroller and a bottom-to-top vertical shmup. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 
@@ -14,9 +14,10 @@ A toggles the fight between a left-to-right side-scroller and a bottom-to-top ve
 | --- | --- |
 | Move | Arrow keys, including diagonals |
 | Turn view | A |
-| Fire | Hold Space or Enter |
+| Fire | Hold Space |
 | Pause | Esc or P |
-| Restart | Space or tap, after the game-over panel is up |
+| Hangar / fly | Enter on FLY, before each wave |
+| Restart | Space or PLAY AGAIN after game over |
 
 On-screen joystick and fire button are gone so they do not cover the play field. Touch controls can come back later without taking that space.
 
@@ -24,7 +25,7 @@ Four voxel hearts sit at the top left. Together they are 16 hits. Each hit greys
 
 Pickups can drop from the first wave. Early waves drop more often, and a pity drop shows up if a few ships die without one. An extra heart container is in that pool (up to eight) and fills every pip. Extra containers persist for the rest of the run.
 
-Clearing a wave shows **Wave clear**, then the next level starts. Health, active buffs, and any pickup still on the field carry into the next wave.
+Clearing a wave opens the hangar again so you can spend credits before the next level. Health, active buffs, and any pickup still on the field carry into the next wave.
 
 | Ship | Role | Hits | Score |
 | --- | --- | --- | --- |
@@ -46,14 +47,17 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. The heart pickup is rarer than the timed ones.
 
+The hangar is the Tyrian-style shop. Score from kills becomes credits. Buy a stronger front gun (four power levels), fit spread or a shield that starts each wave, or add a heart container. FLY starts the wave.
+
 ## Project layout
 
 ```
 index.html              Game page
 src/main.ts             Phaser config and Capacitor status bar / splash
 src/game/brand.ts       On-screen title (stand-in name)
-src/game/TitleScene.ts  Splash, settings, start
-src/game/PlayScene.ts   Play field, HUD, waves, damage, pickups, pause
+src/game/TitleScene.ts  Splash, HOW TO, settings, start
+src/game/PlayScene.ts   Play field, HUD, waves, hangar, damage, pickups, pause
+src/game/loadout.ts     Hangar gun, spread, shield, and credit costs
 src/game/layout.ts      Heading, ship home, and 90° playfield remap
 src/game/SkyDressing.ts Occasional 2D meteor; worlds live in the far starfield
 src/game/Enemy.ts       Wave roster, movement, and fire patterns
