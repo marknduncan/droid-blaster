@@ -420,8 +420,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   takeHit(): boolean {
     if (this.shieldHp > 0) {
       this.shieldHp -= 1;
-      this.setTint(Phaser.Display.Color.GetColor(...COLOR.glass));
-      this.tintMode = 1;
+      this.setTint(Phaser.Display.Color.GetColor(...COLOR.glass)).setTintMode(Phaser.TintModes.FILL);
       this.syncChrome();
       this.scene.time.delayedCall(70, () => {
         if (this.active) {
@@ -432,8 +431,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
     this.hp -= 1;
     if (this.hp > 0) {
-      this.setTint(0xffffff);
-      this.tintMode = 1;
+      this.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       this.syncChrome();
       this.scene.time.delayedCall(70, () => {
         if (this.active) {
