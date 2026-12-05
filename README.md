@@ -31,12 +31,12 @@ Clearing a wave keeps you in the sector. Health, active buffs, and pickups on th
 
 ## Story and world progression
 
-The yard can sell an abandoned ship, not an occupied one. The tug *Linnet* picked up survivors from ships already sold as empty. Before its skipper could bring them to port, the yard seized the tug. Now the yard plays old distress calls to draw the search crews into the same trap. You and Ren follow a live reply underneath the recording.
+The yard can sell an abandoned ship, not an occupied one. The tug *Endurance* picked up survivors from ships already sold as empty. Before its skipper could bring them to port, the yard seized the tug. Now the yard plays old distress calls to draw the search crews into the same trap. You and Ren follow a live reply underneath the recording.
 
 Briefings show one speaker at a time, with a portrait and name. The cast uses the same high-detail pixel bust style as Ren. Ren's old transmission shows her face in blue playback; she appears in full color when she speaks beside you. Tap **NEXT**, or press Enter or Space, to advance. Tap **BACK**, or press Left, to reread the previous page. Each cube stays together as a signed record.
 
 1. **Breakwater Yard:** Get past the Warden and identify the tug that answered.
-2. **The Foundry:** Find the *Linnet* on the scrap belt and stop the Hull Cutter while the crew is still aboard.
+2. **The Foundry:** Find the *Endurance* on the scrap belt and stop the Hull Cutter while the crew is still aboard.
 3. **Glass Relay:** Silence the recorded call. In the quiet, other captive crews answer.
 4. **Tow Dispatch:** Destroy the Lock Controller, not the carrier. The crews can fly themselves home.
 

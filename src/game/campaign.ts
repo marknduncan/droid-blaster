@@ -28,7 +28,7 @@ export type Sector = {
 };
 
 export const RETURN_TO_PORT: StoryPage[] = [
-  { source: 'log', text: 'When the controller goes dark, the tow locks spring open. The Linnet flies on your wing all the way home.' },
+  { source: 'log', text: 'When the controller goes dark, the tow locks spring open. The Endurance flies on your wing all the way home.' },
   { source: 'port', text: 'Returning tug, how many aboard?' },
   { source: 'skipper', text: 'Twelve.' },
   { source: 'port', text: 'Give me their names.' },
@@ -70,7 +70,7 @@ export const SECTORS: Sector[] = [
         id: 'keel-warden',
         wave: 4,
         title: 'BERTH NINE',
-        entry: { source: 'dispatcher', text: 'The Linnet missed her berth again. They told me to mark her out on a call, so I did. I left her light on.' },
+        entry: { source: 'dispatcher', text: 'The Endurance missed her berth again. They told me to mark her out on a call, so I did. I left her light on.' },
       },
     ],
   },
@@ -81,8 +81,8 @@ export const SECTORS: Sector[] = [
     spaceKey: 'space-foundry',
     tint: 0xe0a050,
     brief: [
-      { source: 'log', text: 'With the Warden down, you trace the clicks to a missing rescue tug, the Linnet.' },
-      { source: 'copilot', text: "The yard can sell an empty ship, but not an occupied one. The Linnet found survivors on ships they'd already sold." },
+      { source: 'log', text: 'With the Warden down, you trace the clicks to a missing rescue tug, the Endurance.' },
+      { source: 'copilot', text: "The yard can sell an empty ship, but not an occupied one. The Endurance found survivors on ships they'd already sold." },
       { source: 'log', text: 'Her last report listed twelve aboard. Before she could reach port, the yard seized her.' },
       { source: 'copilot', text: 'There, on the scrap belt. Still marked empty. Stop that cutter before it opens her cabin.' },
     ],
