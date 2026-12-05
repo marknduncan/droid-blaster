@@ -794,6 +794,39 @@ test('unowned wing previews do not linger as ghost drones', async ({ page }) => 
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('owned hangar wing previews do not stick into play', async ({ page }) => {
+  const errors = await gotoHangar(page);
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.loadout.credits = 5000;
+    scene.buyWing(0);
+    scene.buyWing(1);
+    scene.hangar.setTab('wing');
+  });
+  const browsed = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return (scene.hangar as unknown as { previewWings: { visible: boolean; x: number }[] }).previewWings.map(
+      (wing) => ({ visible: wing.visible, x: wing.x }),
+    );
+  });
+  expect(browsed.every((wing) => wing.visible)).toBe(true);
+  await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').flyFromHangar());
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'none');
+  // Let a play frame park any leftover hangar preview sprites.
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  const live = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const preview = (scene.hangar as unknown as { previewWings: { visible: boolean; active: boolean; x: number }[] }).previewWings;
+    return {
+      drones: scene.wings.liveCount(),
+      preview: preview.map((wing) => ({ visible: wing.visible, active: wing.active, x: wing.x })),
+    };
+  });
+  expect(live.drones).toBe(2);
+  expect(live.preview.every((wing) => !wing.visible && !wing.active && wing.x < 0)).toBe(true);
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('wings are hangar gear and stay fitted into the next sector', async ({ page }) => {
   const errors = await gotoHangar(page);
   await page.evaluate(() => {

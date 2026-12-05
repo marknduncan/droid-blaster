@@ -102,8 +102,17 @@ export class HangarView {
       this.previewThruster.play('thrust', true);
       this.refresh();
     } else {
+      this.previewThruster.anims.stop();
       this.hidePreviewWings();
     }
+  }
+
+  /** Call from play when the hangar is not open — preview drones must never ride into a wave. */
+  ensurePreviewHidden(): void {
+    if (this.visible) {
+      return;
+    }
+    this.hidePreviewWings();
   }
 
   isVisible(): boolean {
@@ -156,6 +165,10 @@ export class HangarView {
   }
 
   private syncPreview(): void {
+    if (!this.visible) {
+      this.hidePreviewWings();
+      return;
+    }
     const preview = this.source.preview(this.tab, this.menu.selectedId());
     const spec = hullSpec(preview.hull);
     this.previewShip.setTexture(spec.texture);
@@ -166,20 +179,25 @@ export class HangarView {
       const owned = preview.wings[slot] ?? false;
       wing.setPosition(this.previewShip.x - 12, this.previewShip.y + (slot === 0 ? -56 : 56));
       if (owned) {
+        wing.setActive(true);
         wing.setVisible(true);
         wing.play('wing', true);
       } else {
-        wing.anims.stop();
-        wing.setVisible(false);
+        this.parkPreviewWing(wing);
       }
     });
   }
 
   private hidePreviewWings(): void {
-    this.previewWings.forEach((wing) => {
-      wing.anims.stop();
-      wing.setVisible(false);
-    });
+    this.previewWings.forEach((wing) => this.parkPreviewWing(wing));
+  }
+
+  private parkPreviewWing(wing: Phaser.GameObjects.Sprite): void {
+    wing.anims.stop();
+    wing.setVisible(false);
+    wing.setActive(false);
+    // Park off-camera so a missed hide cannot look like a live flank drone.
+    wing.setPosition(-120, -120);
   }
 
   private syncBlurb(): void {

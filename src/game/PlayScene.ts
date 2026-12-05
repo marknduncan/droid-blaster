@@ -266,6 +266,9 @@ export class PlayScene extends Phaser.Scene {
 
   update() {
     this.placeThruster();
+    if (this.overlayKind !== 'shop') {
+      this.hangar.ensurePreviewHidden();
+    }
     this.wings.sync(this.loadout, this.heading(), this.ship.x, this.ship.y, this.ship.visible && this.overlayKind === 'none');
     if (this.turning || this.overlayKind !== 'none') {
       this.ship.setVelocity(0, 0);
@@ -1076,6 +1079,7 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     this.closeMenus();
+    this.hangar.ensurePreviewHidden();
     this.nextFireAt = this.time.now + 280;
     this.applyShipArt();
     this.ship.setVisible(true);
