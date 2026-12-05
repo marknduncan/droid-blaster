@@ -90,10 +90,15 @@ export const SECTORS: Sector[] = [
     ],
     waves: [
       { name: 'SPARKS', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
+      { name: 'SPARKS2', formation: 'line', ships: ['gunner', 'gunner', 'gunner', 'gunner'] },
       { name: 'HOT WING', formation: 'stagger', ships: ['raider', 'raider', 'raider'] },
+      { name: 'HOT WING2', formation: 'swarm', ships: ['raider', 'raider', 'raider'] },
       { name: 'SMELT LINE', formation: 'wall', ships: ['tank', 'gunner', 'gunner', 'tank'] },
+      { name: 'SMELT LINE2', formation: 'wall', ships: ['tank', 'gunner', 'gunner', 'tank'] },
       { name: 'DIVE CUT', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider'] },
+      { name: 'DIVE CUT', formation: 'wall', ships: ['raider', 'raider', 'raider', 'raider'] },
       { name: 'SLAG WALL', formation: 'wall', ships: ['tank', 'tank', 'tank'] },
+      { name: 'SLAG WALL2', formation: 'line', ships: ['tank', 'tank', 'tank'] },
       { name: 'HULL CUTTER', formation: 'boss', ships: ['smelter'] },
     ],
     cubes: [
@@ -124,10 +129,15 @@ export const SECTORS: Sector[] = [
     ],
     waves: [
       { name: 'SHARDS', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
+      { name: 'SHARDS2', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
+      { name: 'MIRROR LINE', formation: 'pincer', ships: ['raider', 'gunner', 'gunner', 'raider'] },
       { name: 'MIRROR LINE', formation: 'pincer', ships: ['raider', 'gunner', 'gunner', 'raider'] },
       { name: 'HEAVY GLASS', formation: 'wall', ships: ['tank', 'raider', 'raider', 'tank'] },
+      { name: 'HEAVY GLASS2', formation: 'swarm', ships: ['tank', 'raider', 'raider', 'tank'] },
       { name: 'PINWHEEL', formation: 'stagger', ships: ['gunner', 'gunner', 'gunner', 'gunner', 'gunner', 'gunner'] },
+      { name: 'PINWHEEL2', formation: 'stagger', ships: ['gunner', 'gunner', 'gunner', 'gunner', 'gunner', 'gunner'] },
       { name: 'THE CUT', formation: 'stagger', ships: ['raider', 'tank', 'gunner', 'tank', 'raider'] },
+      { name: 'THE CUT2', formation: 'stagger', ships: ['raider', 'tank', 'gunner', 'tank', 'raider'] },
       { name: 'RELAY GUARD', formation: 'boss', ships: ['mirror'] },
     ],
     cubes: [
@@ -159,10 +169,15 @@ export const SECTORS: Sector[] = [
     ],
     waves: [
       { name: 'OPENERS', formation: 'stagger', ships: ['gunner', 'raider', 'tank', 'raider', 'gunner'] },
+      { name: 'OPENERS2', formation: 'stagger', ships: ['gunner', 'raider', 'tank', 'raider', 'gunner'] },
       { name: 'CORE SWARM', formation: 'swarm', ships: ['scout', 'scout', 'scout', 'scout', 'scout', 'scout', 'scout', 'scout'] },
+      { name: 'CORE SWARM2', formation: 'swarm', ships: ['scout', 'scout', 'scout', 'scout', 'scout', 'scout', 'scout', 'scout'] },
       { name: 'BATTERY', formation: 'wall', ships: ['tank', 'tank', 'tank', 'tank'] },
+      { name: 'BATTERY2', formation: 'swarm', ships: ['tank', 'tank', 'tank', 'tank'] },
       { name: 'RAIDERS IN', formation: 'swarm', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
+      { name: 'RAIDERS IN', formation: 'stagger', ships: ['raider', 'raider', 'raider', 'raider', 'raider'] },
       { name: 'LAST WATCH', formation: 'stagger', ships: ['tank', 'raider', 'gunner', 'raider', 'tank'] },
+      { name: 'LAST WATCH2', formation: 'stagger', ships: ['tank', 'raider', 'gunner', 'raider', 'tank'] },
       { name: 'LOCK CONTROLLER', formation: 'boss', ships: ['core'] },
     ],
     cubes: [
