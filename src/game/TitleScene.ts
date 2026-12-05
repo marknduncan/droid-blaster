@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { CREDITS_LINES, GAME_TITLE, HOW_TO_TITLE } from './brand';
-import { debugLabel, isDebugEnabled, setDebugEnabled, syncDebugFromUrl } from './debug';
+import { isDebugEnabled } from './debug';
 import { SECTORS } from './campaign';
 import { HowToView } from './HowToView';
 import { captureMenuKeys } from './keys';
@@ -96,7 +96,6 @@ export class TitleScene extends Phaser.Scene {
     this.debugMenu = new PixelMenu(this, width / 2 - 110, 250, []);
     this.debugMenu.setVisible(false);
 
-    syncDebugFromUrl();
     this.mainMenu.setItems(this.mainItems());
     captureMenuKeys(this);
     this.input.keyboard?.on('keydown', this.onKey, this);
@@ -293,19 +292,8 @@ export class TitleScene extends Phaser.Scene {
         activate: () => this.nudge('sfx', 1),
         adjust: (direction: -1 | 1) => this.nudge('sfx', direction),
       },
-      {
-        id: 'debug',
-        text: () => `DEBUG  ${debugLabel()}`,
-        activate: () => this.nudgeDebug(),
-        adjust: () => this.nudgeDebug(),
-      },
       { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
     ];
-  }
-
-  private nudgeDebug() {
-    setDebugEnabled(!isDebugEnabled());
-    this.settingsMenu.refresh();
   }
 
   private nudge(bus: 'music' | 'sfx', direction: -1 | 1) {
