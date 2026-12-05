@@ -5,7 +5,7 @@ import { applyPickupDrift, Heading, leftTheRear } from './layout';
 export const TIMED_POWER_UP_KINDS = ['rapid', 'shield', 'spread'] as const;
 export type TimedPowerUpKind = (typeof TIMED_POWER_UP_KINDS)[number];
 
-export const POWER_UP_KINDS = [...TIMED_POWER_UP_KINDS, 'heart', 'wing'] as const;
+export const POWER_UP_KINDS = [...TIMED_POWER_UP_KINDS, 'heart'] as const;
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 
 export const POWER_UP_DURATION_MS: Record<TimedPowerUpKind, number> = {
@@ -20,7 +20,6 @@ export function isTimedPowerUp(kind: PowerUpKind): kind is TimedPowerUpKind {
 
 /** Share of rare drops that become a heart container once higher levels unlock it. */
 const HEART_DROP_WEIGHT = 0.22;
-const WING_DROP_WEIGHT = 0.2;
 const PITY_KILLS = 3;
 
 export type DropContext = {
@@ -132,12 +131,8 @@ export function pickDropKind(context: DropContext): PowerUpKind | null {
     return null;
   }
   const wantHeart = kinds.includes('heart') && context.level >= HEART_DROP_LEVEL;
-  const wantWing = kinds.includes('wing');
   if (wantHeart && Math.random() < HEART_DROP_WEIGHT) {
     return 'heart';
-  }
-  if (wantWing && Math.random() < WING_DROP_WEIGHT) {
-    return 'wing';
   }
   const timed = TIMED_POWER_UP_KINDS.filter((kind) => kinds.includes(kind));
   if (timed.length > 0) {
@@ -145,9 +140,6 @@ export function pickDropKind(context: DropContext): PowerUpKind | null {
   }
   if (wantHeart) {
     return 'heart';
-  }
-  if (wantWing) {
-    return 'wing';
   }
   return kinds[0] ?? null;
 }

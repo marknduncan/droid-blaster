@@ -68,7 +68,7 @@ Destroyed enemies drop a pickup more often on early waves, and only one can be o
 
 Timed pickups of the same kind refresh their timer. Different kinds stack. A powerup only drops if it would upgrade the current hull, gun, shield, hearts, or wings. Gold and data cubes still drop on every kill that should grant them.
 
-The hangar is the Tyrian-style shop at the start of each sector. Kills do not add gold by themselves: fly into the drops or buy a magnet to draw them in. The HUD shows your balance, starting at 150 gold. Spend it on a hull, a stronger front gun (four power levels), wing drones, spread, a regenerating shield, a magnet, or an extra heart container. **FLY** starts the sector. **DATA** lists collected records by title, marked NEW until read; each can be opened again.
+The hangar is the Tyrian-style shop at the start of each sector. Kills do not add gold by themselves: fly into the drops or buy a magnet to draw them in. The HUD shows your balance, starting at 150 gold. Spend it on a hull, a stronger front gun (four power levels), wing drones, spread, a regenerating shield, a magnet, or an extra heart container. Wing drones are hangar gear only — they do not drop in combat, and a bought wing stays fitted across sectors. **FLY** starts the sector. **DATA** lists collected records by title, marked NEW until read; each can be opened again.
 
 ## Project layout
 

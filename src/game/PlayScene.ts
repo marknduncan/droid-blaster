@@ -19,9 +19,7 @@ import {
   pipsForHeart,
 } from './hearts';
 import {
-  canFitWing,
   freshLoadout,
-  grantWing,
   GUN_COOLDOWN_MS,
   HEART_COST,
   HULLS,
@@ -622,12 +620,6 @@ export class PlayScene extends Phaser.Scene {
       this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
       return;
     }
-    if (kind === 'wing') {
-      grantWing(this.loadout);
-      this.wings.snap(this.loadout, this.heading(), this.ship.x, this.ship.y);
-      this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
-      return;
-    }
     this.buffUntil[kind] = this.time.now + POWER_UP_DURATION_MS[kind];
     this.toast(this.ship.x, this.ship.y - 36, this.buffLabel(kind), this.buffColor(kind));
     this.updateBuffText();
@@ -692,9 +684,6 @@ export class PlayScene extends Phaser.Scene {
     const kinds: PowerUpKind[] = [];
     if (this.heartCount < HEART_MAX_COUNT) {
       kinds.push('heart');
-    }
-    if (canFitWing(this.loadout)) {
-      kinds.push('wing');
     }
     if (!this.loadout.spread && !spec.spread && !this.hasBuff('spread')) {
       kinds.push('spread');
@@ -832,9 +821,6 @@ export class PlayScene extends Phaser.Scene {
     if (kind === 'heart') {
       return 'HEART';
     }
-    if (kind === 'wing') {
-      return 'WING';
-    }
     return 'SPREAD';
   }
 
@@ -842,7 +828,7 @@ export class PlayScene extends Phaser.Scene {
     if (kind === 'rapid') {
       return hex(COLOR.gold);
     }
-    if (kind === 'shield' || kind === 'wing') {
+    if (kind === 'shield') {
       return hex(COLOR.glass);
     }
     return hex(COLOR.hull);

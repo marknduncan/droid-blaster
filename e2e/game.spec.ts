@@ -802,61 +802,48 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('a wing drop drifts along the shot axis and fits a companion', async ({ page }) => {
-  const errors = await gotoPlay(page);
-  const dropped = await page.evaluate(() => {
+test('wings are hangar gear and stay fitted into the next sector', async ({ page }) => {
+  const errors = await gotoHangar(page);
+  await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play');
-    scene.powerUps.getChildren().forEach((child) => {
-      const sprite = child as unknown as { active: boolean; disableBody: (a: boolean, b: boolean) => void };
-      if (sprite.active) {
-        sprite.disableBody(true, true);
-      }
-    });
-    const spawn = { x: 960, y: 300 };
-    const pickup = scene.powerUps.drop(spawn.x, spawn.y, 'wing', scene.viewFacing);
+    scene.loadout.credits = 5000;
+    scene.buyWing(0);
+  });
+  const fitted = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
     return {
-      ok: Boolean(pickup?.active),
-      spawn,
-      pickup,
-      facing: scene.viewFacing,
       owned: scene.loadout.wings.filter((wing) => wing.owned).length,
-      size: pickup ? { w: (pickup as unknown as { width: number; height: number }).width, h: (pickup as unknown as { width: number; height: number }).height } : null,
+      kinds: scene.dropContext().kinds,
     };
   });
-  expect(dropped).toMatchObject({ ok: true, owned: 0 });
-  expect(dropped.pickup?.kind).toBe('wing');
-  await page.waitForTimeout(500);
-  const drifted = await page.evaluate(() => {
-    const scene = window.__droidBlaster!.scene.getScene('play');
-    const pickup = scene.powerUps.getChildren().find((child) => child.active && child.kind === 'wing');
-    return {
-      pickup,
-      facing: scene.viewFacing,
-      owned: scene.loadout.wings.filter((wing) => wing.owned).length,
+  expect(fitted.owned).toBe(1);
+  expect(fitted.kinds).not.toContain('wing');
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & {
+      debugNextSector?: () => void;
+      completeSector?: () => void;
     };
-  });
-  expect(drifted.pickup).toMatchObject({ active: true, kind: 'wing' });
-  if (drifted.facing === 'up') {
-    expect(drifted.pickup?.y ?? 0).toBeGreaterThan(dropped.spawn?.y ?? 0);
-    expect(drifted.pickup?.x).toBeCloseTo(dropped.spawn?.x ?? 0, 0);
-  } else {
-    expect(drifted.pickup?.x ?? 0).toBeLessThan(dropped.spawn?.x ?? 0);
-    expect(drifted.pickup?.y).toBeCloseTo(dropped.spawn?.y ?? 0, 0);
-  }
-  const collected = await page.evaluate(() => {
-    const scene = window.__droidBlaster!.scene.getScene('play');
-    const pickup = scene.powerUps.getChildren().find((child) => child.active && child.kind === 'wing');
-    if (!pickup) {
-      return { ok: false, owned: 0, drones: 0 };
+    if (scene.debugNextSector) {
+      scene.debugNextSector();
+    } else {
+      scene.completeSector!();
     }
-    scene.collectPowerUp(pickup);
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster?.scene.getScene('play');
+    return scene?.sector === 2 && scene.overlayKind === 'story';
+  });
+  const carried = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
     return {
-      ok: true,
-      owned: scene.loadout.wings.filter((wing) => wing.owned).length,
-      drones: scene.wings.liveCount(),
+      sector: scene.sector,
+      owned: scene.loadout.wings.map((wing) => ({ owned: wing.owned, gun: wing.gun })),
+      kinds: scene.dropContext().kinds,
     };
   });
-  expect(collected).toEqual({ ok: true, owned: 1, drones: 1 });
+  expect(carried.sector).toBe(2);
+  expect(carried.owned[0]).toEqual({ owned: true, gun: 0 });
+  expect(carried.kinds).not.toContain('wing');
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -909,7 +896,7 @@ test('powerups that would not upgrade the ship are not dropped', async ({ page }
   });
   expect(sampled.none).toEqual([]);
   expect(sampled.blocked).toEqual([]);
-  expect(sampled.open.sort()).toEqual(['heart', 'rapid', 'shield', 'spread', 'wing'].sort());
+  expect(sampled.open.sort()).toEqual(['heart', 'rapid', 'shield', 'spread'].sort());
   expect(crashLines(errors)).toEqual([]);
 });
 
