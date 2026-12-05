@@ -8,7 +8,7 @@ Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cube
 
 The game opens on a splash with **PLAY**, **HOW TO PLAY**, **SETTINGS**, and **CREDITS**. HOW TO PLAY lists the controls, each drop icon, and hangar upgrades. Pause and game over have the same item. Music and sound volume save in the browser. Stage music is Juhani Junkala's Retro Game Music Pack (CC0): title on the splash, then a different loop per sector. CREDITS lists it. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO PLAY, and TITLE. Esc or P pauses a run and stops the music until you resume.
 
-Playtester **DEBUG** is compile-time only: it appears in `npm run dev` (port **5173**) and is compiled out of `npm run build` / `npm run preview` (port **4173**) and native packages. There is no URL or Settings override — if you still see DEBUG, you are on the Vite DEV server, not the preview build. When present, the splash shows a **DEBUG** item (Credits stays last) that jumps to any sector briefing and unlocks every data cube through that sector so you can read those dialogs from hangar **DATA**. Pause offers **SKIP TO BOSS**, **NEXT SECTOR**, and **GOLD 1000**.
+Playtester **DEBUG** is compile-time only. Both `npm run dev` and `npm run preview` use **http://localhost:5173** — stop one before starting the other. DEV includes DEBUG; a production preview (`npm run build && npm run preview`) does not. Hard-refresh after switching. When present, the splash shows a **DEBUG** item (Credits stays last) that jumps to any sector briefing and unlocks every data cube through that sector so you can read those dialogs from hangar **DATA**. Pause offers **SKIP TO BOSS**, **NEXT SECTOR**, and **GOLD 1000**.
 
 A toggles the fight between a left-to-right side-scroller and a bottom-to-top vertical shmup. Play freezes and the field squashes, then ship, shots, enemies, and the starfield all face the new forward. Arrow keys still move on screen. HUD hearts do not rotate. The splash ship turns the same way. Settings still uses A and D for volume.
 
@@ -124,11 +124,12 @@ npm run dev
 npm test
 ```
 
-Open the URL Vite prints. The game is locked to port **5173**. If startup says the port is in use, kill the old Vite (`lsof -iTCP:5173 -sTCP:LISTEN`) and run `npm run dev` again. After a pull, hard-refresh the tab (or close it and reopen) so you are not on a half-hot-reloaded session — that is what usually throws Vite's `Failed to send error ... reading 'send'` overlay.
+Open **http://localhost:5173**. If startup says the port is in use, stop the other Vite (`pkill -f vite` or `lsof -iTCP:5173 -sTCP:LISTEN`) and try again. After a pull, hard-refresh the tab so you are not on a half-hot-reloaded session.
 
-Production check:
+Production check (same port; stop DEV first):
 
 ```bash
+pkill -f vite || true
 npm run build
 npm run preview
 ```

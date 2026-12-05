@@ -14,6 +14,12 @@ export default defineConfig({
       ignored: ['**/android/**', '**/ios/**', '**/dist/**'],
     },
   },
+  // Same URL as DEV so playtesting does not bounce between ports.
+  preview: {
+    host: true,
+    port: 5173,
+    strictPort: true,
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
