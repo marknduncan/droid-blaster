@@ -996,7 +996,7 @@ export class PlayScene extends Phaser.Scene {
       items.push(
         { id: 'boss', text: () => 'SKIP TO BOSS', activate: () => this.debugSkipToBoss() },
         { id: 'next', text: () => 'NEXT SECTOR', activate: () => this.debugNextSector() },
-        { id: 'gold', text: () => `GOLD +${DEBUG_GOLD}`, activate: () => this.debugAddGold() },
+        { id: 'gold', text: () => `GOLD ${DEBUG_GOLD}`, activate: () => this.debugAddGold() },
       );
     }
     items.push({ id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() });

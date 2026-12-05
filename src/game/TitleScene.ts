@@ -265,7 +265,7 @@ export class TitleScene extends Phaser.Scene {
     this.creditLabels.forEach((label) => label.setVisible(false));
     this.howToMenu.setVisible(false);
     this.creditsMenu.setVisible(false);
-    this.debugMenu.setVisible(false);
+    this.debugMenu?.setVisible(false);
   }
 
   private showMain() {

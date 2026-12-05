@@ -124,7 +124,7 @@ npm run dev
 npm test
 ```
 
-Open the URL Vite prints. The game is on port **5173** (Local and Network). If that page looks old, another Vite is still holding 5173 and a new `npm run dev` may have moved to 5174. Stop every Vite, `git pull`, then `npm run dev` again so 5173 is the current tree.
+Open the URL Vite prints. The game is locked to port **5173**. If startup says the port is in use, kill the old Vite (`lsof -iTCP:5173 -sTCP:LISTEN`) and run `npm run dev` again. After a pull, hard-refresh the tab (or close it and reopen) so you are not on a half-hot-reloaded session — that is what usually throws Vite's `Failed to send error ... reading 'send'` overlay.
 
 Production check:
 
