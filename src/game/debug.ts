@@ -1,6 +1,11 @@
 const STORAGE_KEY = 'antares-debug';
 
-/** Playtester gate. `?debug=1` sticks; `?debug=0` clears. Local Vite also enables it. */
+/**
+ * Playtester gate.
+ * - `?debug=1` sticks on
+ * - `?debug=0` sticks off (even under `npm run dev`)
+ * - unset: on in Vite DEV, off in production / preview builds
+ */
 export function syncDebugFromUrl(): boolean {
   try {
     const flag = new URLSearchParams(window.location.search).get('debug');
@@ -13,29 +18,29 @@ export function syncDebugFromUrl(): boolean {
       return false;
     }
   } catch {
-    // Private mode still allows the DEV path below.
+    // Private mode still allows the DEV default below.
   }
   return isDebugEnabled();
 }
 
 export function isDebugEnabled(): boolean {
-  if (import.meta.env.DEV) {
-    return true;
-  }
   try {
-    return localStorage.getItem(STORAGE_KEY) === '1';
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === '1') {
+      return true;
+    }
+    if (stored === '0') {
+      return false;
+    }
   } catch {
-    return false;
+    // Fall through to the build default.
   }
+  return Boolean(import.meta.env.DEV);
 }
 
 export function setDebugEnabled(on: boolean): void {
   try {
-    if (on) {
-      localStorage.setItem(STORAGE_KEY, '1');
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
+    localStorage.setItem(STORAGE_KEY, on ? '1' : '0');
   } catch {
     // In-memory menus still refresh from isDebugEnabled() callers.
   }

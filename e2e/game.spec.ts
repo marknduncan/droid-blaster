@@ -222,39 +222,44 @@ test('boots to the splash instead of a run', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
-test('settings can turn debug on for a production-style flag', async ({ page }) => {
+test('stored debug=0 hides DEBUG and settings can turn it back on', async ({ page }) => {
   const errors = await gotoTitle(page);
-  const before = await page.evaluate(() => {
-    localStorage.removeItem('antares-debug');
+  const off = await page.evaluate(() => {
+    localStorage.setItem('antares-debug', '0');
     const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
-      showSettings: () => void;
-      settingsMenu: { selectedId: () => string; handleAction: (action: string) => boolean };
-      screen: string;
-    };
-    scene.showSettings();
-    return scene.screen;
-  });
-  expect(before).toBe('settings');
-  await page.evaluate(() => {
-    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
-      settingsMenu: { handleAction: (action: string) => boolean };
       showMain: () => void;
       mainItems: () => { id: string }[];
     };
+    scene.showMain();
+    return scene.mainItems().map((item) => item.id);
+  });
+  expect(off).not.toContain('debug');
+  expect(off.at(-1)).toBe('credits');
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      showSettings: () => void;
+      settingsMenu: { handleAction: (action: string) => boolean };
+      showMain: () => void;
+    };
+    scene.showSettings();
     // MUSIC -> SOUND -> DEBUG
     scene.settingsMenu.handleAction('down');
     scene.settingsMenu.handleAction('down');
     scene.settingsMenu.handleAction('ok');
     scene.showMain();
   });
-  const ids = await page.evaluate(() => {
+  const on = await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
       mainItems: () => { id: string }[];
     };
-    return scene.mainItems().map((item) => item.id);
+    return {
+      ids: scene.mainItems().map((item) => item.id),
+      stored: localStorage.getItem('antares-debug'),
+    };
   });
-  expect(ids).toContain('debug');
-  expect(ids.at(-1)).toBe('credits');
+  expect(on.stored).toBe('1');
+  expect(on.ids).toContain('debug');
+  expect(on.ids.at(-1)).toBe('credits');
   expect(crashLines(errors)).toEqual([]);
 });
 

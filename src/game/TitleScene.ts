@@ -304,12 +304,6 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private nudgeDebug() {
-    if (import.meta.env.DEV) {
-      // Local Vite always keeps DEBUG on; flipping the flag is for preview/native.
-      setDebugEnabled(true);
-      this.settingsMenu.refresh();
-      return;
-    }
     setDebugEnabled(!isDebugEnabled());
     this.settingsMenu.refresh();
   }

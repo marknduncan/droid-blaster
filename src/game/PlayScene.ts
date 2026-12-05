@@ -1733,11 +1733,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private nudgeDebug() {
-    if (import.meta.env.DEV) {
-      setDebugEnabled(true);
-    } else {
-      setDebugEnabled(!isDebugEnabled());
-    }
+    setDebugEnabled(!isDebugEnabled());
     this.settingsMenu.refresh();
   }
 
