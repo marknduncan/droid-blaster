@@ -246,8 +246,13 @@ export function buildDataCube(frame: number): TrixelVolume {
     // (The old cream face hid the core, which is why the pickup read as flat grey.)
     v.fill(2, 2, 2, 3, 3, 3, ID.gold);
     v.fill(2, 2, 5, 3, 3, 1, ID.glass);
+    // Gold sits on the near tip so the east bake cannot cover it with glass.
     v.set(3, 3, 5, ID.gold);
-    v.set(3, 3, 6, frame === 1 ? ID.glass : ID.gold);
+    v.set(3, 3, 6, ID.gold);
+    // Tiny cream blink on a window corner — pulse without erasing the jewel.
+    if (frame === 1) {
+        v.set(4, 4, 5, ID.cream);
+    }
     return v;
 }
 
