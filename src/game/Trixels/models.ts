@@ -234,16 +234,24 @@ export function buildShieldPickup(frame: number): TrixelVolume {
     return v;
 }
 
-/** Cream data cube with a glass core. Drifts along the shot axis until you fly into it. */
+/** Cream archive cube with a centered glass jewel. Drifts along the shot axis until you fly into it. */
 export function buildDataCube(frame: number): TrixelVolume {
     const v = new TrixelVolume(7, 7, 7);
     v.fill(1, 1, 1, 5, 5, 5, ID.cream);
-    v.fill(2, 2, 2, 3, 3, 3, frame === 1 ? ID.glass : ID.gold);
     v.fill(0, 1, 1, 1, 5, 5, ID.metal);
     v.fill(6, 1, 1, 1, 5, 5, ID.metal);
     v.fill(1, 0, 1, 5, 1, 5, ID.metal);
     v.fill(1, 6, 1, 5, 1, 5, ID.metal);
-    v.set(3, 3, 6, ID.cream);
+    // Open a centered glass window on the near face so color shows in east view
+    // (and in How To / DATA icons). The old cream face hid the core completely.
+    v.fill(2, 2, 2, 3, 3, 3, ID.gold);
+    v.fill(2, 2, 5, 3, 3, 1, ID.glass);
+    // Gold jewel on the tip so it stays visible at How To scale.
+    v.fill(3, 3, 5, 1, 1, 2, ID.gold);
+    if (frame === 1) {
+        v.set(2, 2, 5, ID.cream);
+        v.set(4, 4, 5, ID.cream);
+    }
     return v;
 }
 

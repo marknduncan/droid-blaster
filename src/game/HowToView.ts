@@ -15,8 +15,10 @@ export class HowToView {
     });
     y += 10;
     HOW_TO_DROPS.forEach((drop) => {
+      // Drop art is baked as a short spritesheet; pin frame 0 so How To
+      // does not stretch the whole strip (__BASE) into one busted icon.
       const icon = scene.add
-        .image(width / 2 - 210, y, drop.icon)
+        .image(width / 2 - 210, y, drop.icon, 0)
         .setOrigin(0.5)
         .setScale(0.85)
         .setDepth(202)
