@@ -5,11 +5,11 @@ export function syncDebugFromUrl(): boolean {
   try {
     const flag = new URLSearchParams(window.location.search).get('debug');
     if (flag === '1' || flag === 'true') {
-      localStorage.setItem(STORAGE_KEY, '1');
+      setDebugEnabled(true);
       return true;
     }
     if (flag === '0' || flag === 'false') {
-      localStorage.removeItem(STORAGE_KEY);
+      setDebugEnabled(false);
       return false;
     }
   } catch {
@@ -39,6 +39,10 @@ export function setDebugEnabled(on: boolean): void {
   } catch {
     // In-memory menus still refresh from isDebugEnabled() callers.
   }
+}
+
+export function debugLabel(): string {
+  return isDebugEnabled() ? 'ON' : 'OFF';
 }
 
 export const DEBUG_GOLD = 1000;

@@ -222,6 +222,42 @@ test('boots to the splash instead of a run', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('settings can turn debug on for a production-style flag', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  const before = await page.evaluate(() => {
+    localStorage.removeItem('antares-debug');
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      showSettings: () => void;
+      settingsMenu: { selectedId: () => string; handleAction: (action: string) => boolean };
+      screen: string;
+    };
+    scene.showSettings();
+    return scene.screen;
+  });
+  expect(before).toBe('settings');
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      settingsMenu: { handleAction: (action: string) => boolean };
+      showMain: () => void;
+      mainItems: () => { id: string }[];
+    };
+    // MUSIC -> SOUND -> DEBUG
+    scene.settingsMenu.handleAction('down');
+    scene.settingsMenu.handleAction('down');
+    scene.settingsMenu.handleAction('ok');
+    scene.showMain();
+  });
+  const ids = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      mainItems: () => { id: string }[];
+    };
+    return scene.mainItems().map((item) => item.id);
+  });
+  expect(ids).toContain('debug');
+  expect(ids.at(-1)).toBe('credits');
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('debug keeps credits last and can open a later sector briefing', async ({ page }) => {
   const errors = await gotoTitle(page);
   const menu = await page.evaluate(() => {

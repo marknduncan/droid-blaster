@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
-import { DEBUG_GOLD, isDebugEnabled, syncDebugFromUrl } from './debug';
+import { DEBUG_GOLD, debugLabel, isDebugEnabled, setDebugEnabled, syncDebugFromUrl } from './debug';
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, DataCubeDef, isLastSector, RETURN_TO_PORT, SECTORS, sectorById, slotsFor } from './campaign';
 import { Enemy, IncomingShot, threatRank } from './Enemy';
@@ -1717,8 +1717,23 @@ export class PlayScene extends Phaser.Scene {
         activate: () => this.nudgeVolume('sfx', 1),
         adjust: (direction: -1 | 1) => this.nudgeVolume('sfx', direction),
       },
+      {
+        id: 'debug',
+        text: () => `DEBUG  ${debugLabel()}`,
+        activate: () => this.nudgeDebug(),
+        adjust: () => this.nudgeDebug(),
+      },
       { id: 'back', text: () => 'BACK', activate: () => this.openPause() },
     ];
+  }
+
+  private nudgeDebug() {
+    if (import.meta.env.DEV) {
+      setDebugEnabled(true);
+    } else {
+      setDebugEnabled(!isDebugEnabled());
+    }
+    this.settingsMenu.refresh();
   }
 
   private nudgeVolume(bus: 'music' | 'sfx', direction: -1 | 1) {
