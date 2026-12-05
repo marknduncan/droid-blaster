@@ -273,9 +273,9 @@ test('debug keeps credits last and can open a later sector briefing', async ({ p
   expect(menu.ids).toContain('debug');
   await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
-      startPlay: (sector?: number) => void;
+      startPlay: (sector?: number, unlockCubes?: boolean) => void;
     };
-    scene.startPlay(3);
+    scene.startPlay(3, true);
   });
   await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('play'));
   await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
@@ -285,9 +285,15 @@ test('debug keeps credits last and can open a later sector briefing', async ({ p
       sector: scene.sector,
       phase: scene.storyPhase,
       title: scene.story.title.image.texture.key.replace(/^px:[^:]+:[^:]+:/, ''),
+      cubes: [...scene.collectedCubes],
+      unread: scene.unreadCubes.length,
     };
   });
-  expect(jump).toEqual({ sector: 3, phase: 'brief', title: 'GLASS RELAY' });
+  expect(jump.sector).toBe(3);
+  expect(jump.phase).toBe('brief');
+  expect(jump.title).toBe('GLASS RELAY');
+  expect(jump.cubes).toEqual(['keel-yard', 'keel-warden', 'foundry-heat', 'foundry-smelter', 'glass-memo', 'glass-knight']);
+  expect(jump.unread).toBe(6);
   expect(crashLines(errors)).toEqual([]);
 });
 

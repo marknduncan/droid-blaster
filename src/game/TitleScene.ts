@@ -184,12 +184,12 @@ export class TitleScene extends Phaser.Scene {
     this.thruster.setAngle(angle);
   }
 
-  private startPlay(sector = 1) {
+  private startPlay(sector = 1, unlockCubes = false) {
     if (this.turning) {
       return;
     }
     unlockAudio(this);
-    this.scene.start('play', { sector });
+    this.scene.start('play', { sector, unlockCubes });
   }
 
   private mainItems() {
@@ -219,7 +219,7 @@ export class TitleScene extends Phaser.Scene {
       ...SECTORS.map((sector) => ({
         id: `sector-${sector.id}`,
         text: () => sector.name,
-        activate: () => this.startPlay(sector.id),
+        activate: () => this.startPlay(sector.id, true),
       })),
       { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
     ]);

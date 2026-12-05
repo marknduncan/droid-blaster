@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
 import { DEBUG_GOLD, debugLabel, isDebugEnabled, setDebugEnabled, syncDebugFromUrl } from './debug';
 import { captureMenuKeys } from './keys';
-import { cubeById, cubeForWave, DataCubeDef, isLastSector, RETURN_TO_PORT, SECTORS, sectorById, slotsFor } from './campaign';
+import { cubeById, cubeForWave, cubesThroughSector, DataCubeDef, isLastSector, RETURN_TO_PORT, SECTORS, sectorById, slotsFor } from './campaign';
 import { Enemy, IncomingShot, threatRank } from './Enemy';
 import { GAME_TITLE, HOW_TO_TITLE } from './brand';
 import { HangarTab, HangarView, hangarPreviewFromLoadout } from './HangarView';
@@ -133,6 +133,7 @@ export class PlayScene extends Phaser.Scene {
   private shieldRechargeAt = 0;
   sector = 1;
   private bootSector = 1;
+  private bootUnlockCubes = false;
   waveIndex = 0;
   musicKey = 'overview';
   musicPlaying = false;
@@ -162,9 +163,10 @@ export class PlayScene extends Phaser.Scene {
     super('play');
   }
 
-  init(data?: { sector?: number }) {
+  init(data?: { sector?: number; unlockCubes?: boolean }) {
     const sector = Number(data?.sector ?? 1);
     this.bootSector = Number.isFinite(sector) ? Math.max(1, Math.min(SECTORS.length, Math.floor(sector))) : 1;
+    this.bootUnlockCubes = Boolean(data?.unlockCubes);
   }
 
   preload() {
@@ -259,7 +261,7 @@ export class PlayScene extends Phaser.Scene {
 
     captureMenuKeys(this);
     syncDebugFromUrl();
-    this.startRun({ sector: this.bootSector });
+    this.startRun({ sector: this.bootSector, unlockCubes: this.bootUnlockCubes });
     this.input.keyboard?.on('keydown', this.onMenuKey, this);
     this.input.keyboard?.on('keydown-A', this.onTurnKey, this);
     this.input.keyboard?.on('keyup-A', this.onTurnKeyUp, this);
@@ -303,7 +305,7 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private startRun(options?: { sector?: number }) {
+  private startRun(options?: { sector?: number; unlockCubes?: boolean }) {
     this.mode = 'play';
     this.score = 0;
     this.sector = Math.max(1, Math.min(SECTORS.length, Math.floor(options?.sector ?? 1)));
@@ -333,6 +335,9 @@ export class PlayScene extends Phaser.Scene {
     this.archiveFrom = 'hangar';
     this.shieldHp = 0;
     this.shieldRechargeAt = 0;
+    if (options?.unlockCubes) {
+      this.grantDebugCubesThrough(this.sector);
+    }
     this.syncGoldHud();
     this.playHeading = currentHeading();
     this.viewFacing = this.playHeading;
@@ -346,6 +351,17 @@ export class PlayScene extends Phaser.Scene {
     this.cueMusic();
     this.applySky();
     this.openStory('brief');
+  }
+
+  private grantDebugCubesThrough(sectorId: number) {
+    for (const cube of cubesThroughSector(sectorId)) {
+      if (!this.collectedCubes.includes(cube.id)) {
+        this.collectedCubes.push(cube.id);
+      }
+      if (!this.unreadCubes.includes(cube.id)) {
+        this.unreadCubes.push(cube.id);
+      }
+    }
   }
 
   private spawnWave() {
@@ -1025,6 +1041,9 @@ export class PlayScene extends Phaser.Scene {
     this.banner.setVisible(false);
     this.closeMenus();
     this.completeSector();
+    if (this.mode !== 'over' && this.overlayKind === 'story') {
+      this.grantDebugCubesThrough(this.sector);
+    }
   }
 
   debugAddGold() {

@@ -201,6 +201,12 @@ export function cubeById(id: string): DataCubeDef | undefined {
   return undefined;
 }
 
+/** Cubes from sector 1 through `sectorId`, for debug archive jumps. */
+export function cubesThroughSector(sectorId: number): DataCubeDef[] {
+  const end = Math.max(1, Math.min(SECTORS.length, Math.floor(sectorId)));
+  return SECTORS.filter((sector) => sector.id <= end).flatMap((sector) => sector.cubes);
+}
+
 export function slotsFor(count: number, formation: Formation): Slot[] {
   if (formation === 'boss' || count <= 1) {
     return [{ across: 0.5, depth: 0.7 }];
