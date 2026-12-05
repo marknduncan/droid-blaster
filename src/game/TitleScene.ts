@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { CREDITS_LINES, GAME_TITLE, HOW_TO_TITLE } from './brand';
+import { isDebugEnabled, syncDebugFromUrl } from './debug';
+import { SECTORS } from './campaign';
 import { HowToView } from './HowToView';
 import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
@@ -24,7 +26,8 @@ export class TitleScene extends Phaser.Scene {
   private thruster!: Phaser.GameObjects.Sprite;
   private mainMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
-  private screen: 'main' | 'settings' | 'howto' | 'credits' = 'main';
+  private screen: 'main' | 'settings' | 'howto' | 'credits' | 'debug' = 'main';
+  private debugMenu!: PixelMenu;
   private howTo!: HowToView;
   private creditLabels: PixelLabel[] = [];
   private howToMenu!: PixelMenu;
@@ -72,12 +75,7 @@ export class TitleScene extends Phaser.Scene {
     this.overlayTitle.image.setOrigin(0.5, 0);
     this.overlayTitle.setVisible(false);
 
-    this.mainMenu = new PixelMenu(this, width / 2 - 90, 292, [
-      { id: 'play', text: () => 'PLAY', activate: () => this.startPlay() },
-      { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.showHowTo() },
-      { id: 'settings', text: () => 'SETTINGS', activate: () => this.showSettings() },
-      { id: 'credits', text: () => 'CREDITS', activate: () => this.showCredits() },
-    ]);
+    this.mainMenu = new PixelMenu(this, width / 2 - 90, 292, []);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, 300, this.settingsItems());
     this.settingsMenu.setVisible(false);
     this.howTo = new HowToView(this);
@@ -95,7 +93,11 @@ export class TitleScene extends Phaser.Scene {
       { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
     ]);
     this.creditsMenu.setVisible(false);
+    this.debugMenu = new PixelMenu(this, width / 2 - 110, 250, []);
+    this.debugMenu.setVisible(false);
 
+    syncDebugFromUrl();
+    this.mainMenu.setItems(this.mainItems());
     captureMenuKeys(this);
     this.input.keyboard?.on('keydown', this.onKey, this);
     this.input.once('pointerdown', () => {
@@ -140,7 +142,9 @@ export class TitleScene extends Phaser.Scene {
           ? this.settingsMenu
           : this.screen === 'credits'
             ? this.creditsMenu
-            : this.howToMenu;
+            : this.screen === 'debug'
+              ? this.debugMenu
+              : this.howToMenu;
     menu.handleKey(event);
   }
 
@@ -180,12 +184,46 @@ export class TitleScene extends Phaser.Scene {
     this.thruster.setAngle(angle);
   }
 
-  private startPlay() {
+  private startPlay(sector = 1) {
     if (this.turning) {
       return;
     }
     unlockAudio(this);
-    this.scene.start('play');
+    this.scene.start('play', { sector });
+  }
+
+  private mainItems() {
+    const items = [
+      { id: 'play', text: () => 'PLAY', activate: () => this.startPlay() },
+      { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.showHowTo() },
+      { id: 'settings', text: () => 'SETTINGS', activate: () => this.showSettings() },
+    ];
+    if (isDebugEnabled()) {
+      items.push({ id: 'debug', text: () => 'DEBUG', activate: () => this.showDebug() });
+    }
+    items.push({ id: 'credits', text: () => 'CREDITS', activate: () => this.showCredits() });
+    return items;
+  }
+
+  private showDebug() {
+    this.screen = 'debug';
+    this.mainMenu.setVisible(false);
+    this.settingsMenu.setVisible(false);
+    this.hidePages();
+    this.ship.setVisible(false);
+    this.thruster.setVisible(false);
+    this.gameTitle.setVisible(false);
+    this.overlayTitle.setText('DEBUG');
+    this.overlayTitle.setVisible(true);
+    this.debugMenu.setItems([
+      ...SECTORS.map((sector) => ({
+        id: `sector-${sector.id}`,
+        text: () => sector.name,
+        activate: () => this.startPlay(sector.id),
+      })),
+      { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
+    ]);
+    this.debugMenu.setVisible(true);
   }
 
   private showSettings() {
@@ -227,6 +265,7 @@ export class TitleScene extends Phaser.Scene {
     this.creditLabels.forEach((label) => label.setVisible(false));
     this.howToMenu.setVisible(false);
     this.creditsMenu.setVisible(false);
+    this.debugMenu.setVisible(false);
   }
 
   private showMain() {
@@ -236,6 +275,7 @@ export class TitleScene extends Phaser.Scene {
     this.gameTitle.setVisible(true);
     this.ship.setVisible(true);
     this.thruster.setVisible(true);
+    this.mainMenu.setItems(this.mainItems());
     this.mainMenu.setVisible(true);
   }
 

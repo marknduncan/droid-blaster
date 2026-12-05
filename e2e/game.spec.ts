@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GAME_TITLE } from '../src/game/brand';
+import { DEBUG_GOLD } from '../src/game/debug';
 import { RETURN_TO_PORT, SECTORS } from '../src/game/campaign';
 import { SOURCES, type StoryPage, wrapStory } from '../src/game/story';
 import { layoutText } from '../src/game/Trixels/font';
@@ -218,6 +219,77 @@ test('boots to the splash instead of a run', async ({ page }) => {
     play: window.__droidBlaster!.scene.isActive('play'),
   }));
   expect(boot).toEqual({ title: 'ANTARES', play: false });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('debug keeps credits last and can open a later sector briefing', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  const menu = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      mainItems: () => { id: string }[];
+      showDebug: () => void;
+      startPlay: (sector?: number) => void;
+      screen: string;
+    };
+    return { ids: scene.mainItems().map((item) => item.id), screen: scene.screen };
+  });
+  expect(menu.ids.at(-1)).toBe('credits');
+  expect(menu.ids).toContain('debug');
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      startPlay: (sector?: number) => void;
+    };
+    scene.startPlay(3);
+  });
+  await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('play'));
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'story');
+  const jump = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return {
+      sector: scene.sector,
+      phase: scene.storyPhase,
+      title: scene.story.title.image.texture.key.replace(/^px:[^:]+:[^:]+:/, ''),
+    };
+  });
+  expect(jump).toEqual({ sector: 3, phase: 'brief', title: 'GLASS RELAY' });
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('debug pause helpers skip to the boss and grant gold', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const before = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return { credits: scene.loadout.credits, wave: scene.waveIndex, sector: scene.sector };
+  });
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & {
+      debugAddGold: () => void;
+      debugSkipToBoss: () => void;
+      openPause: () => void;
+    };
+    scene.debugAddGold();
+    scene.debugSkipToBoss();
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster?.scene.getScene('play');
+    return scene?.overlayKind === 'none' && scene.waveIndex === 5;
+  });
+  const after = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    const boss = scene.enemies.getChildren().find((enemy) => enemy.active);
+    return {
+      credits: scene.loadout.credits,
+      wave: scene.waveIndex,
+      sector: scene.sector,
+      boss: boss?.kind,
+      live: scene.enemies.getChildren().filter((enemy) => enemy.active).length,
+    };
+  });
+  expect(after.credits).toBe(before.credits + DEBUG_GOLD);
+  expect(after.wave).toBe(5);
+  expect(after.sector).toBe(before.sector);
+  expect(after.live).toBe(1);
+  expect(after.boss).toBe(SECTORS[before.sector - 1].waves[5].ships[0]);
   expect(crashLines(errors)).toEqual([]);
 });
 

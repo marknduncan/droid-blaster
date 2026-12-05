@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
+import { DEBUG_GOLD, isDebugEnabled, syncDebugFromUrl } from './debug';
 import { captureMenuKeys } from './keys';
-import { cubeById, cubeForWave, DataCubeDef, isLastSector, RETURN_TO_PORT, sectorById, slotsFor } from './campaign';
+import { cubeById, cubeForWave, DataCubeDef, isLastSector, RETURN_TO_PORT, SECTORS, sectorById, slotsFor } from './campaign';
 import { Enemy, IncomingShot, threatRank } from './Enemy';
 import { GAME_TITLE, HOW_TO_TITLE } from './brand';
 import { HangarTab, HangarView, hangarPreviewFromLoadout } from './HangarView';
@@ -131,6 +132,7 @@ export class PlayScene extends Phaser.Scene {
   shieldHp = 0;
   private shieldRechargeAt = 0;
   sector = 1;
+  private bootSector = 1;
   waveIndex = 0;
   musicKey = 'overview';
   musicPlaying = false;
@@ -158,6 +160,11 @@ export class PlayScene extends Phaser.Scene {
 
   constructor() {
     super('play');
+  }
+
+  init(data?: { sector?: number }) {
+    const sector = Number(data?.sector ?? 1);
+    this.bootSector = Number.isFinite(sector) ? Math.max(1, Math.min(SECTORS.length, Math.floor(sector))) : 1;
   }
 
   preload() {
@@ -251,7 +258,8 @@ export class PlayScene extends Phaser.Scene {
     this.cursorKeys = this.input.keyboard!.createCursorKeys();
 
     captureMenuKeys(this);
-    this.startRun();
+    syncDebugFromUrl();
+    this.startRun({ sector: this.bootSector });
     this.input.keyboard?.on('keydown', this.onMenuKey, this);
     this.input.keyboard?.on('keydown-A', this.onTurnKey, this);
     this.input.keyboard?.on('keyup-A', this.onTurnKeyUp, this);
@@ -295,11 +303,11 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private startRun() {
+  private startRun(options?: { sector?: number }) {
     this.mode = 'play';
     this.score = 0;
-    this.level = 1;
-    this.sector = 1;
+    this.sector = Math.max(1, Math.min(SECTORS.length, Math.floor(options?.sector ?? 1)));
+    this.level = this.sector;
     this.waveIndex = 0;
     this.hp = HEART_START_HP;
     this.heartCount = HEART_START_COUNT;
@@ -870,12 +878,7 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle = new PixelLabel(this, width / 2, height / 2 - 120, 'PAUSED', 4);
     this.pauseTitle.image.setOrigin(0.5).setDepth(202);
     this.pauseTitle.setVisible(false);
-    this.pauseMenu = new PixelMenu(this, width / 2 - 90, height / 2 - 40, [
-      { id: 'resume', text: () => 'RESUME', activate: () => this.resumePlay() },
-      { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.openHowTo('pause') },
-      { id: 'settings', text: () => 'SETTINGS', activate: () => this.openSettings() },
-      { id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() },
-    ]);
+    this.pauseMenu = new PixelMenu(this, width / 2 - 90, height / 2 - 40, []);
     this.pauseMenu.setVisible(false);
     this.settingsMenu = new PixelMenu(this, width / 2 - 110, height / 2 - 20, this.settingsItems());
     this.settingsMenu.setVisible(false);
@@ -979,7 +982,57 @@ export class PlayScene extends Phaser.Scene {
     this.pauseTitle.setText('PAUSED');
     this.pauseTitle.setVisible(true);
     this.settingsMenu.setVisible(false);
+    this.pauseMenu.setItems(this.pauseItems());
     this.pauseMenu.setVisible(true);
+  }
+
+  private pauseItems() {
+    const items = [
+      { id: 'resume', text: () => 'RESUME', activate: () => this.resumePlay() },
+      { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.openHowTo('pause') },
+      { id: 'settings', text: () => 'SETTINGS', activate: () => this.openSettings() },
+    ];
+    if (isDebugEnabled()) {
+      items.push(
+        { id: 'boss', text: () => 'SKIP TO BOSS', activate: () => this.debugSkipToBoss() },
+        { id: 'next', text: () => 'NEXT SECTOR', activate: () => this.debugNextSector() },
+        { id: 'gold', text: () => `GOLD +${DEBUG_GOLD}`, activate: () => this.debugAddGold() },
+      );
+    }
+    items.push({ id: 'title', text: () => 'TITLE', activate: () => this.quitToTitle() });
+    return items;
+  }
+
+  debugSkipToBoss() {
+    if (!isDebugEnabled()) {
+      return;
+    }
+    this.waveEvent?.remove(false);
+    this.clearActors();
+    this.banner.setVisible(false);
+    this.closeMenus();
+    this.physics.world.resume();
+    this.startWave(sectorById(this.sector).waves.length - 1);
+    this.cueMusic();
+  }
+
+  debugNextSector() {
+    if (!isDebugEnabled()) {
+      return;
+    }
+    this.waveEvent?.remove(false);
+    this.clearActors();
+    this.banner.setVisible(false);
+    this.closeMenus();
+    this.completeSector();
+  }
+
+  debugAddGold() {
+    if (!isDebugEnabled()) {
+      return;
+    }
+    this.loadout.credits += DEBUG_GOLD;
+    this.syncGoldHud();
   }
 
   private openSettings() {
