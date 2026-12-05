@@ -234,16 +234,21 @@ export function buildShieldPickup(frame: number): TrixelVolume {
     return v;
 }
 
-/** Cream data cube with a glass core. Drifts along the shot axis until you fly into it. */
+/** Cream-framed data cube with a glass face and a pulsing core. Drifts along the shot axis until you fly into it. */
 export function buildDataCube(frame: number): TrixelVolume {
     const v = new TrixelVolume(7, 7, 7);
+    // Cream chassis keeps the archive-crate silhouette.
     v.fill(1, 1, 1, 5, 5, 5, ID.cream);
+    // Cool glass panels on the near/far faces so the pickup reads a blue smidge, not flat grey.
+    v.fill(2, 2, 1, 3, 3, 1, ID.glass);
+    v.fill(2, 2, 5, 3, 3, 1, ID.glass);
+    // Pulsing gold/glass core behind the near panel.
     v.fill(2, 2, 2, 3, 3, 3, frame === 1 ? ID.glass : ID.gold);
     v.fill(0, 1, 1, 1, 5, 5, ID.metal);
     v.fill(6, 1, 1, 1, 5, 5, ID.metal);
     v.fill(1, 0, 1, 5, 1, 5, ID.metal);
     v.fill(1, 6, 1, 5, 1, 5, ID.metal);
-    v.set(3, 3, 6, ID.cream);
+    v.set(3, 3, 6, frame === 1 ? ID.glass : ID.gold);
     return v;
 }
 
