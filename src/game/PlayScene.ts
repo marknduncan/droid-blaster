@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, PICKUP_SFX, playSfx, playStageMusic, preloadGameAudio, STAGE_MUSIC, stopMusic, unlockAudio } from './audio';
-import { DEBUG_GOLD, isDebugEnabled } from './debug';
+import { DEBUG_BUILD, DEBUG_GOLD } from './debug';
 import { captureMenuKeys } from './keys';
 import { cubeById, cubeForWave, cubesThroughSector, DataCubeDef, isLastSector, RETURN_TO_PORT, SECTORS, sectorById, slotsFor } from './campaign';
 import { Enemy, IncomingShot, threatRank } from './Enemy';
@@ -993,7 +993,7 @@ export class PlayScene extends Phaser.Scene {
       { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.openHowTo('pause') },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.openSettings() },
     ];
-    if (isDebugEnabled()) {
+    if (DEBUG_BUILD) {
       items.push(
         { id: 'boss', text: () => 'SKIP TO BOSS', activate: () => this.debugSkipToBoss() },
         { id: 'next', text: () => 'NEXT SECTOR', activate: () => this.debugNextSector() },
@@ -1005,7 +1005,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   debugSkipToBoss() {
-    if (!isDebugEnabled()) {
+    if (!DEBUG_BUILD) {
       return;
     }
     this.waveEvent?.remove(false);
@@ -1018,7 +1018,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   debugNextSector() {
-    if (!isDebugEnabled()) {
+    if (!DEBUG_BUILD) {
       return;
     }
     this.waveEvent?.remove(false);
@@ -1032,7 +1032,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   debugAddGold() {
-    if (!isDebugEnabled()) {
+    if (!DEBUG_BUILD) {
       return;
     }
     this.loadout.credits += DEBUG_GOLD;

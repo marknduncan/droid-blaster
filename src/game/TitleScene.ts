@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
 import { CREDITS_LINES, GAME_TITLE, HOW_TO_TITLE } from './brand';
-import { isDebugEnabled } from './debug';
+import { DEBUG_BUILD } from './debug';
 import { SECTORS } from './campaign';
 import { HowToView } from './HowToView';
 import { captureMenuKeys } from './keys';
@@ -197,7 +197,7 @@ export class TitleScene extends Phaser.Scene {
       { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.showHowTo() },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.showSettings() },
     ];
-    if (isDebugEnabled()) {
+    if (DEBUG_BUILD) {
       items.push({ id: 'debug', text: () => 'DEBUG', activate: () => this.showDebug() });
     }
     items.push({ id: 'credits', text: () => 'CREDITS', activate: () => this.showCredits() });
