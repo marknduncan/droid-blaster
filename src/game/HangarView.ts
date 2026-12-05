@@ -102,7 +102,7 @@ export class HangarView {
       this.previewThruster.play('thrust', true);
       this.refresh();
     } else {
-      this.previewWings.forEach((wing) => wing.setVisible(false));
+      this.hidePreviewWings();
     }
   }
 
@@ -164,11 +164,21 @@ export class HangarView {
     this.previewThruster.setPosition(this.previewShip.x - nose - 10, this.previewShip.y);
     this.previewWings.forEach((wing, slot) => {
       const owned = preview.wings[slot] ?? false;
-      wing.setVisible(owned);
       wing.setPosition(this.previewShip.x - 12, this.previewShip.y + (slot === 0 ? -56 : 56));
       if (owned) {
+        wing.setVisible(true);
         wing.play('wing', true);
+      } else {
+        wing.anims.stop();
+        wing.setVisible(false);
       }
+    });
+  }
+
+  private hidePreviewWings(): void {
+    this.previewWings.forEach((wing) => {
+      wing.anims.stop();
+      wing.setVisible(false);
     });
   }
 
@@ -177,7 +187,7 @@ export class HangarView {
   }
 }
 
-export function hangarPreviewFromLoadout(loadout: Loadout, tab: HangarTab, itemId: string): HangarPreview {
+export function hangarPreviewFromLoadout(loadout: Loadout, _tab: HangarTab, itemId: string): HangarPreview {
   let hull = loadout.hull;
   if (itemId.startsWith('hull-')) {
     const id = itemId.slice(5) as HullId;
@@ -185,12 +195,9 @@ export function hangarPreviewFromLoadout(loadout: Loadout, tab: HangarTab, itemI
       hull = id;
     }
   }
-  const wings = loadout.wings.map((wing, slot) => {
-    if (wing.owned) {
-      return true;
-    }
-    return tab === 'wing' && itemId === `wing-${slot}`;
-  });
+  // Only fitted wings appear on the preview. Unowned slots stay empty so the
+  // hangar never flashes ghost drones that look like live companions.
+  const wings = loadout.wings.map((wing) => wing.owned);
   return { hull, wings };
 }
 

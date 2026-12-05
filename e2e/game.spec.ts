@@ -802,6 +802,34 @@ test('kills drop gold that only credits when collected', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('unowned wing previews do not linger as ghost drones', async ({ page }) => {
+  const errors = await gotoHangar(page);
+  const browsed = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    scene.hangar.setTab('wing');
+    return {
+      owned: scene.loadout.wings.map((wing) => wing.owned),
+      preview: (scene.hangar as unknown as { previewWings: { visible: boolean }[] }).previewWings.map((wing) => wing.visible),
+    };
+  });
+  expect(browsed.owned).toEqual([false, false]);
+  expect(browsed.preview).toEqual([false, false]);
+  await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').flyFromHangar());
+  await page.waitForFunction(() => window.__droidBlaster?.scene.getScene('play')?.overlayKind === 'none');
+  const live = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play');
+    return {
+      drones: scene.wings.liveCount(),
+      preview: (scene.hangar as unknown as { previewWings: { visible: boolean }[] }).previewWings.map((wing) => wing.visible),
+      kinds: scene.dropContext().kinds,
+    };
+  });
+  expect(live.drones).toBe(0);
+  expect(live.preview).toEqual([false, false]);
+  expect(live.kinds).not.toContain('wing');
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('wings are hangar gear and stay fitted into the next sector', async ({ page }) => {
   const errors = await gotoHangar(page);
   await page.evaluate(() => {

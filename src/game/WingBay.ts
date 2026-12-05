@@ -28,9 +28,10 @@ export class WingBay {
     const angle = headingAngle(heading);
     for (let slot = 0; slot < WING_MAX; slot += 1) {
       const sprite = this.sprites[slot];
-      const owned = loadout.wings[slot]?.owned && live;
-      sprite.setVisible(Boolean(owned));
+      const owned = Boolean(loadout.wings[slot]?.owned && live);
       if (!owned) {
+        sprite.anims.stop();
+        sprite.setVisible(false);
         continue;
       }
       const side = slot === 0 ? 1 : -1;
@@ -39,6 +40,7 @@ export class WingBay {
       sprite.x += (tx - sprite.x) * FOLLOW;
       sprite.y += (ty - sprite.y) * FOLLOW;
       sprite.setAngle(angle);
+      sprite.setVisible(true);
       sprite.play('wing', true);
     }
   }
@@ -48,10 +50,16 @@ export class WingBay {
     const perp = { x: -forward.y, y: forward.x };
     for (let slot = 0; slot < WING_MAX; slot += 1) {
       const sprite = this.sprites[slot];
+      const owned = Boolean(loadout.wings[slot]?.owned);
       const side = slot === 0 ? 1 : -1;
       sprite.setPosition(shipX - forward.x * 26 + perp.x * side * 52, shipY - forward.y * 26 + perp.y * side * 52);
       sprite.setAngle(headingAngle(heading));
-      sprite.setVisible(Boolean(loadout.wings[slot]?.owned));
+      if (owned) {
+        sprite.setVisible(true);
+      } else {
+        sprite.anims.stop();
+        sprite.setVisible(false);
+      }
     }
   }
 
@@ -83,7 +91,10 @@ export class WingBay {
   }
 
   hide(): void {
-    this.sprites.forEach((sprite) => sprite.setVisible(false));
+    this.sprites.forEach((sprite) => {
+      sprite.anims.stop();
+      sprite.setVisible(false);
+    });
   }
 
   liveCount(): number {
