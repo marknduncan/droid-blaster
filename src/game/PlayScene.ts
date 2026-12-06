@@ -68,6 +68,7 @@ import {
   cycleInitialChar,
   INITIAL_LENGTH,
   qualifiesForHighScore,
+  refreshHighScores,
   submitHighScore,
 } from './highScores';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
@@ -776,6 +777,14 @@ export class PlayScene extends Phaser.Scene {
     this.overScore.setText(`SCORE ${this.score}`);
     this.overScore.setVisible(true);
     this.overReadyAt = this.time.now + 450;
+    void this.offerHighScoreIfNeeded();
+  }
+
+  private async offerHighScoreIfNeeded() {
+    await refreshHighScores();
+    if (this.mode !== 'over') {
+      return;
+    }
     if (qualifiesForHighScore(this.score)) {
       this.beginInitialsEntry();
     } else {
@@ -844,16 +853,25 @@ export class PlayScene extends Phaser.Scene {
     if (!this.enteringInitials) {
       return;
     }
-    if (save) {
-      submitHighScore(this.initialChars.join(''), this.score);
-    }
     this.enteringInitials = false;
     this.overInitialsPrompt.setVisible(false);
     this.overInitialsText.setVisible(false);
     this.overInitialsHint.setVisible(false);
-    this.overMenu.setVisible(true);
-    this.overReadyAt = this.time.now + 450;
-    this.acceptRestartKey = false;
+    const initials = this.initialChars.join('');
+    const score = this.score;
+    const done = () => {
+      if (this.mode !== 'over') {
+        return;
+      }
+      this.overMenu.setVisible(true);
+      this.overReadyAt = this.time.now + 450;
+      this.acceptRestartKey = false;
+    };
+    if (save) {
+      void submitHighScore(initials, score).then(done, done);
+      return;
+    }
+    done();
   }
 
   private watchRestartKey() {

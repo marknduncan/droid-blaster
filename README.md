@@ -6,7 +6,7 @@ Space shooter. The ship, enemies, shots, and HUD hearts are drawn as trixel cube
 
 ## Play
 
-The game opens on a splash with **PLAY**, **HOW TO PLAY**, **HIGH SCORES**, **SETTINGS**, and **CREDITS**. HOW TO PLAY lists the controls, each drop icon, and hangar upgrades. Pause and game over have the same item. Music, sound volume, and a top-10 high-score board with three-letter initials save in the browser. A qualifying score after game over or a win asks for initials before the usual menu. Stage music is Juhani Junkala's Retro Game Music Pack (CC0): title on the splash, then a different loop per sector. CREDITS lists it. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO PLAY, and TITLE. Esc or P pauses a run and stops the music until you resume.
+The game opens on a splash with **PLAY**, **HOW TO PLAY**, **HIGH SCORES**, **SETTINGS**, and **CREDITS**. HOW TO PLAY lists the controls, each drop icon, and hangar upgrades. Pause and game over have the same item. Music and sound volume save in the browser. The top-10 high-score board with three-letter initials is a shared `scores.json` on the web host, read and written by `scores.php` next to the game files. A qualifying score after game over or a win asks for initials before the usual menu. Stage music is Juhani Junkala's Retro Game Music Pack (CC0): title on the splash, then a different loop per sector. CREDITS lists it. PLAY opens a briefing, then a hangar: spend gold on gun power, spread, a regenerating shield, a gold magnet, or an extra heart, then **FLY**. Data cubes collected in a sector are read from **DATA**. The hangar comes back after each sector boss, not after every wave. Game over offers PLAY AGAIN, HOW TO PLAY, and TITLE. Esc or P pauses a run and stops the music until you resume.
 
 Playtester **DEBUG** is compile-time only. Both `npm run dev` and `npm run preview` use **http://localhost:5173** — stop one before starting the other. DEV serves live source (DEBUG on). `npm run preview` rebuilds `dist/` from that same source first, then serves it without DEBUG. Hard-refresh after switching. When present, the splash shows a **DEBUG** item (Credits stays last) that jumps to any sector briefing and unlocks every data cube through that sector so you can read those dialogs from hangar **DATA**. Pause offers **SKIP TO BOSS**, **NEXT SECTOR**, and **GOLD 1000**.
 
@@ -142,7 +142,7 @@ The Vite `base` is already `./`, so the build can live in a subfolder. From this
 npm run publish:site
 ```
 
-That rebuilds and rsyncs `dist/` into `~/Herd/markduncan.me/public/antares/` (override with `ANTARES_SITE_PUBLIC`). Laravel serves that folder as static files at **`/antares/`**.
+That rebuilds and rsyncs `dist/` into `~/Herd/markduncan.me/public/antares/` (override with `ANTARES_SITE_PUBLIC`), keeping any existing `scores.json`. Laravel/Herd serves that folder at **`/antares/`**. High scores use `/antares/scores.php` → `scores.json`.
 
 Then add the tab once in Statamic: **Content → Navigation → Main Navigation → Add link**, title `ANTARES`, URL `/antares/`. Or append to `content/trees/navigation/main_nav.yaml` (same pattern as the footer PDF link):
 

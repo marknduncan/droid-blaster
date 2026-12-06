@@ -642,59 +642,62 @@ test('credits is on the splash', async ({ page }) => {
 });
 
 test('high scores are on the splash and keep initials', async ({ page }) => {
+  await page.route('**/scores.php', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ initials: 'MDN', score: 4242 }]),
+    });
+  });
   const errors = await gotoTitle(page);
-  const shown = await page.evaluate(() => {
-    localStorage.setItem('droid-blaster-high-scores', JSON.stringify([{ initials: 'MDN', score: 4242 }]));
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as { showScores: () => void };
+    scene.showScores();
+  });
+  await page.waitForFunction(() => {
     const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
-      showScores: () => void;
       screen?: string;
       scoreLabels: { image: { visible: boolean; texture: { key: string } } }[];
     };
-    scene.showScores();
-    return {
-      screen: scene.screen,
-      top: scene.scoreLabels[0]?.image.texture.key,
-      visible: scene.scoreLabels[0]?.image.visible,
-    };
+    const top = scene.scoreLabels[0]?.image.texture.key ?? '';
+    return scene.screen === 'scores' && top.includes('MDN') && top.includes('4242');
   });
-  expect(shown.screen).toBe('scores');
-  expect(shown.visible).toBe(true);
-  expect(shown.top).toContain('MDN');
-  expect(shown.top).toContain('4242');
   expect(crashLines(errors)).toEqual([]);
 });
 
 test('a qualifying score asks for initials on game over', async ({ page }) => {
+  let board: { initials: string; score: number }[] = [];
+  await page.route('**/scores.php', async (route) => {
+    if (route.request().method() === 'POST') {
+      board = [JSON.parse(route.request().postData() || '{}')];
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board) });
+  });
   const errors = await gotoPlay(page);
   await page.evaluate(() => {
     const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & {
       score: number;
-      enteringInitials: boolean;
       endRun: () => void;
     };
-    localStorage.removeItem('droid-blaster-high-scores');
     scene.score = 9001;
     scene.endRun();
   });
-  const entering = await page.evaluate(() => {
+  await page.waitForFunction(() => {
     const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { enteringInitials: boolean };
     return scene.enteringInitials;
   });
-  expect(entering).toBe(true);
   await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('KeyM');
   await page.keyboard.press('KeyD');
   await page.keyboard.press('KeyN');
   await page.keyboard.press('Enter');
-  const saved = await page.evaluate(() => {
+  await page.waitForFunction(() => {
     const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { enteringInitials: boolean };
-    return {
-      entering: scene.enteringInitials,
-      board: localStorage.getItem('droid-blaster-high-scores'),
-    };
+    return !scene.enteringInitials;
   });
-  expect(saved.entering).toBe(false);
-  expect(JSON.parse(saved.board!)).toEqual([{ initials: 'MDN', score: 9001 }]);
+  expect(board).toEqual([{ initials: 'MDN', score: 9001 }]);
   expect(crashLines(errors)).toEqual([]);
 });
 
@@ -710,8 +713,22 @@ test('how to is on the splash after play', async ({ page }) => {
 });
 
 test('how to is on the game over menu', async ({ page }) => {
+  await page.route('**/scores.php', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
   const errors = await gotoPlay(page);
-  await page.evaluate(() => window.__droidBlaster!.scene.getScene('play').endRun());
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { score: number; endRun: () => void };
+    scene.score = 0;
+    scene.endRun();
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & {
+      enteringInitials: boolean;
+      overMenu: { isVisible: () => boolean };
+    };
+    return !scene.enteringInitials && scene.overMenu.isVisible();
+  });
   await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');

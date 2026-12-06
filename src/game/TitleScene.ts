@@ -10,6 +10,7 @@ import {
   formatHighScoreLine,
   HIGH_SCORE_SLOTS,
   loadHighScores,
+  refreshHighScores,
 } from './highScores';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { SkyDressing } from './SkyDressing';
@@ -117,6 +118,7 @@ export class TitleScene extends Phaser.Scene {
     this.debugMenu.setVisible(false);
 
     this.mainMenu.setItems(this.mainItems());
+    void refreshHighScores();
     captureMenuKeys(this);
     this.input.keyboard?.on('keydown', this.onKey, this);
     this.input.once('pointerdown', () => {
@@ -271,13 +273,21 @@ export class TitleScene extends Phaser.Scene {
 
   showScores() {
     this.openPage('scores', 'HIGH SCORES');
-    const board = loadHighScores();
+    this.paintScoreBoard(loadHighScores());
+    this.scoresMenu.setVisible(true);
+    void refreshHighScores().then((board) => {
+      if (this.screen === 'scores') {
+        this.paintScoreBoard(board);
+      }
+    });
+  }
+
+  private paintScoreBoard(board: ReturnType<typeof loadHighScores>) {
     this.scoreLabels.forEach((label, index) => {
       const entry = board[index];
       label.setText(entry ? formatHighScoreLine(index + 1, entry) : `${String(index + 1).padStart(2, ' ')}. ---       0`);
       label.setVisible(true);
     });
-    this.scoresMenu.setVisible(true);
   }
 
   private openPage(screen: 'howto' | 'credits' | 'scores', title: string) {
