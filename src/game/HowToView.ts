@@ -1,5 +1,11 @@
 import Phaser from 'phaser';
-import { HOW_TO_CONTROLS, HOW_TO_DROPS, HOW_TO_SHOP } from './brand';
+import {
+  HOW_TO_CONTROLS_DESKTOP,
+  HOW_TO_CONTROLS_MOBILE,
+  HOW_TO_DROPS,
+  HOW_TO_SHOP,
+} from './brand';
+import { wantsTouchControls } from './device';
 import { PixelLabel } from './Trixels/label';
 
 export class HowToView {
@@ -8,8 +14,9 @@ export class HowToView {
 
   constructor(scene: Phaser.Scene) {
     const { width } = scene.scale;
+    const controls = wantsTouchControls() ? HOW_TO_CONTROLS_MOBILE : HOW_TO_CONTROLS_DESKTOP;
     let y = 118;
-    HOW_TO_CONTROLS.forEach((line) => {
+    controls.forEach((line) => {
       this.labels.push(stampLabel(scene, width / 2, y, line, 0.5));
       y += 24;
     });

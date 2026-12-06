@@ -3,12 +3,15 @@ export const GAME_TITLE = 'ANTARES';
 
 export const HOW_TO_TITLE = 'HOW TO PLAY';
 
-export const HOW_TO_CONTROLS = [
+export const HOW_TO_CONTROLS_DESKTOP = [
   'ARROWS MOVE.',
   'A TURNS THE VIEW.',
   'SPACE FIRES.',
   'ESC PAUSES.',
-  'TOUCH. DRAG LEFT TO MOVE.',
+];
+
+export const HOW_TO_CONTROLS_MOBILE = [
+  'DRAG LEFT TO MOVE.',
   'HOLD RIGHT TO FIRE.',
   'TAP PAUSE TO PAUSE.',
   'TURN THE PHONE TO FLIP VIEW.',
