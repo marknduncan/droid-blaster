@@ -47,7 +47,7 @@ export class HangarView {
     const { width } = scene.scale;
     this.gold = new PixelLabel(scene, width / 2, 108, 'GOLD 0', 2, COLOR.gold);
     this.gold.image.setOrigin(0.5).setDepth(202);
-    this.hint = new PixelLabel(scene, width / 2, 452, 'LEFT RIGHT PICKS A BAY.', 2);
+    this.hint = new PixelLabel(scene, width / 2, 452, 'USE LEFT AND RIGHT TO SWITCH BETWEEN BAYS.', 2);
     this.hint.image.setOrigin(0.5).setDepth(202);
     this.blurb = new PixelLabel(scene, 160, 412, 'LAUNCH THIS WORLD.', 2);
     this.blurb.image.setOrigin(0, 0.5).setDepth(202);
