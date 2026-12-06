@@ -6,6 +6,11 @@ import { SECTORS } from './campaign';
 import { HowToView } from './HowToView';
 import { captureMenuKeys } from './keys';
 import { PixelMenu } from './PixelMenu';
+import {
+  formatHighScoreLine,
+  HIGH_SCORE_SLOTS,
+  loadHighScores,
+} from './highScores';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { SkyDressing } from './SkyDressing';
 import { SpaceDust } from './SpaceDust';
@@ -26,12 +31,14 @@ export class TitleScene extends Phaser.Scene {
   private thruster!: Phaser.GameObjects.Sprite;
   private mainMenu!: PixelMenu;
   private settingsMenu!: PixelMenu;
-  private screen: 'main' | 'settings' | 'howto' | 'credits' | 'debug' = 'main';
+  private screen: 'main' | 'settings' | 'howto' | 'credits' | 'scores' | 'debug' = 'main';
   private debugMenu!: PixelMenu;
   private howTo!: HowToView;
   private creditLabels: PixelLabel[] = [];
+  private scoreLabels: PixelLabel[] = [];
   private howToMenu!: PixelMenu;
   private creditsMenu!: PixelMenu;
+  private scoresMenu!: PixelMenu;
   private overlayTitle!: PixelLabel;
   private gameTitle!: PixelLabel;
   private copyright!: PixelLabel;
@@ -88,6 +95,12 @@ export class TitleScene extends Phaser.Scene {
       label.setVisible(false);
       this.creditLabels.push(label);
     });
+    for (let index = 0; index < HIGH_SCORE_SLOTS; index++) {
+      const label = new PixelLabel(this, width / 2, 168 + index * 36, ' ', 2);
+      label.image.setOrigin(0.5, 0);
+      label.setVisible(false);
+      this.scoreLabels.push(label);
+    }
     this.howToMenu = new PixelMenu(this, width / 2 - 40, height - 88, [
       { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
     ]);
@@ -96,6 +109,10 @@ export class TitleScene extends Phaser.Scene {
       { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
     ]);
     this.creditsMenu.setVisible(false);
+    this.scoresMenu = new PixelMenu(this, width / 2 - 40, height - 88, [
+      { id: 'back', text: () => 'BACK', activate: () => this.showMain() },
+    ]);
+    this.scoresMenu.setVisible(false);
     this.debugMenu = new PixelMenu(this, width / 2 - 110, 250, []);
     this.debugMenu.setVisible(false);
 
@@ -144,9 +161,11 @@ export class TitleScene extends Phaser.Scene {
           ? this.settingsMenu
           : this.screen === 'credits'
             ? this.creditsMenu
-            : this.screen === 'debug'
-              ? this.debugMenu
-              : this.howToMenu;
+            : this.screen === 'scores'
+              ? this.scoresMenu
+              : this.screen === 'debug'
+                ? this.debugMenu
+                : this.howToMenu;
     menu.handleKey(event);
   }
 
@@ -198,6 +217,7 @@ export class TitleScene extends Phaser.Scene {
     const items = [
       { id: 'play', text: () => 'PLAY', activate: () => this.startPlay() },
       { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.showHowTo() },
+      { id: 'scores', text: () => 'HIGH SCORES', activate: () => this.showScores() },
       { id: 'settings', text: () => 'SETTINGS', activate: () => this.showSettings() },
     ];
     if (DEBUG_BUILD) {
@@ -249,7 +269,18 @@ export class TitleScene extends Phaser.Scene {
     this.creditsMenu.setVisible(true);
   }
 
-  private openPage(screen: 'howto' | 'credits', title: string) {
+  showScores() {
+    this.openPage('scores', 'HIGH SCORES');
+    const board = loadHighScores();
+    this.scoreLabels.forEach((label, index) => {
+      const entry = board[index];
+      label.setText(entry ? formatHighScoreLine(index + 1, entry) : `${String(index + 1).padStart(2, ' ')}. ---       0`);
+      label.setVisible(true);
+    });
+    this.scoresMenu.setVisible(true);
+  }
+
+  private openPage(screen: 'howto' | 'credits' | 'scores', title: string) {
     this.screen = screen;
     this.mainMenu.setVisible(false);
     this.settingsMenu.setVisible(false);
@@ -265,8 +296,10 @@ export class TitleScene extends Phaser.Scene {
     this.overlayTitle.setVisible(false);
     this.howTo.setVisible(false);
     this.creditLabels.forEach((label) => label.setVisible(false));
+    this.scoreLabels.forEach((label) => label.setVisible(false));
     this.howToMenu.setVisible(false);
     this.creditsMenu.setVisible(false);
+    this.scoresMenu.setVisible(false);
     this.debugMenu?.setVisible(false);
   }
 

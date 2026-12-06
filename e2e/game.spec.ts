@@ -641,6 +641,63 @@ test('credits is on the splash', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('high scores are on the splash and keep initials', async ({ page }) => {
+  const errors = await gotoTitle(page);
+  const shown = await page.evaluate(() => {
+    localStorage.setItem('droid-blaster-high-scores', JSON.stringify([{ initials: 'MDN', score: 4242 }]));
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      showScores: () => void;
+      screen?: string;
+      scoreLabels: { image: { visible: boolean; texture: { key: string } } }[];
+    };
+    scene.showScores();
+    return {
+      screen: scene.screen,
+      top: scene.scoreLabels[0]?.image.texture.key,
+      visible: scene.scoreLabels[0]?.image.visible,
+    };
+  });
+  expect(shown.screen).toBe('scores');
+  expect(shown.visible).toBe(true);
+  expect(shown.top).toContain('MDN');
+  expect(shown.top).toContain('4242');
+  expect(crashLines(errors)).toEqual([]);
+});
+
+test('a qualifying score asks for initials on game over', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & {
+      score: number;
+      enteringInitials: boolean;
+      endRun: () => void;
+    };
+    localStorage.removeItem('droid-blaster-high-scores');
+    scene.score = 9001;
+    scene.endRun();
+  });
+  const entering = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { enteringInitials: boolean };
+    return scene.enteringInitials;
+  });
+  expect(entering).toBe(true);
+  await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press('KeyM');
+  await page.keyboard.press('KeyD');
+  await page.keyboard.press('KeyN');
+  await page.keyboard.press('Enter');
+  const saved = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { enteringInitials: boolean };
+    return {
+      entering: scene.enteringInitials,
+      board: localStorage.getItem('droid-blaster-high-scores'),
+    };
+  });
+  expect(saved.entering).toBe(false);
+  expect(JSON.parse(saved.board!)).toEqual([{ initials: 'MDN', score: 9001 }]);
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('how to is on the splash after play', async ({ page }) => {
   const errors = await gotoTitle(page);
   const shown = await page.evaluate(() => {

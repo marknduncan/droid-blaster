@@ -64,6 +64,12 @@ import {
   shipHome,
   wallRect,
 } from './layout';
+import {
+  cycleInitialChar,
+  INITIAL_LENGTH,
+  qualifiesForHighScore,
+  submitHighScore,
+} from './highScores';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
@@ -109,10 +115,16 @@ export class PlayScene extends Phaser.Scene {
   private overlay!: Phaser.GameObjects.Rectangle;
   private overTitle!: PixelLabel;
   private overScore!: PixelLabel;
+  private overInitialsPrompt!: PixelLabel;
+  private overInitialsText!: PixelLabel;
+  private overInitialsHint!: PixelLabel;
   private cursorKeys!: Phaser.Types.Input.Keyboard.CursorKeys;
   private overReadyAt = 0;
   private turnHeld = false;
   private acceptRestartKey = false;
+  private enteringInitials = false;
+  private initialChars: string[] = ['A', 'A', 'A'];
+  private initialCursor = 0;
   private waveEvent?: Phaser.Time.TimerEvent;
   private laserSound!: Phaser.Sound.BaseSound;
   private explodeSound!: Phaser.Sound.BaseSound;
@@ -289,7 +301,9 @@ export class PlayScene extends Phaser.Scene {
 
     if (this.mode === 'over') {
       this.ship.setVelocity(0, 0);
-      this.watchRestartKey();
+      if (!this.enteringInitials) {
+        this.watchRestartKey();
+      }
       return;
     }
 
@@ -761,8 +775,85 @@ export class PlayScene extends Phaser.Scene {
     this.overTitle.setVisible(true);
     this.overScore.setText(`SCORE ${this.score}`);
     this.overScore.setVisible(true);
+    this.overReadyAt = this.time.now + 450;
+    if (qualifiesForHighScore(this.score)) {
+      this.beginInitialsEntry();
+    } else {
+      this.overMenu.setVisible(true);
+    }
+  }
+
+  private beginInitialsEntry() {
+    this.enteringInitials = true;
+    this.initialChars = ['A', 'A', 'A'];
+    this.initialCursor = 0;
+    this.overMenu.setVisible(false);
+    this.overInitialsPrompt.setVisible(true);
+    this.overInitialsHint.setVisible(true);
+    this.refreshInitialsLabel();
+    this.overInitialsText.setVisible(true);
+  }
+
+  private refreshInitialsLabel() {
+    const marks = this.initialChars.map((char, index) => (index === this.initialCursor ? `>${char}<` : ` ${char} `));
+    this.overInitialsText.setText(marks.join(''));
+  }
+
+  private handleInitialsKey(event: KeyboardEvent) {
+    if (event.repeat) {
+      return;
+    }
+    const code = event.code || event.key;
+    if (code === 'ArrowLeft' || code === 'Left' || event.keyCode === 37) {
+      this.initialCursor = (this.initialCursor + INITIAL_LENGTH - 1) % INITIAL_LENGTH;
+      this.refreshInitialsLabel();
+      return;
+    }
+    if (code === 'ArrowRight' || code === 'Right' || event.keyCode === 39) {
+      this.initialCursor = (this.initialCursor + 1) % INITIAL_LENGTH;
+      this.refreshInitialsLabel();
+      return;
+    }
+    if (code === 'ArrowUp' || code === 'Up' || code === 'KeyW' || event.keyCode === 38) {
+      this.initialChars[this.initialCursor] = cycleInitialChar(this.initialChars[this.initialCursor], 1);
+      this.refreshInitialsLabel();
+      return;
+    }
+    if (code === 'ArrowDown' || code === 'Down' || code === 'KeyS' || event.keyCode === 40) {
+      this.initialChars[this.initialCursor] = cycleInitialChar(this.initialChars[this.initialCursor], -1);
+      this.refreshInitialsLabel();
+      return;
+    }
+    if (code === 'Backspace' || event.keyCode === 8) {
+      this.initialCursor = Math.max(0, this.initialCursor - 1);
+      this.refreshInitialsLabel();
+      return;
+    }
+    if (/^[a-zA-Z]$/.test(event.key)) {
+      this.initialChars[this.initialCursor] = event.key.toUpperCase();
+      this.initialCursor = Math.min(INITIAL_LENGTH - 1, this.initialCursor + 1);
+      this.refreshInitialsLabel();
+      return;
+    }
+    if (code === 'Enter' || code === 'Space' || code === ' ' || event.keyCode === 13 || event.keyCode === 32) {
+      this.finishInitialsEntry(true);
+    }
+  }
+
+  private finishInitialsEntry(save: boolean) {
+    if (!this.enteringInitials) {
+      return;
+    }
+    if (save) {
+      submitHighScore(this.initialChars.join(''), this.score);
+    }
+    this.enteringInitials = false;
+    this.overInitialsPrompt.setVisible(false);
+    this.overInitialsText.setVisible(false);
+    this.overInitialsHint.setVisible(false);
     this.overMenu.setVisible(true);
     this.overReadyAt = this.time.now + 450;
+    this.acceptRestartKey = false;
   }
 
   private watchRestartKey() {
@@ -949,11 +1040,19 @@ export class PlayScene extends Phaser.Scene {
         this.resumePlay();
         return;
       }
+      if (this.mode === 'over' && this.enteringInitials) {
+        this.finishInitialsEntry(false);
+        return;
+      }
       if (this.mode === 'over') {
         this.quitToTitle();
         return;
       }
       this.openPause();
+      return;
+    }
+    if (this.mode === 'over' && this.enteringInitials) {
+      this.handleInitialsKey(event);
       return;
     }
     if (this.mode === 'over') {
@@ -1511,6 +1610,9 @@ export class PlayScene extends Phaser.Scene {
     this.hideCubeIcons();
     this.overTitle.setVisible(false);
     this.overScore.setVisible(false);
+    this.overInitialsPrompt.setVisible(false);
+    this.overInitialsText.setVisible(false);
+    this.overInitialsHint.setVisible(false);
     this.overMenu.setVisible(false);
     this.howTo.setVisible(true);
     this.howToBack.setVisible(true);
@@ -1780,6 +1882,15 @@ export class PlayScene extends Phaser.Scene {
     this.overScore = new PixelLabel(this, width / 2, height / 2 - 8, 'SCORE 0', 2);
     this.overScore.image.setOrigin(0.5).setDepth(31);
     this.overScore.setVisible(false);
+    this.overInitialsPrompt = new PixelLabel(this, width / 2, height / 2 + 28, 'ENTER INITIALS', 2, COLOR.gold);
+    this.overInitialsPrompt.image.setOrigin(0.5).setDepth(31);
+    this.overInitialsPrompt.setVisible(false);
+    this.overInitialsText = new PixelLabel(this, width / 2, height / 2 + 68, '>A<  A   A ', 3);
+    this.overInitialsText.image.setOrigin(0.5).setDepth(31);
+    this.overInitialsText.setVisible(false);
+    this.overInitialsHint = new PixelLabel(this, width / 2, height / 2 + 118, 'ARROWS CHANGE  ENTER OK', 2);
+    this.overInitialsHint.image.setOrigin(0.5).setDepth(31);
+    this.overInitialsHint.setVisible(false);
     this.overMenu = new PixelMenu(this, width / 2 - 90, height / 2 + 50, [
       { id: 'again', text: () => 'PLAY AGAIN', activate: () => this.startRun() },
       { id: 'howto', text: () => HOW_TO_TITLE, activate: () => this.openHowTo('over') },
@@ -1789,9 +1900,13 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private hideGameOver() {
+    this.enteringInitials = false;
     this.overlay.setVisible(false);
     this.overTitle.setVisible(false);
     this.overScore.setVisible(false);
+    this.overInitialsPrompt.setVisible(false);
+    this.overInitialsText.setVisible(false);
+    this.overInitialsHint.setVisible(false);
     this.overMenu.setVisible(false);
   }
 }
