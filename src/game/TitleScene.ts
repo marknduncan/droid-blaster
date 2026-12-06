@@ -56,6 +56,12 @@ export class TitleScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
+    // Phaser reuses this scene instance after PLAY → TITLE; class fields are not reset.
+    this.creditLabels = [];
+    this.scoreLabels = [];
+    this.screen = 'main';
+    this.turning = false;
+    this.bobTween = undefined;
     ensureTrixelTextures(this, 'east');
     ensureGameSounds(this);
     this.cameras.main.setBackgroundColor(SKY_HEX);

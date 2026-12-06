@@ -862,7 +862,8 @@ export class PlayScene extends Phaser.Scene {
     const initials = this.initialChars.join('');
     const score = this.score;
     const done = () => {
-      if (this.mode !== 'over') {
+      // Submit is async; the player may already have left for TITLE.
+      if (this.mode !== 'over' || !this.sys.isActive()) {
         return;
       }
       this.overMenu.setVisible(true);

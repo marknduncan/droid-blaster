@@ -669,6 +669,60 @@ test('high scores are on the splash and keep initials', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('high scores still open after returning from a scored run', async ({ page }) => {
+  await page.route('**/api/antares/high-scores/session', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: 'c'.repeat(40), expires_in: 3600 }),
+    });
+  });
+  await page.route('**/api/antares/high-scores', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ initials: 'MDN', score: 9001 }]),
+    });
+  });
+  const errors = await gotoPlay(page);
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & {
+      score: number;
+      endRun: () => void;
+      quitToTitle: () => void;
+    };
+    scene.score = 9001;
+    scene.endRun();
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { enteringInitials: boolean };
+    return scene.enteringInitials;
+  });
+  await page.locator('#game canvas').click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { enteringInitials: boolean };
+    return !scene.enteringInitials;
+  });
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { quitToTitle: () => void };
+    scene.quitToTitle();
+  });
+  await page.waitForFunction(() => window.__droidBlaster?.scene.isActive('title'));
+  await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as { showScores: () => void };
+    scene.showScores();
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__droidBlaster!.scene.getScene('title') as unknown as {
+      screen?: string;
+      scoreLabels: { image: { visible: boolean; texture: { key: string } } }[];
+    };
+    return scene.screen === 'scores' && scene.scoreLabels.length === 10 && scene.scoreLabels[0]?.image.visible;
+  });
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('a qualifying score asks for initials on game over', async ({ page }) => {
   let board: { initials: string; score: number }[] = [];
   let lastSubmit: Record<string, unknown> | null = null;
