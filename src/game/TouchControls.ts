@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
+import { PixelLabel } from './Trixels/label';
 import { COLOR } from './Trixels/palette';
 
 const STICK_RADIUS = 78;
 const DEAD_ZONE = 10;
+const PAUSE_W = 120;
+const PAUSE_H = 44;
 const ink = Phaser.Display.Color.GetColor(...COLOR.ink);
 const cream = Phaser.Display.Color.GetColor(...COLOR.cream);
 const gold = Phaser.Display.Color.GetColor(...COLOR.gold);
@@ -24,12 +27,14 @@ export class TouchControls {
   private originY = 0;
   private readonly midX: number;
   private readonly width: number;
+  private readonly pauseX: number;
+  private readonly pauseY: number;
 
   private readonly pauseHit: Phaser.GameObjects.Zone;
+  private readonly pauseLabel: PixelLabel;
   private readonly base: Phaser.GameObjects.Arc;
   private readonly thumb: Phaser.GameObjects.Arc;
   private readonly fireGlow: Phaser.GameObjects.Arc;
-  private readonly pauseLabel: Phaser.GameObjects.Text;
 
   private readonly onPointerDown: (pointer: Phaser.Input.Pointer) => void;
   private readonly onPointerMove: (pointer: Phaser.Input.Pointer) => void;
@@ -42,6 +47,9 @@ export class TouchControls {
     const { width, height } = scene.scale;
     this.width = width;
     this.midX = width * 0.5;
+    // Sit under the GOLD strip so the tap target is clear of the HUD.
+    this.pauseX = width - 16 - PAUSE_W / 2;
+    this.pauseY = 66;
     const depth = 240;
 
     // Default Phaser input is one finger (+ mouse). Add room for move + fire + UI.
@@ -63,26 +71,24 @@ export class TouchControls {
       .setScrollFactor(0)
       .setVisible(false);
 
-    this.pauseHit = scene.add.zone(width - 36, 36, 72, 56).setDepth(depth + 3).setScrollFactor(0);
-    this.pauseLabel = scene.add
-      .text(width - 36, 36, 'II', {
-        fontFamily: 'Courier New, monospace',
-        fontSize: '22px',
-        color: '#f2e6c9',
-      })
-      .setOrigin(0.5)
-      .setDepth(depth + 4)
-      .setScrollFactor(0)
-      .setAlpha(0.45);
+    this.pauseHit = scene.add
+      .zone(this.pauseX, this.pauseY, PAUSE_W, PAUSE_H)
+      .setDepth(depth + 3)
+      .setScrollFactor(0);
+    this.pauseLabel = new PixelLabel(this.scene, this.pauseX, this.pauseY, 'PAUSE', 2);
+    this.pauseLabel.image.setOrigin(0.5).setDepth(depth + 4).setAlpha(0.7);
 
     this.onPointerDown = (pointer) => this.handleDown(pointer);
     this.onPointerMove = (pointer) => this.handleMove(pointer);
     this.onPointerUp = (pointer) => this.handleUp(pointer);
 
-    this.pauseHit.on('pointerup', () => {
-      if (this.combat) {
-        this.onPause();
+    // pointerdown is more reliable than pointerup for a discrete chrome tap.
+    this.pauseHit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (!this.combat) {
+        return;
       }
+      pointer.event?.preventDefault?.();
+      this.onPause();
     });
 
     scene.input.on('pointerdown', this.onPointerDown);
@@ -94,15 +100,20 @@ export class TouchControls {
   }
 
   setCombatActive(active: boolean): void {
+    if (this.combat === active) {
+      if (!active) {
+        this.clearMove();
+        this.clearFire();
+      }
+      return;
+    }
     this.combat = active;
     if (!active) {
       this.clearMove();
       this.clearFire();
-    }
-    if (active) {
-      this.pauseHit.setInteractive();
-    } else {
       this.pauseHit.disableInteractive();
+    } else {
+      this.pauseHit.setInteractive({ useHandCursor: true });
     }
     this.pauseLabel.setVisible(active);
   }
@@ -113,18 +124,18 @@ export class TouchControls {
     this.scene.input.off('pointerup', this.onPointerUp);
     this.scene.input.off('pointerupoutside', this.onPointerUp);
     this.pauseHit.destroy();
+    this.pauseLabel.image.destroy();
     this.base.destroy();
     this.thumb.destroy();
     this.fireGlow.destroy();
-    this.pauseLabel.destroy();
   }
 
   private handleDown(pointer: Phaser.Input.Pointer): void {
     if (!this.combat) {
       return;
     }
-    // Pause chrome owns that corner.
-    if (this.inCornerChrome(pointer.x, pointer.y)) {
+    // Pause chrome owns that tap.
+    if (this.inPauseChrome(pointer.x, pointer.y)) {
       return;
     }
     if (pointer.x < this.midX) {
@@ -163,11 +174,10 @@ export class TouchControls {
     }
   }
 
-  private inCornerChrome(x: number, y: number): boolean {
-    if (y > 70) {
-      return false;
-    }
-    return x > this.width - 80;
+  private inPauseChrome(x: number, y: number): boolean {
+    return (
+      Math.abs(x - this.pauseX) <= PAUSE_W / 2 && Math.abs(y - this.pauseY) <= PAUSE_H / 2
+    );
   }
 
   private updateStick(x: number, y: number): void {
