@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ensureGameSounds, playMusic, preloadGameAudio, unlockAudio } from './audio';
-import { CREDITS_LINES, GAME_TITLE, HOW_TO_TITLE } from './brand';
+import { COPYRIGHT_LINE, CREDITS_LINES, GAME_TITLE, HOW_TO_TITLE } from './brand';
 import { DEBUG_BUILD } from './debug';
 import { SECTORS } from './campaign';
 import { HowToView } from './HowToView';
@@ -34,6 +34,7 @@ export class TitleScene extends Phaser.Scene {
   private creditsMenu!: PixelMenu;
   private overlayTitle!: PixelLabel;
   private gameTitle!: PixelLabel;
+  private copyright!: PixelLabel;
   private turning = false;
   private bobTween?: Phaser.Tweens.Tween;
 
@@ -71,6 +72,8 @@ export class TitleScene extends Phaser.Scene {
 
     this.gameTitle = new PixelLabel(this, width / 2, 118, GAME_TITLE, 5);
     this.gameTitle.image.setOrigin(0.5, 0);
+    this.copyright = new PixelLabel(this, width / 2, height - 36, COPYRIGHT_LINE, 1);
+    this.copyright.image.setOrigin(0.5, 1).setAlpha(0.7).setDepth(10);
     this.overlayTitle = new PixelLabel(this, width / 2, 56, HOW_TO_TITLE, 4);
     this.overlayTitle.image.setOrigin(0.5, 0);
     this.overlayTitle.setVisible(false);

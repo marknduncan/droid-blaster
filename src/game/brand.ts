@@ -26,7 +26,12 @@ export const HOW_TO_SHOP = [
 ];
 
 /** Pixel font is A-Z 0-9 . - ! so keep lines in that set. */
+export const COMPANY_NAME = 'SUPER SIMPLE GAMES';
+
+export const COPYRIGHT_LINE = `COPYRIGHT 2026 ${COMPANY_NAME}`;
+
 export const CREDITS_LINES = [
+  COPYRIGHT_LINE,
   'MUSIC BY JUHANI JUNKALA',
   'RETRO GAME MUSIC PACK',
   'CC0 PUBLIC DOMAIN',
