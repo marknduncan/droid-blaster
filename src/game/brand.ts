@@ -10,6 +10,7 @@ export const HOW_TO_CONTROLS = [
   'ESC PAUSES.',
   'TOUCH. DRAG LEFT TO MOVE.',
   'HOLD RIGHT TO FIRE.',
+  'TURN THE PHONE TO FLIP VIEW.',
 ];
 
 export const HOW_TO_DROPS = [

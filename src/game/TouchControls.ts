@@ -9,6 +9,7 @@ const gold = Phaser.Display.Color.GetColor(...COLOR.gold);
 
 /**
  * Twin-thumb combat: one finger drags left to move, another holds right to fire.
+ * View facing follows device orientation (no dedicated turn button).
  * Phaser needs extra pointers enabled or the second thumb is ignored.
  */
 export class TouchControls {
@@ -25,12 +26,10 @@ export class TouchControls {
   private readonly width: number;
 
   private readonly pauseHit: Phaser.GameObjects.Zone;
-  private readonly turnHit: Phaser.GameObjects.Zone;
   private readonly base: Phaser.GameObjects.Arc;
   private readonly thumb: Phaser.GameObjects.Arc;
   private readonly fireGlow: Phaser.GameObjects.Arc;
   private readonly pauseLabel: Phaser.GameObjects.Text;
-  private readonly turnLabel: Phaser.GameObjects.Text;
 
   private readonly onPointerDown: (pointer: Phaser.Input.Pointer) => void;
   private readonly onPointerMove: (pointer: Phaser.Input.Pointer) => void;
@@ -39,7 +38,6 @@ export class TouchControls {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly onPause: () => void,
-    private readonly onTurn: () => void,
   ) {
     const { width, height } = scene.scale;
     this.width = width;
@@ -66,19 +64,8 @@ export class TouchControls {
       .setVisible(false);
 
     this.pauseHit = scene.add.zone(width - 36, 36, 72, 56).setDepth(depth + 3).setScrollFactor(0);
-    this.turnHit = scene.add.zone(36, 36, 72, 56).setDepth(depth + 3).setScrollFactor(0);
     this.pauseLabel = scene.add
       .text(width - 36, 36, 'II', {
-        fontFamily: 'Courier New, monospace',
-        fontSize: '22px',
-        color: '#f2e6c9',
-      })
-      .setOrigin(0.5)
-      .setDepth(depth + 4)
-      .setScrollFactor(0)
-      .setAlpha(0.45);
-    this.turnLabel = scene.add
-      .text(36, 36, 'A', {
         fontFamily: 'Courier New, monospace',
         fontSize: '22px',
         color: '#f2e6c9',
@@ -97,11 +84,6 @@ export class TouchControls {
         this.onPause();
       }
     });
-    this.turnHit.on('pointerup', () => {
-      if (this.combat) {
-        this.onTurn();
-      }
-    });
 
     scene.input.on('pointerdown', this.onPointerDown);
     scene.input.on('pointermove', this.onPointerMove);
@@ -117,15 +99,12 @@ export class TouchControls {
       this.clearMove();
       this.clearFire();
     }
-    for (const zone of [this.pauseHit, this.turnHit]) {
-      if (active) {
-        zone.setInteractive();
-      } else {
-        zone.disableInteractive();
-      }
+    if (active) {
+      this.pauseHit.setInteractive();
+    } else {
+      this.pauseHit.disableInteractive();
     }
     this.pauseLabel.setVisible(active);
-    this.turnLabel.setVisible(active);
   }
 
   destroy(): void {
@@ -134,19 +113,17 @@ export class TouchControls {
     this.scene.input.off('pointerup', this.onPointerUp);
     this.scene.input.off('pointerupoutside', this.onPointerUp);
     this.pauseHit.destroy();
-    this.turnHit.destroy();
     this.base.destroy();
     this.thumb.destroy();
     this.fireGlow.destroy();
     this.pauseLabel.destroy();
-    this.turnLabel.destroy();
   }
 
   private handleDown(pointer: Phaser.Input.Pointer): void {
     if (!this.combat) {
       return;
     }
-    // Corner chrome owns those taps.
+    // Pause chrome owns that corner.
     if (this.inCornerChrome(pointer.x, pointer.y)) {
       return;
     }
@@ -190,7 +167,7 @@ export class TouchControls {
     if (y > 70) {
       return false;
     }
-    return x < 80 || x > this.width - 80;
+    return x > this.width - 80;
   }
 
   private updateStick(x: number, y: number): void {

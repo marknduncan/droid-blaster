@@ -72,7 +72,7 @@ import {
   refreshHighScores,
   submitHighScore,
 } from './highScores';
-import { wantsTouchControls } from './device';
+import { headingFromOrientation, onOrientationChange, wantsTouchControls } from './device';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { TouchControls } from './TouchControls';
 import { PixelLabel } from './Trixels/label';
@@ -173,6 +173,8 @@ export class PlayScene extends Phaser.Scene {
   private playHeading: PlayHeading = currentHeading();
   viewFacing: 'right' | 'up' = currentHeading();
   private touch: TouchControls | null = null;
+  private unbindOrientation: (() => void) | null = null;
+  private pendingOrientation: PlayHeading | null = null;
 
   constructor() {
     super('play');
@@ -277,12 +279,20 @@ export class PlayScene extends Phaser.Scene {
     captureMenuKeys(this);
     this.touch?.destroy();
     this.touch = null;
+    this.unbindOrientation?.();
+    this.unbindOrientation = null;
     if (wantsTouchControls()) {
-      this.touch = new TouchControls(
-        this,
-        () => this.openPause(),
-        () => this.onTurnKey(),
-      );
+      setHeading(headingFromOrientation());
+      this.playHeading = currentHeading();
+      this.viewFacing = this.playHeading;
+      this.touch = new TouchControls(this, () => this.openPause());
+      this.unbindOrientation = onOrientationChange(() => {
+        this.syncViewToOrientation();
+      });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        this.unbindOrientation?.();
+        this.unbindOrientation = null;
+      });
     }
     this.startRun({ sector: this.bootSector, unlockCubes: this.bootUnlockCubes });
     this.input.keyboard?.on('keydown', this.onMenuKey, this);
@@ -296,6 +306,11 @@ export class PlayScene extends Phaser.Scene {
       this.hangar.ensurePreviewHidden();
     }
     this.touch?.setCombatActive(this.mode === 'play' && this.overlayKind === 'none' && !this.turning);
+    if (this.pendingOrientation && !this.turning && this.overlayKind === 'none' && this.mode === 'play') {
+      const next = this.pendingOrientation;
+      this.pendingOrientation = null;
+      this.turnView(next);
+    }
     this.wings.sync(this.loadout, this.heading(), this.ship.x, this.ship.y, this.ship.visible && this.overlayKind === 'none');
     if (this.turning || this.overlayKind !== 'none') {
       this.ship.setVelocity(0, 0);
@@ -1691,23 +1706,39 @@ export class PlayScene extends Phaser.Scene {
     this.turnHeld = false;
   }
 
-  turnView() {
+  private syncViewToOrientation() {
+    const desired = headingFromOrientation();
+    if (desired === this.heading()) {
+      this.pendingOrientation = null;
+      return;
+    }
     if (this.turning || this.overlayKind !== 'none' || this.mode === 'over') {
+      this.pendingOrientation = desired;
+      return;
+    }
+    this.turnView(desired);
+  }
+
+  turnView(to?: PlayHeading) {
+    if (this.turning || this.overlayKind !== 'none' || this.mode === 'over') {
+      return;
+    }
+    const from = this.heading();
+    const next: PlayHeading = to ?? (from === 'right' ? 'up' : 'right');
+    if (next === from) {
       return;
     }
     this.turning = true;
     this.physics.world.pause();
     this.shieldGfx.clear();
     this.enemies.getChildren().forEach((child) => (child as Enemy).hideHealthBar());
-    const from = this.heading();
-    const to: PlayHeading = from === 'right' ? 'up' : 'right';
     spinView(
       this,
       this.worldSpinTargets(),
       () => {
-        this.playHeading = to;
-        setHeading(to);
-        this.viewFacing = to;
+        this.playHeading = next;
+        setHeading(next);
+        this.viewFacing = next;
         this.applyLayout(from);
       },
       () => {

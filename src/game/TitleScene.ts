@@ -19,8 +19,9 @@ import { StarField } from './StarField';
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { SKY_HEX } from './Trixels/palette';
+import { headingFromOrientation, onOrientationChange, wantsTouchControls } from './device';
 import { spinView } from './spinView';
-import { currentHeading, toggleHeading } from './viewState';
+import { currentHeading, PlayHeading, setHeading } from './viewState';
 import { headingAngle, headingVec } from './layout';
 
 export class TitleScene extends Phaser.Scene {
@@ -45,6 +46,7 @@ export class TitleScene extends Phaser.Scene {
   private copyright!: PixelLabel;
   private turning = false;
   private bobTween?: Phaser.Tweens.Tween;
+  private unbindOrientation: (() => void) | null = null;
 
   constructor() {
     super('title');
@@ -62,6 +64,11 @@ export class TitleScene extends Phaser.Scene {
     this.screen = 'main';
     this.turning = false;
     this.bobTween = undefined;
+    this.unbindOrientation?.();
+    this.unbindOrientation = null;
+    if (wantsTouchControls()) {
+      setHeading(headingFromOrientation());
+    }
     ensureTrixelTextures(this, 'east');
     ensureGameSounds(this);
     this.cameras.main.setBackgroundColor(SKY_HEX);
@@ -127,6 +134,15 @@ export class TitleScene extends Phaser.Scene {
     void refreshHighScores();
     captureMenuKeys(this);
     this.input.keyboard?.on('keydown', this.onKey, this);
+    if (wantsTouchControls()) {
+      this.unbindOrientation = onOrientationChange(() => {
+        this.turnView(headingFromOrientation());
+      });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        this.unbindOrientation?.();
+        this.unbindOrientation = null;
+      });
+    }
     this.input.once('pointerdown', () => {
       unlockAudio(this);
       playMusic(this);
@@ -177,8 +193,13 @@ export class TitleScene extends Phaser.Scene {
     menu.handleKey(event);
   }
 
-  private turnView() {
+  private turnView(to?: PlayHeading) {
     if (this.turning || this.screen !== 'main') {
+      return;
+    }
+    const from = currentHeading();
+    const next: PlayHeading = to ?? (from === 'right' ? 'up' : 'right');
+    if (next === from) {
       return;
     }
     this.turning = true;
@@ -187,11 +208,10 @@ export class TitleScene extends Phaser.Scene {
       this,
       this.worldSpinTargets(),
       () => {
-        const from = currentHeading();
-        toggleHeading();
+        setHeading(next);
         this.faceShip();
-        this.stars.remap(from, currentHeading());
-        this.dust.remap(from, currentHeading());
+        this.stars.remap(from, next);
+        this.dust.remap(from, next);
       },
       () => {
         this.worldSpinTargets().forEach((target) => target.setScale(1, 1));
@@ -329,6 +349,9 @@ export class TitleScene extends Phaser.Scene {
     this.thruster.setVisible(true);
     this.mainMenu.setItems(this.mainItems());
     this.mainMenu.setVisible(true);
+    if (wantsTouchControls()) {
+      this.turnView(headingFromOrientation());
+    }
   }
 
   private settingsItems() {
