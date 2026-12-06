@@ -26,7 +26,6 @@ export class TouchControls {
   private originX = 0;
   private originY = 0;
   private readonly midX: number;
-  private readonly width: number;
   private readonly pauseX: number;
   private readonly pauseY: number;
 
@@ -45,7 +44,6 @@ export class TouchControls {
     private readonly onPause: () => void,
   ) {
     const { width, height } = scene.scale;
-    this.width = width;
     this.midX = width * 0.5;
     // Sit under the GOLD strip so the tap target is clear of the HUD.
     this.pauseX = width - 16 - PAUSE_W / 2;
