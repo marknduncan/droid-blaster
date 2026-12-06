@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { isLeanDevice } from './device';
-import { Heading, remapPoint } from './layout';
+import { Heading, projectPoint, remapPoint } from './layout';
 import { FieldTheme } from './Trixels/models';
 import { COLOR, mix, RGB } from './Trixels/palette';
 import { mulberry32 } from './Trixels/random';
@@ -68,6 +68,22 @@ export class SpaceDust {
     const { width, height } = this.scene.scale;
     for (const speck of this.specks) {
       const next = remapPoint(speck.x, speck.y, from, to, width, height);
+      speck.x = next.x;
+      speck.y = next.y;
+    }
+    this.paint(this.scene.time.now);
+  }
+
+  project(
+    from: Heading,
+    fromWidth: number,
+    fromHeight: number,
+    to: Heading,
+    toWidth: number,
+    toHeight: number,
+  ) {
+    for (const speck of this.specks) {
+      const next = projectPoint(speck.x, speck.y, from, fromWidth, fromHeight, to, toWidth, toHeight);
       speck.x = next.x;
       speck.y = next.y;
     }

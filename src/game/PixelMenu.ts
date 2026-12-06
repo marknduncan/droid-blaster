@@ -18,14 +18,20 @@ export class PixelMenu {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly x: number,
-    private readonly y: number,
+    private x: number,
+    private y: number,
     private items: MenuItem[],
     private readonly scale = 2,
     private readonly row = 36,
   ) {
     this.cursor = new PixelLabel(scene, x - 48, y, '>', scale, COLOR.gold);
     this.cursor.image.setOrigin(1, 0.5);
+    this.rebuild();
+  }
+
+  setPosition(x: number, y: number): void {
+    this.x = x;
+    this.y = y;
     this.rebuild();
   }
 

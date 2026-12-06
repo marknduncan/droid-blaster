@@ -14,8 +14,7 @@ const TAB_LABEL: Record<HangarTab, string> = {
   wing: 'WING',
 };
 
-const TAB_X = [220, 420, 620, 820];
-const TAB_Y = 168;
+const TAB_FRAC = [0.183, 0.35, 0.517, 0.683];
 
 export type HangarPreview = {
   hull: HullId;
@@ -43,22 +42,24 @@ export class HangarView {
   private readonly previewWings: Phaser.GameObjects.Sprite[];
   private visible = false;
 
-  constructor(scene: Phaser.Scene, private readonly source: HangarSource) {
-    const { width } = scene.scale;
-    this.gold = new PixelLabel(scene, width / 2, 108, 'GOLD 0', 2, COLOR.gold);
+  constructor(private readonly scene: Phaser.Scene, private readonly source: HangarSource) {
+    const { width, height } = scene.scale;
+    this.gold = new PixelLabel(scene, width / 2, Math.round(height * 0.18), 'GOLD 0', 2, COLOR.gold);
     this.gold.image.setOrigin(0.5).setDepth(202);
-    this.hint = new PixelLabel(scene, width / 2, 452, 'USE LEFT AND RIGHT TO SWITCH BETWEEN BAYS.', 2);
+    this.hint = new PixelLabel(scene, width / 2, Math.round(height * 0.753), 'USE LEFT AND RIGHT TO SWITCH BETWEEN BAYS.', 2);
     this.hint.image.setOrigin(0.5).setDepth(202);
-    this.blurb = new PixelLabel(scene, 160, 412, 'LAUNCH THIS WORLD.', 2);
+    this.blurb = new PixelLabel(scene, Math.round(width * 0.133), Math.round(height * 0.687), 'LAUNCH THIS WORLD.', 2);
     this.blurb.image.setOrigin(0, 0.5).setDepth(202);
-    this.bay = new PixelLabel(scene, 960, 250, 'KEEL', 2, COLOR.gold);
+    this.bay = new PixelLabel(scene, Math.round(width * 0.8), Math.round(height * 0.417), 'KEEL', 2, COLOR.gold);
     this.bay.image.setOrigin(0.5).setDepth(202);
 
     HANGAR_TABS.forEach((tab, index) => {
-      const label = new PixelLabel(scene, TAB_X[index], TAB_Y, TAB_LABEL[tab], 3);
+      const x = Math.round(width * TAB_FRAC[index]);
+      const y = Math.round(height * 0.28);
+      const label = new PixelLabel(scene, x, y, TAB_LABEL[tab], 3);
       label.image.setOrigin(0.5).setDepth(202);
       this.tabLabels.push(label);
-      const hit = scene.add.zone(TAB_X[index], TAB_Y, 160, 40).setDepth(203);
+      const hit = scene.add.zone(x, y, Math.round(width * 0.133), 40).setDepth(203);
       hit.setInteractive();
       hit.on('pointerup', () => {
         if (!this.visible) {
@@ -69,14 +70,40 @@ export class HangarView {
       this.tabHits.push(hit);
     });
 
-    this.menu = new PixelMenu(scene, 160, 220, source.itemsFor('fly'), 2, 32);
-    this.previewShip = scene.add.image(960, 340, 'ship-keel').setDepth(204).setScrollFactor(0);
-    this.previewThruster = scene.add.sprite(880, 340, 'thrusters').setDepth(203).setScrollFactor(0);
+    this.menu = new PixelMenu(scene, Math.round(width * 0.133), Math.round(height * 0.367), source.itemsFor('fly'), 2, 32);
+    this.previewShip = scene.add.image(Math.round(width * 0.8), Math.round(height * 0.567), 'ship-keel').setDepth(204).setScrollFactor(0);
+    this.previewThruster = scene.add.sprite(Math.round(width * 0.733), Math.round(height * 0.567), 'thrusters').setDepth(203).setScrollFactor(0);
     this.previewWings = [0, 1].map((slot) => {
       const side = slot === 0 ? -56 : 56;
-      return scene.add.sprite(960, 340 + side, 'wing').setDepth(204).setScrollFactor(0).setVisible(false);
+      return scene.add.sprite(Math.round(width * 0.8), Math.round(height * 0.567) + side, 'wing').setDepth(204).setScrollFactor(0).setVisible(false);
     });
+    this.relayout();
     this.setVisible(false);
+  }
+
+  relayout(): void {
+    const { width, height } = this.scene.scale;
+    this.gold.image.setPosition(width / 2, Math.round(height * 0.18));
+    this.hint.image.setPosition(width / 2, Math.round(height * 0.753));
+    this.blurb.image.setPosition(Math.round(width * 0.133), Math.round(height * 0.687));
+    this.bay.image.setPosition(Math.round(width * 0.8), Math.round(height * 0.417));
+    this.menu.setPosition(Math.round(width * 0.133), Math.round(height * 0.367));
+    const previewX = Math.round(width * 0.8);
+    const previewY = Math.round(height * 0.567);
+    this.previewShip.setPosition(previewX, previewY);
+    this.previewWings.forEach((wing, slot) => {
+      const side = slot === 0 ? -56 : 56;
+      wing.setPosition(previewX, previewY + side);
+    });
+    HANGAR_TABS.forEach((_, index) => {
+      const x = Math.round(width * TAB_FRAC[index]);
+      const y = Math.round(height * 0.28);
+      this.tabLabels[index].image.setPosition(x, y);
+      this.tabHits[index].setPosition(x, y).setSize(Math.round(width * 0.133), 40);
+    });
+    if (this.visible) {
+      this.syncPreview();
+    }
   }
 
   setVisible(visible: boolean): void {

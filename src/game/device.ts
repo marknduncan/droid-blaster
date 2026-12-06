@@ -1,6 +1,10 @@
 import { Capacitor } from '@capacitor/core';
 import type { PlayHeading } from './viewState';
 
+/** Authored playfield: long axis is the combat depth, short is across. */
+export const GAME_LONG = 1200;
+export const GAME_SHORT = 600;
+
 /** Phones / native shells get lighter FX, 30fps, and touch combat controls. */
 export function isLeanDevice(): boolean {
   if (typeof navigator === 'undefined') {
@@ -37,6 +41,17 @@ export function headingFromOrientation(): PlayHeading {
     return 'right';
   }
   return window.matchMedia('(orientation: landscape)').matches ? 'right' : 'up';
+}
+
+/**
+ * Desktop keeps the landscape board. On touch/mobile, swap to 600×1200 in
+ * portrait so FIT can fill the phone instead of letterboxing a 2:1 canvas.
+ */
+export function gameSizeForViewport(): { width: number; height: number } {
+  if (!wantsTouchControls() || headingFromOrientation() === 'right') {
+    return { width: GAME_LONG, height: GAME_SHORT };
+  }
+  return { width: GAME_SHORT, height: GAME_LONG };
 }
 
 /** Fire when the device flips between landscape and portrait. */

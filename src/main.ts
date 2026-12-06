@@ -1,11 +1,12 @@
 import { Capacitor } from '@capacitor/core';
 import Phaser from 'phaser';
-import { isLeanDevice } from './game/device';
+import { gameSizeForViewport, isLeanDevice } from './game/device';
 import { PlayScene } from './game/PlayScene';
 import { TitleScene } from './game/TitleScene';
 import { SKY_HEX } from './game/Trixels/palette';
 
 const lean = isLeanDevice();
+const board = gameSizeForViewport();
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -19,8 +20,8 @@ const config: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: 1200,
-    height: 600,
+    width: board.width,
+    height: board.height,
   },
   physics: {
     default: 'arcade',

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { isLeanDevice } from './device';
-import { Heading, remapPoint } from './layout';
+import { Heading, projectPoint, remapPoint } from './layout';
 import { COLOR } from './Trixels/palette';
 
 type Star = {
@@ -55,6 +55,22 @@ export class StarField {
     const { width, height } = this.scene.scale;
     for (const star of this.stars) {
       const next = remapPoint(star.x, star.y, from, to, width, height);
+      star.x = next.x;
+      star.y = next.y;
+    }
+    this.paint();
+  }
+
+  project(
+    from: Heading,
+    fromWidth: number,
+    fromHeight: number,
+    to: Heading,
+    toWidth: number,
+    toHeight: number,
+  ) {
+    for (const star of this.stars) {
+      const next = projectPoint(star.x, star.y, from, fromWidth, fromHeight, to, toWidth, toHeight);
       star.x = next.x;
       star.y = next.y;
     }

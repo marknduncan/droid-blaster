@@ -7,26 +7,44 @@
       content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#100c1c" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>ANTARES</title>
     <link rel="icon" href="data:," />
     <style>
       html,
-      body,
-      #game {
+      body {
         margin: 0;
         padding: 0;
         width: 100%;
         height: 100%;
-        background: #140c20;
+        height: 100dvh;
+        background: #100c1c;
         overflow: hidden;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior: none;
+        position: fixed;
+        inset: 0;
+      }
+      #game {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        background: #100c1c;
+        overflow: hidden;
+        touch-action: none;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
       }
       canvas {
+        display: block;
         image-rendering: pixelated;
         image-rendering: crisp-edges;
       }

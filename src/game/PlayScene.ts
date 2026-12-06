@@ -59,6 +59,7 @@ import {
   fromField,
   headingAngle,
   headingVec,
+  projectPoint,
   remapPoint,
   rotateVel,
   shipHome,
@@ -72,7 +73,7 @@ import {
   refreshHighScores,
   submitHighScore,
 } from './highScores';
-import { headingFromOrientation, onOrientationChange, wantsTouchControls } from './device';
+import { gameSizeForViewport, headingFromOrientation, onOrientationChange, wantsTouchControls } from './device';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
 import { TouchControls } from './TouchControls';
 import { PixelLabel } from './Trixels/label';
@@ -307,9 +308,8 @@ export class PlayScene extends Phaser.Scene {
     }
     this.touch?.setCombatActive(this.mode === 'play' && this.overlayKind === 'none' && !this.turning);
     if (this.pendingOrientation && !this.turning && this.overlayKind === 'none' && this.mode === 'play') {
-      const next = this.pendingOrientation;
       this.pendingOrientation = null;
-      this.turnView(next);
+      this.syncViewToOrientation();
     }
     this.wings.sync(this.loadout, this.heading(), this.ship.x, this.ship.y, this.ship.visible && this.overlayKind === 'none');
     if (this.turning || this.overlayKind !== 'none') {
@@ -1708,7 +1708,10 @@ export class PlayScene extends Phaser.Scene {
 
   private syncViewToOrientation() {
     const desired = headingFromOrientation();
-    if (desired === this.heading()) {
+    const nextSize = gameSizeForViewport();
+    const sizeChanged =
+      nextSize.width !== this.scale.width || nextSize.height !== this.scale.height;
+    if (desired === this.heading() && !sizeChanged) {
       this.pendingOrientation = null;
       return;
     }
@@ -1716,7 +1719,103 @@ export class PlayScene extends Phaser.Scene {
       this.pendingOrientation = desired;
       return;
     }
-    this.turnView(desired);
+    if (!sizeChanged) {
+      this.turnView(desired);
+      return;
+    }
+    this.reshapeForOrientation(nextSize, desired);
+  }
+
+  /** Swap 1200×600 ↔ 600×1200 with the phone and keep actors in field space. */
+  private reshapeForOrientation(
+    nextSize: { width: number; height: number },
+    nextHeading: PlayHeading,
+  ) {
+    const fromHeading = this.heading();
+    const fromW = this.scale.width;
+    const fromH = this.scale.height;
+    const shift = (object: Phaser.GameObjects.GameObject) => {
+      const bodyObject = object as Phaser.Physics.Arcade.Sprite;
+      const next = projectPoint(
+        bodyObject.x,
+        bodyObject.y,
+        fromHeading,
+        fromW,
+        fromH,
+        nextHeading,
+        nextSize.width,
+        nextSize.height,
+      );
+      bodyObject.setPosition(next.x, next.y);
+      const body = bodyObject.body as Phaser.Physics.Arcade.Body | null;
+      if (body && 'velocity' in body) {
+        const vel = rotateVel(body.velocity.x, body.velocity.y, fromHeading, nextHeading);
+        body.setVelocity(vel.x, vel.y);
+      }
+    };
+
+    shift(this.ship);
+    this.thruster && shift(this.thruster);
+    this.wings.sprites.forEach((sprite) => shift(sprite));
+    this.stars.project(fromHeading, fromW, fromH, nextHeading, nextSize.width, nextSize.height);
+    this.dust.project(fromHeading, fromW, fromH, nextHeading, nextSize.width, nextSize.height);
+    this.enemies.getChildren().forEach((child) => {
+      const enemy = child as Enemy;
+      const home = projectPoint(
+        enemy.homeX,
+        enemy.homeY,
+        fromHeading,
+        fromW,
+        fromH,
+        nextHeading,
+        nextSize.width,
+        nextSize.height,
+      );
+      enemy.homeX = home.x;
+      enemy.homeY = home.y;
+      shift(enemy);
+      enemy.faceHeading(nextHeading);
+    });
+    this.lasers.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.turretLasers.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.powerUps.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.golds.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.cubes.getChildren().forEach((child) => shift(child as Phaser.GameObjects.GameObject));
+    this.children.list.forEach((child) => {
+      const sprite = child as Phaser.GameObjects.Sprite;
+      if (sprite.texture?.key === 'explosion') {
+        shift(sprite);
+      }
+    });
+
+    this.scale.resize(nextSize.width, nextSize.height);
+    this.playHeading = nextHeading;
+    setHeading(nextHeading);
+    this.viewFacing = nextHeading;
+    this.refreshFrame();
+    this.applyLayout();
+    this.fitShipBody();
+    this.placeThruster();
+  }
+
+  private refreshFrame() {
+    const { width, height } = this.scale;
+    this.cameras.main.setSize(width, height);
+    this.farTile.setPosition(width / 2, height / 2).setSize(width, height);
+    this.physics.world.setBounds(8, 72, width - 16, height - 144);
+    this.pauseDim?.setPosition(width / 2, height / 2).setSize(width, height);
+    this.overlay?.setPosition(width / 2, height / 2).setSize(width, height);
+    this.touch?.destroy();
+    this.touch = wantsTouchControls() ? new TouchControls(this, () => this.openPause()) : null;
+    this.story?.relayout();
+    this.hangar?.relayout();
+    this.howTo?.relayout();
+    this.howToBack?.setPosition(width / 2 - 40, height - 88);
+    this.pauseMenu?.setPosition(width / 2 - 90, height / 2 - 40);
+    this.settingsMenu?.setPosition(width / 2 - 110, height / 2 - 20);
+    this.dataMenu?.setPosition(width / 2 - 110, height / 2 - 64);
+    this.overMenu?.setPosition(width / 2 - 90, height / 2 + 50);
+    this.pauseTitle?.image.setPosition(width / 2, height / 2 - 120);
   }
 
   turnView(to?: PlayHeading) {

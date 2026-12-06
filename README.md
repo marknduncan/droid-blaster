@@ -21,7 +21,7 @@ A toggles the fight between a left-to-right side-scroller and a bottom-to-top ve
 | Hangar / fly | Enter on FLY, before each sector |
 | Restart | Space or PLAY AGAIN after game over |
 
-On phones, drag on the left half to move and hold the right half to fire at the same time (multi-touch). Faint stick/fire glows appear only while a thumb is down; tap **PAUSE** under the gold strip to pause. Rotate the phone between landscape and portrait to flip the view — no dedicated turn key. Desktop stays keyboard-first (**A** still turns). Lean devices also run at 30fps with fewer stars/dust motes for smoother play.
+On phones, drag on the left half to move and hold the right half to fire at the same time (multi-touch). Faint stick/fire glows appear only while a thumb is down; tap **PAUSE** under the gold strip to pause. Rotate the phone between landscape and portrait to flip the view — no dedicated turn key. The board swaps to **1200×600** in landscape and **600×1200** in portrait so Phaser FIT can fill the screen either way. Desktop stays keyboard-first (**A** still turns) at 1200×600. Lean devices also run at 30fps with fewer stars/dust motes for smoother play.
 
 Four voxel hearts sit at the top left. Together they are 16 hits. Each hit greys out one quarter of the rightmost damaged heart, in this order: top-right, bottom-right, top-left, bottom-left. Empty quarters keep a grey shell so extra heart containers still read as slots. Hearts empty right to left. The run ends when the last pip is gone.
 

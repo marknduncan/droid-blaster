@@ -88,6 +88,21 @@ export function remapPoint(
   return fromField(local.depth, local.across, to, width, height);
 }
 
+/** Keep field depth/across while changing board size and/or heading. */
+export function projectPoint(
+  x: number,
+  y: number,
+  from: Heading,
+  fromWidth: number,
+  fromHeight: number,
+  to: Heading,
+  toWidth: number,
+  toHeight: number,
+): { x: number; y: number } {
+  const local = toField(x, y, from, fromWidth, fromHeight);
+  return fromField(local.depth, local.across, to, toWidth, toHeight);
+}
+
 export function rotateVel(vx: number, vy: number, from: Heading, to: Heading): { x: number; y: number } {
   const steps = (HEADINGS.indexOf(to) - HEADINGS.indexOf(from) + HEADINGS.length) % HEADINGS.length;
   let x = vx;

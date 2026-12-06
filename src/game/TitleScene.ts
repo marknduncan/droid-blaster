@@ -19,7 +19,7 @@ import { StarField } from './StarField';
 import { ensureTrixelTextures } from './Trixels/bake';
 import { PixelLabel } from './Trixels/label';
 import { SKY_HEX } from './Trixels/palette';
-import { headingFromOrientation, onOrientationChange, wantsTouchControls } from './device';
+import { gameSizeForViewport, headingFromOrientation, onOrientationChange, wantsTouchControls } from './device';
 import { spinView } from './spinView';
 import { currentHeading, PlayHeading, setHeading } from './viewState';
 import { headingAngle, headingVec } from './layout';
@@ -136,7 +136,17 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', this.onKey, this);
     if (wantsTouchControls()) {
       this.unbindOrientation = onOrientationChange(() => {
-        this.turnView(headingFromOrientation());
+        const desired = headingFromOrientation();
+        const nextSize = gameSizeForViewport();
+        if (nextSize.width !== this.scale.width || nextSize.height !== this.scale.height) {
+          setHeading(desired);
+          this.unbindOrientation?.();
+          this.unbindOrientation = null;
+          this.scale.resize(nextSize.width, nextSize.height);
+          this.scene.restart();
+          return;
+        }
+        this.turnView(desired);
       });
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         this.unbindOrientation?.();
