@@ -72,7 +72,9 @@ import {
   refreshHighScores,
   submitHighScore,
 } from './highScores';
+import { wantsTouchControls } from './device';
 import { applySound, cycleVolume, loadSettings, saveSettings, volumeLabel } from './settings';
+import { TouchControls } from './TouchControls';
 import { PixelLabel } from './Trixels/label';
 import { COLOR, hex, SKY_HEX } from './Trixels/palette';
 import { TurretLaser, TurretLaserGroup } from './TurretLaserGroup';
@@ -170,6 +172,7 @@ export class PlayScene extends Phaser.Scene {
   private turning = false;
   private playHeading: PlayHeading = currentHeading();
   viewFacing: 'right' | 'up' = currentHeading();
+  private touch: TouchControls | null = null;
 
   constructor() {
     super('play');
@@ -272,6 +275,15 @@ export class PlayScene extends Phaser.Scene {
     this.cursorKeys = this.input.keyboard!.createCursorKeys();
 
     captureMenuKeys(this);
+    this.touch?.destroy();
+    this.touch = null;
+    if (wantsTouchControls()) {
+      this.touch = new TouchControls(
+        this,
+        () => this.openPause(),
+        () => this.onTurnKey(),
+      );
+    }
     this.startRun({ sector: this.bootSector, unlockCubes: this.bootUnlockCubes });
     this.input.keyboard?.on('keydown', this.onMenuKey, this);
     this.input.keyboard?.on('keydown-A', this.onTurnKey, this);
@@ -283,6 +295,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.overlayKind !== 'shop') {
       this.hangar.ensurePreviewHidden();
     }
+    this.touch?.setCombatActive(this.mode === 'play' && this.overlayKind === 'none' && !this.turning);
     this.wings.sync(this.loadout, this.heading(), this.ship.x, this.ship.y, this.ship.visible && this.overlayKind === 'none');
     if (this.turning || this.overlayKind !== 'none') {
       this.ship.setVelocity(0, 0);
@@ -476,7 +489,10 @@ export class PlayScene extends Phaser.Scene {
     } else if (down && !up) {
       vy = 1;
     }
-    if (vx !== 0 && vy !== 0) {
+    if (this.touch && (this.touch.moveX !== 0 || this.touch.moveY !== 0)) {
+      vx = this.touch.moveX;
+      vy = this.touch.moveY;
+    } else if (vx !== 0 && vy !== 0) {
       const scale = 1 / Math.SQRT2;
       vx *= scale;
       vy *= scale;
@@ -498,7 +514,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private wantsFire() {
-    return this.cursorKeys.space.isDown;
+    return this.cursorKeys.space.isDown || Boolean(this.touch?.firing);
   }
 
   private shoot() {

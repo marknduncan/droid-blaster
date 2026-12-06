@@ -1,8 +1,11 @@
 import { Capacitor } from '@capacitor/core';
 import Phaser from 'phaser';
+import { isLeanDevice } from './game/device';
 import { PlayScene } from './game/PlayScene';
 import { TitleScene } from './game/TitleScene';
 import { SKY_HEX } from './game/Trixels/palette';
+
+const lean = isLeanDevice();
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -12,11 +15,12 @@ const config: Phaser.Types.Core.GameConfig = {
   roundPixels: true,
   powerPreference: 'high-performance',
   backgroundColor: SKY_HEX,
+  fps: lean ? { target: 30, min: 20 } : undefined,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: 1200,
-    height: 600,
+    width: lean ? 960 : 1200,
+    height: lean ? 480 : 600,
   },
   physics: {
     default: 'arcade',

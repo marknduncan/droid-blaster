@@ -8,6 +8,8 @@ export const HOW_TO_CONTROLS = [
   'A TURNS THE VIEW.',
   'SPACE FIRES.',
   'ESC PAUSES.',
+  'TOUCH. DRAG LEFT TO MOVE.',
+  'HOLD RIGHT TO FIRE.',
 ];
 
 export const HOW_TO_DROPS = [

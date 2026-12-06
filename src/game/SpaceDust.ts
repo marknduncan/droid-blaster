@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isLeanDevice } from './device';
 import { Heading, remapPoint } from './layout';
 import { FieldTheme } from './Trixels/models';
 import { COLOR, mix, RGB } from './Trixels/palette';
@@ -15,6 +16,8 @@ type Speck = {
   near: boolean;
 };
 
+const LEAN = isLeanDevice();
+
 /**
  * Cosmic dust: faint motes. Far dust sits under the stars;
  * near dust sits in front of them and still under the ships.
@@ -24,6 +27,7 @@ export class SpaceDust {
   readonly near: Phaser.GameObjects.Graphics;
   theme: FieldTheme = 'keel';
   private specks: Speck[] = [];
+  private paintGate = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -51,6 +55,12 @@ export class SpaceDust {
       speck.x = wrap(speck.x + dx * speck.speed, width);
       speck.y = wrap(speck.y + dy * speck.speed, height);
     }
+    if (LEAN) {
+      this.paintGate = (this.paintGate + 1) % 2;
+      if (this.paintGate !== 0) {
+        return;
+      }
+    }
     this.paint(this.scene.time.now);
   }
 
@@ -68,7 +78,7 @@ export class SpaceDust {
     this.far.clear();
     this.near.clear();
     for (const speck of this.specks) {
-      const pulse = 0.82 + 0.18 * Math.sin(now * 0.0014 + speck.phase);
+      const pulse = LEAN ? 1 : 0.82 + 0.18 * Math.sin(now * 0.0014 + speck.phase);
       const gfx = speck.near ? this.near : this.far;
       gfx.fillStyle(speck.color, speck.alpha * pulse);
       gfx.fillRect(Math.round(speck.x), Math.round(speck.y), speck.size, speck.size);
@@ -80,8 +90,11 @@ function buildSpecks(theme: FieldTheme, width: number, height: number): Speck[] 
   const rand = mulberry32(seedFor(theme));
   const cream = toColor(mix(COLOR.cream, COLOR.sky, 0.48));
   const accent = toColor(mix(accentFor(theme), COLOR.sky, 0.7));
+  const farCount = LEAN ? 40 : 96;
+  const clusters = LEAN ? 2 : 5;
+  const nearCount = LEAN ? 20 : 48;
   const specks: Speck[] = [];
-  for (let i = 0; i < 96; i += 1) {
+  for (let i = 0; i < farCount; i += 1) {
     specks.push(
       mote(rand, width, height, {
         near: false,
@@ -92,10 +105,11 @@ function buildSpecks(theme: FieldTheme, width: number, height: number): Speck[] 
       }),
     );
   }
-  for (let c = 0; c < 5; c += 1) {
+  for (let c = 0; c < clusters; c += 1) {
     const cx = rand() * width;
     const cy = rand() * height;
-    for (let n = 0; n < 7; n += 1) {
+    const members = LEAN ? 4 : 7;
+    for (let n = 0; n < members; n += 1) {
       specks.push(
         mote(rand, width, height, {
           near: false,
@@ -109,7 +123,7 @@ function buildSpecks(theme: FieldTheme, width: number, height: number): Speck[] 
       );
     }
   }
-  for (let i = 0; i < 48; i += 1) {
+  for (let i = 0; i < nearCount; i += 1) {
     specks.push(
       mote(rand, width, height, {
         near: true,

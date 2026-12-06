@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
+import { isLeanDevice } from './device';
 import { COLOR } from './Trixels/palette';
+
+const METEOR_DOTS = isLeanDevice() ? 6 : 12;
 
 /**
  * Background is wallpaper (painted into the far starfield), not cube sprites.
@@ -37,8 +40,8 @@ export class SkyDressing {
     const ux = meteor.vx / speed;
     const uy = meteor.vy / speed;
     const spark = Phaser.Display.Color.GetColor(...this.spark);
-    for (let i = 12; i >= 0; i -= 1) {
-      const t = 1 - i / 13;
+    for (let i = METEOR_DOTS; i >= 0; i -= 1) {
+      const t = 1 - i / (METEOR_DOTS + 1);
       this.gfx.fillStyle(spark, fade * t * (i === 0 ? 0.85 : 0.4));
       this.gfx.fillCircle(meteor.x - ux * i * 7, meteor.y - uy * i * 7, i === 0 ? 2.2 : 0.9 + t);
     }

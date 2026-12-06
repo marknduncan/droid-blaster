@@ -641,6 +641,32 @@ test('credits is on the splash', async ({ page }) => {
   expect(crashLines(errors)).toEqual([]);
 });
 
+test('touch stick and fire feed the same ship controls', async ({ page }) => {
+  const errors = await gotoPlay(page);
+  const result = await page.evaluate(() => {
+    const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & {
+      touch: { moveX: number; moveY: number; firing: boolean; setCombatActive: (active: boolean) => void } | null;
+      moveShip: () => void;
+      wantsFire: () => boolean;
+      ship: Phaser.Physics.Arcade.Image;
+    };
+    scene.touch = {
+      moveX: 1,
+      moveY: 0,
+      firing: true,
+      setCombatActive() {},
+    };
+    scene.moveShip();
+    return {
+      vx: scene.ship.body?.velocity.x ?? 0,
+      firing: scene.wantsFire(),
+    };
+  });
+  expect(result.vx).toBeGreaterThan(0);
+  expect(result.firing).toBe(true);
+  expect(crashLines(errors)).toEqual([]);
+});
+
 test('high scores are on the splash and keep initials', async ({ page }) => {
   await page.route('**/api/antares/high-scores**', async (route) => {
     if (route.request().method() === 'GET') {

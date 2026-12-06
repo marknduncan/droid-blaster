@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isLeanDevice } from './device';
 import { Heading, remapPoint } from './layout';
 import { COLOR } from './Trixels/palette';
 
@@ -9,13 +10,14 @@ type Star = {
   size: number;
 };
 
-const COUNT = 72;
+const COUNT = isLeanDevice() ? 36 : 72;
 const SLOW = 0.35;
 const FAST = 5.4;
 
 export class StarField {
   readonly gfx: Phaser.GameObjects.Graphics;
   private readonly stars: Star[] = [];
+  private paintGate = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.gfx = scene.add.graphics().setDepth(1).setScrollFactor(0);
@@ -39,6 +41,13 @@ export class StarField {
       star.x = wrap(star.x + dx * star.speed, width);
       star.y = wrap(star.y + dy * star.speed, height);
     }
+    // Lean devices: redraw stars every other frame to cut Graphics churn.
+    if (COUNT < 72) {
+      this.paintGate = (this.paintGate + 1) % 2;
+      if (this.paintGate !== 0) {
+        return;
+      }
+    }
     this.paint();
   }
 
@@ -56,7 +65,7 @@ export class StarField {
     this.gfx.clear();
     const color = Phaser.Display.Color.GetColor(...COLOR.cream);
     for (const star of this.stars) {
-      const alpha = 0.28 + (star.speed - SLOW) / (FAST - SLOW) * 0.72;
+      const alpha = 0.28 + ((star.speed - SLOW) / (FAST - SLOW)) * 0.72;
       this.gfx.fillStyle(color, alpha);
       this.gfx.fillRect(Math.round(star.x), Math.round(star.y), star.size, star.size);
     }
