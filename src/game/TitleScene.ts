@@ -72,8 +72,8 @@ export class TitleScene extends Phaser.Scene {
 
     this.gameTitle = new PixelLabel(this, width / 2, 118, GAME_TITLE, 5);
     this.gameTitle.image.setOrigin(0.5, 0);
-    this.copyright = new PixelLabel(this, width / 2, height - 36, COPYRIGHT_LINE, 1);
-    this.copyright.image.setOrigin(0.5, 1).setAlpha(0.7).setDepth(10);
+    this.copyright = new PixelLabel(this, width / 2, height - 48, COPYRIGHT_LINE, 2);
+    this.copyright.image.setOrigin(0.5, 1).setDepth(210);
     this.overlayTitle = new PixelLabel(this, width / 2, 56, HOW_TO_TITLE, 4);
     this.overlayTitle.image.setOrigin(0.5, 0);
     this.overlayTitle.setVisible(false);
@@ -275,6 +275,7 @@ export class TitleScene extends Phaser.Scene {
     this.settingsMenu.setVisible(false);
     this.hidePages();
     this.gameTitle.setVisible(true);
+    this.copyright.setVisible(true);
     this.ship.setVisible(true);
     this.thruster.setVisible(true);
     this.mainMenu.setItems(this.mainItems());
