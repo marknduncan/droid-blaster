@@ -142,7 +142,7 @@ The Vite `base` is already `./`, so the build can live in a subfolder. From this
 npm run publish:site
 ```
 
-That rebuilds and rsyncs `dist/` into `/HERD/markduncan.me/public/antares` (override with `ANTARES_SITE_PUBLIC`). Laravel serves that folder as static files at **`/antares/`**.
+That rebuilds and rsyncs `dist/` into `~/Herd/markduncan.me/public/antares/` (override with `ANTARES_SITE_PUBLIC`). Laravel serves that folder as static files at **`/antares/`**.
 
 Then add the tab once in Statamic: **Content → Navigation → Main Navigation → Add link**, title `ANTARES`, URL `/antares/`. Or append to `content/trees/navigation/main_nav.yaml` (same pattern as the footer PDF link):
 
