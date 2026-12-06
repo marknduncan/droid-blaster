@@ -19,8 +19,8 @@ const config: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: lean ? 960 : 1200,
-    height: lean ? 480 : 600,
+    width: 1200,
+    height: 600,
   },
   physics: {
     default: 'arcade',

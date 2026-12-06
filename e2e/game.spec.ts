@@ -650,6 +650,7 @@ test('touch stick and fire feed the same ship controls', async ({ page }) => {
       wantsFire: () => boolean;
       ship: Phaser.Physics.Arcade.Image;
     };
+    // Simultaneous move + fire must both apply in one frame.
     scene.touch = {
       moveX: 1,
       moveY: 0,
@@ -660,6 +661,7 @@ test('touch stick and fire feed the same ship controls', async ({ page }) => {
     return {
       vx: scene.ship.body?.velocity.x ?? 0,
       firing: scene.wantsFire(),
+      pointers: window.__droidBlaster!.input.pointers.length,
     };
   });
   expect(result.vx).toBeGreaterThan(0);
