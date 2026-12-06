@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "npm run build && vite preview",
+    "publish:site": "bash scripts/publish-to-site.sh",
     "test": "playwright test",
     "test:e2e": "playwright test",
     "cap:sync": "npm run build && cap sync",

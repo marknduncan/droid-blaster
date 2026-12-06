@@ -134,6 +134,27 @@ npm run build
 npm run preview
 ```
 
+### Host on markduncan.me (Statamic / Herd)
+
+The Vite `base` is already `./`, so the build can live in a subfolder. From this repo on the machine that has Herd:
+
+```bash
+npm run publish:site
+```
+
+That rebuilds and rsyncs `dist/` into `/HERD/markduncan.me/public/antares` (override with `ANTARES_SITE_PUBLIC`). Laravel serves that folder as static files at **`/antares/`**.
+
+Then add the tab once in Statamic: **Content → Navigation → Main Navigation → Add link**, title `ANTARES`, URL `/antares/`. Or append to `content/trees/navigation/main_nav.yaml` (same pattern as the footer PDF link):
+
+```yaml
+  -
+    id: <any-uuid>
+    title: ANTARES
+    url: /antares/
+```
+
+Commit the `public/antares/` copy (and the nav change) in the site repo when you deploy. Re-run `npm run publish:site` after game changes, then commit the updated site files.
+
 ## iOS and Android
 
 The native projects live in `ios/` and `android/`. They load the web build from `dist/`. Refresh them after a web change:
