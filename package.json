@@ -12,6 +12,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "npm run build && vite preview",
     "publish:site": "bash scripts/publish-to-site.sh",
+    "install:site-api": "bash scripts/install-site-api.sh",
     "test": "playwright test",
     "test:e2e": "playwright test",
     "cap:sync": "npm run build && cap sync",

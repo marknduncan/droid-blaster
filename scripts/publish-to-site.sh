@@ -10,9 +10,8 @@ cd "$ROOT"
 npm run build
 
 mkdir -p "$SITE_PUBLIC"
-# Keep the live scores.json on the server; scores.php ships with the build.
-rsync -a --delete --exclude scores.json "$ROOT/dist/" "$SITE_PUBLIC/"
+rsync -a --delete "$ROOT/dist/" "$SITE_PUBLIC/"
 
 echo "Published Antares → $SITE_PUBLIC"
 echo "Open /antares/ on the site (Herd: http://markduncan.me.test/antares/)."
-echo "High scores: $SITE_PUBLIC/scores.php writes $SITE_PUBLIC/scores.json"
+echo "High scores use Laravel /api/antares/high-scores (run: npm run install:site-api)."

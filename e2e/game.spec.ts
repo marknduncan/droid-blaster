@@ -642,12 +642,16 @@ test('credits is on the splash', async ({ page }) => {
 });
 
 test('high scores are on the splash and keep initials', async ({ page }) => {
-  await page.route('**/scores.php', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify([{ initials: 'MDN', score: 4242 }]),
-    });
+  await page.route('**/api/antares/high-scores**', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([{ initials: 'MDN', score: 4242 }]),
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
   });
   const errors = await gotoTitle(page);
   await page.evaluate(() => {
@@ -667,9 +671,18 @@ test('high scores are on the splash and keep initials', async ({ page }) => {
 
 test('a qualifying score asks for initials on game over', async ({ page }) => {
   let board: { initials: string; score: number }[] = [];
-  await page.route('**/scores.php', async (route) => {
+  let lastSubmit: Record<string, unknown> | null = null;
+  await page.route('**/api/antares/high-scores/session', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ token: 'a'.repeat(40), expires_in: 3600 }),
+    });
+  });
+  await page.route('**/api/antares/high-scores', async (route) => {
     if (route.request().method() === 'POST') {
-      board = [JSON.parse(route.request().postData() || '{}')];
+      lastSubmit = JSON.parse(route.request().postData() || '{}');
+      board = [{ initials: String(lastSubmit.initials), score: Number(lastSubmit.score) }];
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board) });
       return;
     }
@@ -697,6 +710,7 @@ test('a qualifying score asks for initials on game over', async ({ page }) => {
     const scene = window.__droidBlaster!.scene.getScene('play') as PlayHook & { enteringInitials: boolean };
     return !scene.enteringInitials;
   });
+  expect(lastSubmit).toMatchObject({ initials: 'MDN', score: 9001, token: 'a'.repeat(40) });
   expect(board).toEqual([{ initials: 'MDN', score: 9001 }]);
   expect(crashLines(errors)).toEqual([]);
 });
@@ -713,7 +727,15 @@ test('how to is on the splash after play', async ({ page }) => {
 });
 
 test('how to is on the game over menu', async ({ page }) => {
-  await page.route('**/scores.php', async (route) => {
+  await page.route('**/api/antares/high-scores**', async (route) => {
+    if (route.request().url().includes('/session')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ token: 'b'.repeat(40), expires_in: 3600 }),
+      });
+      return;
+    }
     await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
   });
   const errors = await gotoPlay(page);

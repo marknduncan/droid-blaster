@@ -9,6 +9,13 @@ export default defineConfig({
     // Do not silently hop to 5174 while an old process keeps serving 5173.
     strictPort: true,
     allowedHosts: true,
+    // Local DEV → Herd Laravel API for shared high scores.
+    proxy: {
+      '/api': {
+        target: 'http://markduncan.me.test',
+        changeOrigin: true,
+      },
+    },
     watch: {
       // cap copy rewrites these; watching them reloads the game mid-session.
       ignored: ['**/android/**', '**/ios/**', '**/dist/**'],
@@ -19,6 +26,12 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    proxy: {
+      '/api': {
+        target: 'http://markduncan.me.test',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     outDir: 'dist',

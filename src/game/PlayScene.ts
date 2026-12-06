@@ -65,6 +65,7 @@ import {
   wallRect,
 } from './layout';
 import {
+  claimHighScoreSession,
   cycleInitialChar,
   INITIAL_LENGTH,
   qualifiesForHighScore,
@@ -365,6 +366,7 @@ export class PlayScene extends Phaser.Scene {
     this.clearActors();
     this.cueMusic();
     this.applySky();
+    void claimHighScoreSession();
     this.openStory('brief');
   }
 
